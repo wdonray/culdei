@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  PhArrowDown,
   PhChartBar,
   PhCheckCircle,
   PhHouseLine,
@@ -41,6 +42,34 @@ const status = ref(
   "These are sample numbers. Change any number to see your cost.",
 );
 const pending = ref(false);
+const resultUpdated = ref(false);
+const lastSubmitted = ref("");
+const hasSubmitted = ref(false);
+const currentInputs = computed(() =>
+  [
+    placeInput.value,
+    budgetInput.value,
+    cashInput.value,
+    rateInput.value,
+    utilitiesInput.value,
+    hoaInput.value,
+  ].join("|"),
+);
+const inputsDirty = computed(
+  () =>
+    Boolean(lastSubmitted.value) && currentInputs.value !== lastSubmitted.value,
+);
+watch(currentInputs, () => {
+  if (pending.value) return;
+  if (inputsDirty.value) {
+    resultUpdated.value = false;
+    status.value = "Your numbers changed. See the updated result.";
+  } else if (status.value.startsWith("Your numbers changed")) {
+    status.value = hasSubmitted.value
+      ? "Result ready below. Your numbers are saved on this device only."
+      : "These are sample numbers. Change any number to see your cost.";
+  }
+});
 
 const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
   method: "POST",
@@ -54,18 +83,28 @@ const resultStale = computed(() =>
     : false,
 );
 
+const supportedPlace = computed(() =>
+  ["hamburg, nj", "hamburg", "07419"].includes(
+    placeInput.value.trim().toLowerCase(),
+  ),
+);
 const ctaLabel = computed(() => {
-  const place = placeInput.value.trim().split(",")[0]?.trim();
-  return place ? `See the result for ${place}` : "See the result";
+  if (!supportedPlace.value) return "See the Hamburg sample";
+  return inputsDirty.value
+    ? "Update the result for Hamburg"
+    : "See the result for Hamburg";
 });
 
 onMounted(() => {
   const saved = readSavedInputs();
-  if (!saved) return;
+  if (!saved) {
+    lastSubmitted.value = currentInputs.value;
+    return;
+  }
   placeInput.value = saved.place;
   budgetInput.value = saved.budget;
   cashInput.value = saved.cash;
-  void submit();
+  void submit(false);
 });
 
 function readSavedInputs(): {
@@ -169,10 +208,20 @@ function validate(): CalculateRequest | null {
   };
 }
 
-async function submit(): Promise<void> {
+async function submit(scrollToResult = true): Promise<void> {
+  if (pending.value) return;
   const request = validate();
-  if (!request) return;
+  if (!request) {
+    const firstError = errors.place
+      ? "place"
+      : errors.budget
+        ? "budget"
+        : "cash";
+    document.getElementById(firstError)?.focus();
+    return;
+  }
   pending.value = true;
+  resultUpdated.value = false;
   status.value = "Calculating your cost.";
   try {
     result.value = await $fetch<CalculateResponse>("/api/calculate", {
@@ -180,8 +229,24 @@ async function submit(): Promise<void> {
       body: request,
     });
     saveInputs();
+    lastSubmitted.value = currentInputs.value;
+    hasSubmitted.value = true;
     status.value =
-      "Result updated. Your numbers are saved on this device only.";
+      "Result ready below. Your numbers are saved on this device only.";
+    resultUpdated.value = true;
+    if (scrollToResult) {
+      await nextTick();
+      const heading = document.getElementById("verdict-heading");
+      const verdict = document.getElementById("verdict");
+      const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      verdict?.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      heading?.focus({ preventScroll: true });
+    }
   } catch {
     status.value = "We could not calculate your cost. Try again.";
   } finally {
@@ -197,7 +262,7 @@ function applyAssumptions(values: {
   rateInput.value = values.rate;
   utilitiesInput.value = values.utilities;
   hoaInput.value = values.hoa;
-  void submit();
+  void submit(false);
 }
 </script>
 
@@ -207,14 +272,13 @@ function applyAssumptions(values: {
       <div class="hero-copy">
         <h1>Can you <em>actually afford</em> to live there?</h1>
         <p class="lede">
-          Choose a place. Enter your monthly budget and the cash you have.
-          Culdei estimates the total cost to own a home there each month and the
-          cash you need before you move in.
+          Preview with Hamburg, NJ. See what owning there costs each month and
+          the cash needed to move in.
         </p>
         <ul class="trust-chips">
           <li>
             <PhLockSimple :size="16" aria-hidden="true" />
-            Budget not stored
+            Saved on device
           </li>
           <li>
             <PhHouseLine :size="16" aria-hidden="true" />
@@ -229,31 +293,29 @@ function applyAssumptions(values: {
             Free to use
           </li>
         </ul>
-        <p class="source-note">
-          Estimates use public data for the area. Each number shows its source
-          and date.
-        </p>
       </div>
 
-      <form class="tool-card" novalidate @submit.prevent="submit">
-        <h2 class="tool-title">Check a place</h2>
-        <p class="tool-sub">Takes about 30 seconds.</p>
+      <form
+        id="check-place"
+        class="tool-card"
+        novalidate
+        @submit.prevent="submit()"
+      >
+        <p class="step-eyebrow">1 · Check a place</p>
+        <h2 class="tool-title">Start with your numbers</h2>
+        <p class="tool-sub">
+          Hamburg is the only place in this preview. More places are coming.
+        </p>
 
         <MoneyField
           id="place"
           v-model="placeInput"
-          label="Place"
-          description="ZIP code, or city and state"
+          label="Sample place"
+          description="Hamburg, NJ or 07419 in this preview"
           inputmode="text"
-          autocomplete="postal-code"
-          list="place-options"
+          autocomplete="off"
           :error="errors.place"
-          :success="placeSuccess"
         />
-        <datalist id="place-options">
-          <option value="Hamburg, NJ" />
-          <option value="07419" />
-        </datalist>
 
         <div class="money-row">
           <MoneyField
@@ -261,33 +323,47 @@ function applyAssumptions(values: {
             v-model="budgetInput"
             label="Monthly budget"
             description="Total housing cost"
+            autocomplete="off"
             prefix="$"
             :error="errors.budget"
-            :success="budgetInput.trim() && !errors.budget ? 'Looks good.' : ''"
           />
           <MoneyField
             id="cash"
             v-model="cashInput"
             label="Cash available"
             description="For down payment and closing"
+            autocomplete="off"
             prefix="$"
             :error="errors.cash"
-            :success="cashInput.trim() && !errors.cash ? 'Looks good.' : ''"
           />
         </div>
 
         <p class="privacy-box">
           <PhLockSimple :size="24" aria-hidden="true" />
           <span>
-            Your budget and cash stay saved on this device. We send them to our
-            server to calculate, and we do not store or log them there.
+            Your numbers stay saved on this device. We send them to our server
+            to calculate, and do not store or log them there.
           </span>
         </p>
 
-        <button class="primary-button" type="submit" :disabled="pending">
-          {{ pending ? "Calculating your cost" : ctaLabel }}
+        <button
+          class="primary-button"
+          :class="{ 'is-dirty': inputsDirty }"
+          type="submit"
+          :aria-disabled="pending"
+          :aria-busy="pending"
+        >
+          <span v-if="pending" class="cta-spinner" aria-hidden="true" />
+          <span>{{ pending ? "Calculating your cost" : ctaLabel }}</span>
+          <PhArrowDown v-if="!pending" :size="20" aria-hidden="true" />
         </button>
-        <p class="status-line" aria-live="polite">{{ status }}</p>
+        <p
+          class="status-line"
+          :class="{ 'is-ready': resultUpdated }"
+          aria-live="polite"
+        >
+          {{ status }}
+        </p>
       </form>
     </section>
 
@@ -302,6 +378,9 @@ function applyAssumptions(values: {
     <VerdictResult
       v-if="result"
       :result="result"
+      :updated="resultUpdated"
+      :submitted="hasSubmitted"
+      :dirty="inputsDirty"
       :aria-busy="pending ? 'true' : undefined"
       @save="saveInputs"
       @clear="clearSaved"
@@ -321,7 +400,7 @@ function applyAssumptions(values: {
       title="We could not load place data"
       message="Your entries are still here. Check your connection, then try again."
       action-label="Try again"
-      @action="submit"
+      @action="submit()"
     />
   </PageShell>
 </template>

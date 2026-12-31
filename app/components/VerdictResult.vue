@@ -20,20 +20,28 @@ import {
   type MonthlyBand,
 } from "~/composables/verdict";
 
-const props = defineProps<{ result: CalculateResponse }>();
+const props = withDefaults(
+  defineProps<{
+    result: CalculateResponse;
+    updated?: boolean;
+    submitted?: boolean;
+    dirty?: boolean;
+  }>(),
+  { updated: false, submitted: false, dirty: false },
+);
 const emit = defineEmits<{ save: []; clear: [] }>();
 
 const includeUtilities = ref(false);
 const breakdownView = ref<"chart" | "table">("chart");
 const cashView = ref<"chart" | "table">("chart");
 const shareStatus = ref("");
+const showAllNearby = ref(false);
 const verdictHeading = ref<HTMLElement | null>(null);
 const stickyVisible = ref(false);
 
 function updateStickyVisibility(): void {
   if (!verdictHeading.value) return;
-  stickyVisible.value =
-    verdictHeading.value.getBoundingClientRect().top < window.innerHeight;
+  stickyVisible.value = verdictHeading.value.getBoundingClientRect().top < 0;
 }
 
 let stickyFrame = 0;
@@ -231,6 +239,19 @@ async function copySummary(): Promise<void> {
   }
 }
 
+function openDetail(id: string): void {
+  const detail = document.getElementById(id);
+  if (detail instanceof HTMLDetailsElement) detail.open = true;
+}
+function focusTarget(id: string): void {
+  requestAnimationFrame(() => {
+    document.getElementById(id)?.focus({ preventScroll: true });
+  });
+}
+function goToDetail(id: string, headingId: string): void {
+  openDetail(id);
+  focusTarget(headingId);
+}
 function save(): void {
   emit("save");
   shareStatus.value = "Saved on this device.";
@@ -242,7 +263,21 @@ function clearSaved(): void {
 </script>
 
 <template>
-  <section id="verdict" class="verdict" aria-labelledby="verdict-heading">
+  <section
+    id="verdict"
+    class="verdict"
+    :class="{ 'is-updated': updated }"
+    aria-labelledby="verdict-heading"
+  >
+    <p class="step-eyebrow">
+      {{
+        dirty
+          ? "2 · Previous result"
+          : submitted
+            ? "2 · Your result"
+            : "2 · Sample result"
+      }}
+    </p>
     <p class="place-line">
       {{ result.place.name }}, {{ result.place.state }} ·
       {{ result.place.zip }} ·
@@ -250,7 +285,12 @@ function clearSaved(): void {
         Sample data · {{ result.assumptions.sourceDate }}
       </span>
     </p>
-    <h2 id="verdict-heading" ref="verdictHeading" class="verdict-headline">
+    <h2
+      id="verdict-heading"
+      ref="verdictHeading"
+      class="verdict-headline"
+      tabindex="-1"
+    >
       {{ headline.before
       }}<span :class="`tone-${headline.tone}`">{{ headline.accent }}</span
       >{{ headline.after }}
@@ -279,6 +319,36 @@ function clearSaved(): void {
         needed before you move in.
       </template>
     </p>
+
+    <p v-if="dirty" class="stale-banner" role="status">
+      <strong>Your numbers changed.</strong> This is your previous result.
+      <a href="#check-place" @click="focusTarget('place')">Update it above</a>
+      to see the new answer.
+    </p>
+    <p class="next-step">
+      <strong>Next:</strong> read the monthly cost, then cash needed. Change
+      your numbers any time to update this answer.
+    </p>
+    <nav class="result-nav" aria-label="Result details">
+      <a
+        class="is-primary"
+        href="#breakdown"
+        @click="focusTarget('breakdown-heading')"
+        >Monthly cost</a
+      >
+      <a href="#cash-needed" @click="focusTarget('cash-heading')"
+        >Cash needed</a
+      >
+      <a href="#places" @click="goToDetail('places', 'nearby-heading')"
+        >Nearby places</a
+      >
+      <a href="#sources" @click="goToDetail('sources', 'move-heading')"
+        >Move context</a
+      >
+      <a class="is-escape" href="#check-place" @click="focusTarget('place')"
+        >Change numbers</a
+      >
+    </nav>
 
     <div v-for="axis in axes" :key="axis.id" class="axis">
       <div class="axis-head">
@@ -316,11 +386,10 @@ function clearSaved(): void {
       </div>
     </div>
 
-    <ul class="source-chips" aria-label="Sources">
-      <li :title="result.assumptions.sourceLabel">Source: ACS, FHFA</li>
-      <li>Sample data, {{ result.assumptions.sourceDate }}</li>
-      <li>{{ result.place.qualityLabel }}</li>
-    </ul>
+    <p class="source-line">
+      Sources: ACS, FHFA · Sample data, {{ result.assumptions.sourceDate }} ·
+      {{ result.place.qualityLabel }}
+    </p>
 
     <div class="verdict-grid">
       <div class="verdict-main">
@@ -329,7 +398,7 @@ function clearSaved(): void {
           class="card"
           aria-labelledby="breakdown-heading"
         >
-          <h3 id="breakdown-heading" class="card-title">
+          <h3 id="breakdown-heading" class="card-title" tabindex="-1">
             Monthly cost breakdown
           </h3>
           <p class="card-sub">
@@ -488,8 +557,8 @@ function clearSaved(): void {
       </div>
 
       <div class="verdict-side">
-        <section class="card" aria-labelledby="cash-heading">
-          <h3 id="cash-heading" class="card-title">
+        <section id="cash-needed" class="card" aria-labelledby="cash-heading">
+          <h3 id="cash-heading" class="card-title" tabindex="-1">
             Cash needed before you move in
           </h3>
           <p class="card-sub">
@@ -582,139 +651,170 @@ function clearSaved(): void {
           </ul>
         </section>
 
-        <section id="places" class="card" aria-labelledby="nearby-heading">
-          <h3 id="nearby-heading" class="card-title">
-            Nearby places that cost less
-          </h3>
-          <p class="card-sub">
-            These nearby places cost less with the same budget. Ordered by
-            estimated monthly cost, lowest first. You decide which tradeoffs
-            matter.
-          </p>
-          <ul v-if="cheaperNearby.length" class="nearby-list">
-            <li
-              v-for="nearby in cheaperNearby"
-              :key="nearby.place.id"
-              class="nearby-card"
+        <details id="places" class="detail-disclosure">
+          <summary>
+            <span>Nearby places that cost less</span>
+            <small>{{ cheaperNearby.length }} sample places</small>
+          </summary>
+          <section class="card" aria-labelledby="nearby-heading">
+            <h3 id="nearby-heading" class="card-title" tabindex="-1">
+              Sample nearby totals
+            </h3>
+            <p class="card-sub">
+              These nearby places cost less with the same budget. Ordered by
+              estimated monthly cost, lowest first. You decide which tradeoffs
+              matter.
+            </p>
+            <ul v-if="cheaperNearby.length" class="nearby-list">
+              <li
+                v-for="nearby in showAllNearby
+                  ? cheaperNearby
+                  : cheaperNearby.slice(0, 3)"
+                :key="nearby.place.id"
+                class="nearby-card"
+              >
+                <div class="row-line">
+                  <span class="town">
+                    {{ nearby.place.name }}, {{ nearby.place.state }}
+                  </span>
+                  <span class="nearby-cost">
+                    {{ formatMoney(nearby.monthlyOwningCents) }}
+                    <small>Sample total</small>
+                  </span>
+                </div>
+                <p class="nearby-delta">
+                  {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
+                </p>
+                <p class="nearby-meta">
+                  {{ nearby.distanceMiles }} miles away.
+                  <template
+                    v-if="
+                      nearby.monthlyOwningCents <= result.monthlyBudgetCents
+                    "
+                  >
+                    Within your budget in this sample.
+                  </template>
+                  <template v-else>
+                    Still over your budget in this sample.
+                  </template>
+                </p>
+              </li>
+            </ul>
+            <button
+              v-if="cheaperNearby.length > 3"
+              type="button"
+              class="ghost-button nearby-more"
+              :aria-expanded="showAllNearby"
+              @click="showAllNearby = !showAllNearby"
             >
-              <div class="row-line">
-                <span class="town">
-                  {{ nearby.place.name }}, {{ nearby.place.state }}
-                </span>
-                <span class="nearby-cost">
-                  {{ formatMoney(nearby.monthlyOwningCents) }}
-                  <small>Sample total</small>
-                </span>
-              </div>
-              <p class="nearby-delta">
-                {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
-              </p>
-              <p class="nearby-meta">
-                {{ nearby.distanceMiles }} miles away.
-                <template
-                  v-if="nearby.monthlyOwningCents <= result.monthlyBudgetCents"
-                >
-                  Within your budget in this sample.
-                </template>
-                <template v-else>
-                  Still over your budget in this sample.
-                </template>
-              </p>
-            </li>
-          </ul>
-          <p v-else class="card-sub">
-            No nearby sample place costs less with these numbers.
-          </p>
-          <p class="share-note">
-            Culdei does not list homes.
-            <a href="https://www.homes.com/" target="_blank" rel="noopener"
-              >See current listings on Homes.com</a
-            >. Culdei earns nothing from this link.
-          </p>
-        </section>
+              {{
+                showAllNearby
+                  ? "Show fewer places"
+                  : `Show ${cheaperNearby.length - 3} more places`
+              }}
+            </button>
+            <p v-else-if="!cheaperNearby.length" class="card-sub">
+              No nearby sample place costs less with these numbers.
+            </p>
+            <p class="share-note">
+              Culdei does not list homes.
+              <a href="https://www.homes.com/" target="_blank" rel="noopener"
+                >See current listings on Homes.com</a
+              >. Culdei earns nothing from this link.
+            </p>
+          </section>
+        </details>
 
-        <section id="sources" class="card" aria-labelledby="move-heading">
-          <h3 id="move-heading" class="card-title">Move context</h3>
-          <p class="card-sub">
-            Facts about living there, with sources. Culdei does not grade
-            places, and context never changes the verdict or the order above.
-          </p>
-          <ul class="move-list">
-            <li>
-              <PhReceipt :size="24" aria-hidden="true" />
-              <div>
-                <h4>Property taxes</h4>
-                <p>
-                  Property tax is about {{ taxShare }}% of the monthly cost in
-                  this sample.
-                  <a
-                    href="https://www.nj.gov/treasury/taxation/"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    Official New Jersey tax information
-                  </a>
-                </p>
-              </div>
-            </li>
-            <li>
-              <PhCar :size="24" aria-hidden="true" />
-              <div>
-                <h4>Commute</h4>
-                <p>
-                  Check driving and transit times from official schedules.
-                  <a
-                    href="https://www.njtransit.com"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    NJ Transit schedules
-                  </a>
-                </p>
-              </div>
-            </li>
-            <li>
-              <PhShieldCheck :size="24" aria-hidden="true" />
-              <div>
-                <h4>Reported crime data</h4>
-                <p>
-                  Culdei links to official reported-crime data. It does not
-                  score or rank places by safety.
-                  <a
-                    href="https://cde.ucr.cjis.gov"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    FBI Crime Data Explorer
-                  </a>
-                </p>
-              </div>
-            </li>
-            <li>
-              <PhBuildings :size="24" aria-hidden="true" />
-              <div>
-                <h4>Housing stock</h4>
-                <p>
-                  Census data describes the typical home age and size, so the
-                  estimate has a clear basis.
-                  <a
-                    href="https://www.census.gov/programs-surveys/acs"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    American Community Survey
-                  </a>
-                </p>
-              </div>
-            </li>
-          </ul>
-          <p class="share-note">
-            Rate {{ (result.assumptions.rateBps / 100).toFixed(2) }}% over
-            {{ result.assumptions.termMonths / 12 }} years is an editable
-            estimate, not a quote. This is education, not financial advice or
-            loan approval.
-          </p>
-        </section>
+        <details id="sources" class="detail-disclosure">
+          <summary>
+            <span>Move context</span>
+            <small>Official sources</small>
+          </summary>
+          <section class="card" aria-labelledby="move-heading">
+            <h3 id="move-heading" class="card-title" tabindex="-1">
+              Official context sources
+            </h3>
+            <p class="card-sub">
+              Facts about living there, with sources. Culdei does not grade
+              places, and context never changes the verdict or the order above.
+            </p>
+            <ul class="move-list">
+              <li>
+                <PhReceipt :size="24" aria-hidden="true" />
+                <div>
+                  <h4>Property taxes</h4>
+                  <p>
+                    Property tax is about {{ taxShare }}% of the monthly cost in
+                    this sample.
+                    <a
+                      href="https://www.nj.gov/treasury/taxation/"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      Official New Jersey tax information
+                    </a>
+                  </p>
+                </div>
+              </li>
+              <li>
+                <PhCar :size="24" aria-hidden="true" />
+                <div>
+                  <h4>Commute</h4>
+                  <p>
+                    Check driving and transit times from official schedules.
+                    <a
+                      href="https://www.njtransit.com"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      NJ Transit schedules
+                    </a>
+                  </p>
+                </div>
+              </li>
+              <li>
+                <PhShieldCheck :size="24" aria-hidden="true" />
+                <div>
+                  <h4>Reported crime data</h4>
+                  <p>
+                    Culdei links to official reported-crime data. It does not
+                    score or rank places by safety.
+                    <a
+                      href="https://cde.ucr.cjis.gov"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      FBI Crime Data Explorer
+                    </a>
+                  </p>
+                </div>
+              </li>
+              <li>
+                <PhBuildings :size="24" aria-hidden="true" />
+                <div>
+                  <h4>Housing stock</h4>
+                  <p>
+                    Census data describes the typical home age and size, so the
+                    estimate has a clear basis.
+                    <a
+                      href="https://www.census.gov/programs-surveys/acs"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      American Community Survey
+                    </a>
+                  </p>
+                </div>
+              </li>
+            </ul>
+            <p class="share-note">
+              Rate {{ (result.assumptions.rateBps / 100).toFixed(2) }}% over
+              {{ result.assumptions.termMonths / 12 }} years is an editable
+              estimate, not a quote. This is education, not financial advice or
+              loan approval.
+            </p>
+          </section>
+        </details>
       </div>
     </div>
 

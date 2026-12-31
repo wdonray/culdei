@@ -1,0 +1,38 @@
+# Never get lost
+
+Donray guidance, December 31, 2026: users must never get lost. Designers
+control flow and direction: what the user sees and does, step by step.
+Donray himself should not get lost in his own app.
+
+## Acceptance checklist for every screen and state
+
+- Where am I? Page title, step eyebrow, breadcrumb, or current nav state.
+- What is the answer or purpose? One focal point before detail.
+- What do I do next? One clear primary action, named with a verb.
+- What changed? Loading, success, error, dirty, and stale states are visible
+  in reserved space, with no layout shift.
+- Where did focus go? Submit moves to the result; validation moves to the
+  first error; dialogs trap focus, Escape closes, focus returns to opener.
+- How do I go back or escape? Change numbers, Cancel, menu Escape, footer
+  and header navigation, and a clear path to Check a place.
+- What is optional detail? Progressive disclosure after the answer:
+  breakdown, cash, nearby, move context, assumptions, share.
+- Reduced motion and 390px: instant scroll, no spinner motion, one-line
+  status, targets at least 44px, no sideways scroll.
+
+## Screen audit
+
+| Screen or state | Orientation | Next action |
+| --- | --- | --- |
+| Home sample | Step 1 Check a place, sample status | See the result for Hamburg |
+| Home edited | Dirty status and Update label | Update the result |
+| Home pending | Spinner, Calculating, aria-busy | Wait, focus stays on button |
+| Home validation | One-line field error | Fix focused first error |
+| Home result | Step 2 result, headline, next-step line, result nav | Monthly cost, cash, nearby, context, or Change numbers |
+| Assumptions | Dialog title, Cancel and Done | Done recalculates, Cancel or Escape returns focus |
+| Place page | Breadcrumb, answer, stats, Next step form | See my answer, then full breakdown |
+| Guides | Guide list with read time | Read a guide or Check a place |
+| Guide and trust pages | Tabs or byline, sections | Check a place or Read the guides |
+| Error and stale | Plain title, cause, preserved entries | Try again or Check a place |
+| Mobile menu | Expanded state, current page | Choose a page or Escape to return focus |
+| Appearance | Radiogroup, checked option | Arrow keys or tap Automatic, Light, Dark |
