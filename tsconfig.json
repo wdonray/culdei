@@ -1,0 +1,4 @@
+{
+  "compilerOptions": { "noUncheckedIndexedAccess": true, "strict": true },
+  "extends": "./.nuxt/tsconfig.json"
+}

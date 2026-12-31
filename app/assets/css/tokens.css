@@ -1,0 +1,76 @@
+:root {
+  color-scheme: light;
+  --color-paper: #faf7f0;
+  --color-surface: #fffdf8;
+  --color-surface-muted: #f1eadf;
+  --color-ink: #17201c;
+  --color-secondary: #46564d;
+  --color-muted: #5a6b62;
+  --color-border: #d8d0c2;
+  --color-teal: #256f63;
+  --color-teal-strong: #1b554b;
+  --color-on-teal: #ffffff;
+  --color-clay: #c46a4a;
+  --color-clay-text: #a34e2e;
+  --color-focus: #1b554b;
+  --color-error: #9b2c2c;
+  --color-success: #256f63;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-ui: "Public Sans Variable", "Public Sans", system-ui, sans-serif;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --shadow-card: 0 1rem 2.5rem rgb(23 32 28 / 8%);
+  --container: 72rem;
+  --target: 2.75rem;
+}
+
+:root[data-appearance="dark"] {
+  color-scheme: dark;
+  --color-paper: #121815;
+  --color-surface: #1a2420;
+  --color-surface-muted: #22302a;
+  --color-ink: #f4efe6;
+  --color-secondary: #d4ddd7;
+  --color-muted: #b8c4bd;
+  --color-border: #3a4a42;
+  --color-teal: #5fb3a1;
+  --color-teal-strong: #8fd0c0;
+  --color-on-teal: #10201b;
+  --color-clay: #e8a084;
+  --color-clay-text: #f0b79f;
+  --color-focus: #8fd0c0;
+  --color-error: #ffb4a2;
+  --color-success: #8fd0c0;
+  --shadow-card: 0 1rem 2.5rem rgb(0 0 0 / 28%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance="light"]) {
+    color-scheme: dark;
+    --color-paper: #121815;
+    --color-surface: #1a2420;
+    --color-surface-muted: #22302a;
+    --color-ink: #f4efe6;
+    --color-secondary: #d4ddd7;
+    --color-muted: #b8c4bd;
+    --color-border: #3a4a42;
+    --color-teal: #5fb3a1;
+    --color-teal-strong: #8fd0c0;
+    --color-on-teal: #10201b;
+    --color-clay: #e8a084;
+    --color-clay-text: #f0b79f;
+    --color-focus: #8fd0c0;
+    --color-error: #ffb4a2;
+    --color-success: #8fd0c0;
+    --shadow-card: 0 1rem 2.5rem rgb(0 0 0 / 28%);
+  }
+}
