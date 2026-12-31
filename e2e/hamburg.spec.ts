@@ -1,0 +1,279 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator } from "@playwright/test";
+
+async function documentY(locator: Locator): Promise<number> {
+  return locator.evaluate(
+    (el) => el.getBoundingClientRect().top + window.scrollY,
+  );
+}
+
+test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", {
+      name: "Can you actually afford to live there?",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "A stretch, not out of reach." }),
+  ).toBeVisible();
+  await expect(page.getByText(/Hamburg, NJ · 07419/)).toBeVisible();
+  await expect(page.getByText("Monthly fit")).toBeVisible();
+  await expect(page.getByText("Cash readiness")).toBeVisible();
+  await expect(page.getByText("Paid through the lender")).toBeVisible();
+  await expect(page.getByText("Other costs of owning")).toBeVisible();
+  await expect(page.getByText("Total monthly cost")).toBeVisible();
+  await expect(page.getByText("Cash needed before you move in")).toBeVisible();
+  await expect(page.getByText("Nearby places that cost less")).toBeVisible();
+  await expect(page.getByText("Move context")).toBeVisible();
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
+  await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
+  await expect(page.getByText(/do not store or log them there/)).toBeVisible();
+
+  const rootSize = await page.evaluate(
+    () => getComputedStyle(document.documentElement).fontSize,
+  );
+  expect(rootSize).toBe("16px");
+
+  const noSidewaysScroll = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noSidewaysScroll).toBe(true);
+
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("invalid budget shows one-line error without layout shift or losing result", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const cta = page.getByRole("button", {
+    name: "See the result for Hamburg",
+  });
+  const before = await documentY(cta);
+  await page.getByLabel("Monthly budget").fill("abc");
+  await cta.click();
+  await expect(page.getByText("Enter a monthly budget.")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "A stretch, not out of reach." }),
+  ).toBeVisible();
+  expect(await documentY(cta)).toBe(before);
+});
+
+test("unknown place and API failure are handled plainly", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Place", { exact: true }).fill("Nowhere, ZZ");
+  await page
+    .getByRole("button", { name: "See the result for Nowhere" })
+    .click();
+  await expect(page.getByText("Enter Hamburg, NJ or 07419.")).toBeVisible();
+
+  await page.route("**/api/calculate", (route) =>
+    route.fulfill({ status: 500, body: "failed" }),
+  );
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
+  await expect(
+    page.getByText("We could not calculate your cost. Try again."),
+  ).toBeVisible();
+});
+
+test("assumptions drawer overlays, cancels, and recalculates on Done", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const opener = page.getByRole("button", {
+    name: "Change assumptions",
+  });
+  await opener.scrollIntoViewIfNeeded();
+  const before = await documentY(opener);
+  await opener.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await documentY(opener)).toBe(before);
+  await page.getByLabel("Mortgage rate estimate").fill("6.00");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  await opener.click();
+  await expect(page.getByLabel("Mortgage rate estimate")).toHaveValue("7.21");
+  await page.getByLabel("Mortgage rate estimate").fill("6.00");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText(/Result updated/)).toBeVisible();
+});
+
+test("appearance segmented toggle persists and budget stays local", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
+  await page.getByLabel("Monthly budget").fill("4000");
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
+  await expect(page.getByText(/Result updated/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("4000");
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
+  await expect(page.getByRole("radio", { name: "Dark" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+});
+
+test("tampered localStorage is rejected", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "culdei-inputs",
+      JSON.stringify({ place: 42, budget: "x", cash: null }),
+    );
+    localStorage.setItem("culdei-appearance", "sepia");
+  });
+  await page.goto("/");
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
+  await expect(page.locator("html")).not.toHaveAttribute(
+    "data-appearance",
+    "sepia",
+  );
+});
+
+test("assumptions drawer is a fixed modal fully inside the viewport", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const opener = page.getByRole("button", {
+    name: "Change assumptions",
+  });
+  await opener.scrollIntoViewIfNeeded();
+  await opener.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Assumptions", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Mortgage rate estimate")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Cancel", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+
+  const viewport = page.viewportSize()!;
+  const box = (await dialog.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 1);
+  // On phones the sheet docks full width at the bottom of the viewport.
+  if (viewport.width <= 640) {
+    expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(viewport.height - 1);
+  }
+  const overlayPosition = await dialog.evaluate(
+    (el) => getComputedStyle(el.parentElement!).position,
+  );
+  expect(overlayPosition).toBe("fixed");
+
+  // Focus is trapped: Tab from the last control wraps to the first,
+  // Shift+Tab from the first wraps back to the last.
+  await page.getByRole("button", { name: "Done" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Cancel and close assumptions" }),
+  ).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Done" })).toBeFocused();
+
+  // Escape closes and returns focus to the opener.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test("tap targets, input radius, and waterfall offsets meet spec", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const name of ["Automatic", "Light", "Dark"]) {
+    const box = (await page.getByRole("radio", { name }).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  const radius = await page
+    .getByLabel("Monthly budget")
+    .evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
+  expect(radius).toBe("8px");
+
+  const moveLink = page.getByRole("link", {
+    name: "Official New Jersey tax information",
+  });
+  await moveLink.scrollIntoViewIfNeeded();
+  const linkBox = (await moveLink.boundingBox())!;
+  expect(linkBox.height).toBeGreaterThanOrEqual(44);
+  const linkLeading = await moveLink.evaluate(
+    (el) => getComputedStyle(el).lineHeight,
+  );
+  expect(linkLeading).toBe("22px");
+
+  const fills = await page.evaluate(() => {
+    const out: Record<string, { left: number; width: number }> = {};
+    document.querySelectorAll<HTMLElement>("[data-cash-fill]").forEach((el) => {
+      out[el.dataset.cashFill!] = {
+        left: Number.parseFloat(el.style.left),
+        width: Number.parseFloat(el.style.width),
+      };
+    });
+    return out;
+  });
+  const down = fills["Down payment"]!;
+  const closing = fills["Closing costs"]!;
+  const moving = fills["Moving and setup"]!;
+  const reserve = fills["Reserve to keep"]!;
+  const youHave = fills["You have"]!;
+  expect(down.left).toBe(0);
+  expect(closing.left).toBeCloseTo(down.width, 5);
+  expect(moving.left).toBeCloseTo(down.width + closing.width, 5);
+  expect(reserve.left + reserve.width).toBeCloseTo(100, 5);
+  expect(youHave.left).toBe(0);
+  // Hamburg cash covers the needed total, so the comparison bar is full.
+  expect(youHave.width).toBe(100);
+});
+
+test("mobile sticky summary waits for the verdict and clears the footer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const viewport = page.viewportSize()!;
+  test.skip(viewport.width > 640, "sticky summary is mobile only");
+  const sticky = page.getByTestId("sticky-summary");
+  // Not covering the form on load.
+  await expect(sticky).toBeHidden();
+
+  await page
+    .getByRole("heading", { name: "A stretch, not out of reach." })
+    .scrollIntoViewIfNeeded();
+  await expect(sticky).toBeVisible();
+  const stickyBox = (await sticky.boundingBox())!;
+  expect(stickyBox.height).toBeLessThanOrEqual(68);
+  const subBox = (await sticky.locator("small").boundingBox())!;
+  expect(subBox.height).toBeLessThanOrEqual(20);
+
+  // At the very bottom the appearance control sits clear of the bar
+  // and is tappable.
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect(sticky).toBeVisible();
+  const dark = page.getByRole("radio", { name: "Dark" });
+  const darkBox = (await dark.boundingBox())!;
+  const stickyBottomBox = (await sticky.boundingBox())!;
+  expect(darkBox.y + darkBox.height).toBeLessThanOrEqual(stickyBottomBox.y + 1);
+  await dark.click();
+  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
+
+  // Scrolling back above the verdict hides it again.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(sticky).toBeHidden();
+});
