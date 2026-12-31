@@ -217,7 +217,7 @@ function applyAssumptions(values: {
           <ul class="trust-chips">
             <li>
               <PhLockSimple :size="16" aria-hidden="true" />
-              Saved on this device
+              Budget not stored
             </li>
             <li>
               <PhHouseLine :size="16" aria-hidden="true" />
@@ -271,7 +271,7 @@ function applyAssumptions(values: {
               id="cash"
               v-model="cashInput"
               label="Cash available"
-              description="Down payment and closing"
+              description="Down payment and closing. $0 is OK"
               prefix="$"
               :error="errors.cash"
             />

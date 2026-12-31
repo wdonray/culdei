@@ -218,7 +218,7 @@ async function copySummary(): Promise<void> {
   const text = [
     `${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
     `Typical total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities.`,
-    `Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
+    `Sample data. Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
     "Education only, not financial advice or loan approval.",
   ].join("\n");
   try {
@@ -403,7 +403,8 @@ function clearSaved(): void {
             </div>
             <p class="row-note">
               Heating, water, and other household utilities. Not counted in the
-              total above unless you include it.
+              total above unless you include it. Change it in Change
+              assumptions.
             </p>
             <label class="utilities-toggle">
               <input v-model="includeUtilities" type="checkbox" />
@@ -495,8 +496,9 @@ function clearSaved(): void {
             Nearby places that cost less
           </h3>
           <p class="card-sub">
-            These nearby places cost less with the same budget. Culdei shows the
-            facts. You decide which tradeoffs matter.
+            These nearby places cost less with the same budget. Ordered by
+            estimated monthly cost, lowest first. You decide which tradeoffs
+            matter.
           </p>
           <ul v-if="cheaperNearby.length" class="nearby-list">
             <li
@@ -532,10 +534,7 @@ function clearSaved(): void {
           <p v-else class="card-sub">
             No nearby sample place costs less with these numbers.
           </p>
-          <p class="share-note">
-            Later versions may link to listing sites. Those links will be
-            labeled. Culdei does not list homes.
-          </p>
+          <p class="share-note">Culdei does not list homes.</p>
         </section>
 
         <section id="sources" class="card" aria-labelledby="move-heading">
@@ -581,10 +580,10 @@ function clearSaved(): void {
             <li>
               <PhShieldCheck :size="24" aria-hidden="true" />
               <div>
-                <h4>Safety information</h4>
+                <h4>Reported crime data</h4>
                 <p>
-                  Culdei links to official reported-crime sources. It does not
-                  assign safety scores or rank places.
+                  Culdei links to official reported-crime data. It does not
+                  score or rank places by safety.
                   <a
                     href="https://cde.ucr.cjis.gov"
                     target="_blank"
