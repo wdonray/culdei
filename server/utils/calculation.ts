@@ -4,6 +4,15 @@ import type {
   NearbyPlace,
   VerdictBand,
 } from "#shared/contracts";
+import {
+  RATE_SOURCE_LABEL,
+  resolveUtilities,
+  SAMPLE_SEED_SOURCE_DATE,
+  SAMPLE_SEED_SOURCE_LABEL,
+  SAMPLE_UTILITIES_SEED_CENTS,
+  type AssumptionEntry,
+} from "./assumptions";
+import { selectNearby, type NearbyCandidate } from "./nearby";
 import { PLACES, toSummary, type PlaceRecord } from "./places";
 
 const TERM_MONTHS = 360;
@@ -36,14 +45,37 @@ export function calculatePlace(
     request.cashCents,
     result.minimumCashCents,
   );
-  const nearby = PLACES.filter((candidate) => candidate.id !== place.id)
-    .map((candidate): NearbyPlace => {
-      const amounts = calculateAmounts(candidate, request);
-      return {
+  // Utilities: the user override wins; otherwise the seed fallback
+  // chain supplies a labeled estimate. The built-in sample seed means
+  // resolution only fails if every source is removed, which is an
+  // error worth surfacing rather than silently assuming zero.
+  const utilities = resolveUtilities({
+    userOverrideCents: request.utilitiesCents ?? null,
+    builtInDefaultCents: SAMPLE_UTILITIES_SEED_CENTS,
+  });
+  if (utilities === null) {
+    throw new Error("No utilities estimate is available for this place.");
+  }
+
+  interface Candidate extends NearbyCandidate {
+    nearbyPlace: NearbyPlace;
+  }
+  const candidates: Candidate[] = PLACES.filter(
+    (candidate) => candidate.id !== place.id,
+  ).map((candidate) => {
+    const amounts = calculateAmounts(candidate, request);
+    const monthlyDeltaCents =
+      amounts.owningMonthlyCents - result.owningMonthlyCents;
+    return {
+      placeId: candidate.id,
+      state: candidate.state,
+      distanceMiles: candidate.distanceMiles,
+      monthlyDeltaCents,
+      relativeMoeBps: candidate.relativeMoeBps ?? null,
+      nearbyPlace: {
         place: toSummary(candidate),
         monthlyOwningCents: amounts.owningMonthlyCents,
-        monthlyDeltaCents:
-          amounts.owningMonthlyCents - result.owningMonthlyCents,
+        monthlyDeltaCents,
         distanceMiles: candidate.distanceMiles,
         verdictBand: verdictFor(
           amounts.owningMonthlyCents,
@@ -51,14 +83,19 @@ export function calculatePlace(
           request.cashCents,
           amounts.minimumCashCents,
         ),
-      };
-    })
-    .sort(
-      (a, b) =>
-        a.monthlyDeltaCents - b.monthlyDeltaCents ||
-        a.distanceMiles - b.distanceMiles,
-    )
-    .slice(0, 5);
+        crossState: candidate.state !== place.state,
+        crossStateNote: null,
+      },
+    };
+  });
+  const selection = selectNearby(candidates, { originState: place.state });
+  const nearby = selection.results.map(
+    ({ candidate, crossState, crossStateNote }) => ({
+      ...candidate.nearbyPlace,
+      crossState,
+      crossStateNote,
+    }),
+  );
 
   return {
     place: toSummary(place),
@@ -67,9 +104,8 @@ export function calculatePlace(
     monthlyBudgetCents: request.monthlyBudgetCents,
     lenderMonthlyCents: result.lenderMonthlyCents,
     owningMonthlyCents: result.owningMonthlyCents,
-    utilitiesCents: request.utilitiesCents,
-    owningWithUtilitiesCents:
-      result.owningMonthlyCents + request.utilitiesCents,
+    utilitiesCents: utilities.cents,
+    owningWithUtilitiesCents: result.owningMonthlyCents + utilities.cents,
     monthlyDeltaCents: result.owningMonthlyCents - request.monthlyBudgetCents,
     cashCents: request.cashCents,
     minimumCashCents: result.minimumCashCents,
@@ -87,8 +123,11 @@ export function calculatePlace(
       closingBps: place.closingBps,
       sourceLabel: place.sourceLabel,
       sourceDate: place.sourceDate,
+      utilitiesSource: utilities.source,
+      registry: assumptionRegistry(place, request, utilities.cents),
     },
     nearby,
+    nearbyRadiusMiles: selection.radiusMiles,
   };
 }
 
@@ -194,6 +233,98 @@ export function monthlyPayment(loanCents: number, rateBps: number): number {
 
 function percentOf(cents: number, bps: number): number {
   return Math.round((cents * bps) / 10_000);
+}
+
+/**
+ * Provenance for every estimate in the response. Sample-seed values
+ * are labeled as sample seeds with low confidence; nothing here is
+ * presented as measured or live data.
+ */
+function assumptionRegistry(
+  place: PlaceRecord,
+  request: CalculateRequest,
+  utilitiesCents: number,
+): AssumptionEntry[] {
+  const sample = {
+    sourceLabel: SAMPLE_SEED_SOURCE_LABEL,
+    sourceDate: SAMPLE_SEED_SOURCE_DATE,
+    confidence: "low" as const,
+  };
+  return [
+    {
+      key: "mortgage-rate",
+      valueCents: null,
+      valueBps: request.rateBps,
+      sourceLabel: RATE_SOURCE_LABEL,
+      sourceDate: SAMPLE_SEED_SOURCE_DATE,
+      confidence: "low",
+      editable: true,
+    },
+    {
+      key: "property-tax",
+      valueCents: Math.round(place.annualTaxCents / 12),
+      valueBps: null,
+      sourceLabel: place.sourceLabel,
+      sourceDate: SAMPLE_SEED_SOURCE_DATE,
+      confidence: "low",
+      editable: false,
+    },
+    {
+      key: "home-insurance",
+      valueCents: Math.round(place.annualInsuranceCents / 12),
+      valueBps: null,
+      ...sample,
+      editable: false,
+    },
+    {
+      key: "closing-costs",
+      valueCents: null,
+      valueBps: place.closingBps,
+      ...sample,
+      editable: false,
+    },
+    {
+      key: "maintenance",
+      valueCents: null,
+      valueBps: MAINTENANCE_BPS,
+      ...sample,
+      editable: false,
+    },
+    {
+      key: "pmi",
+      valueCents: null,
+      valueBps: PMI_BPS,
+      ...sample,
+      editable: false,
+    },
+    {
+      key: "utilities",
+      valueCents: utilitiesCents,
+      valueBps: null,
+      sourceLabel:
+        request.utilitiesCents === undefined || request.utilitiesCents === null
+          ? SAMPLE_SEED_SOURCE_LABEL
+          : "Amount you entered",
+      sourceDate: SAMPLE_SEED_SOURCE_DATE,
+      confidence:
+        request.utilitiesCents === undefined || request.utilitiesCents === null
+          ? "low"
+          : "high",
+      editable: true,
+    },
+    {
+      key: "hoa",
+      valueCents: request.hoaCents,
+      valueBps: null,
+      sourceLabel:
+        request.hoaCents === null
+          ? "Not included. Add an amount if the home has an HOA."
+          : "Amount you entered",
+      sourceDate: SAMPLE_SEED_SOURCE_DATE,
+      confidence: request.hoaCents === null ? "low" : "high",
+      editable: true,
+    },
+  ];
 }
 
 function labelFor(band: VerdictBand): string {

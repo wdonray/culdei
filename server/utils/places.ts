@@ -5,6 +5,12 @@ export interface PlaceRecord extends PlaceSummary {
   annualInsuranceCents: number;
   closingBps: number;
   distanceMiles: number;
+  /**
+   * Relative margin of error in basis points from ingestion, when
+   * known. Sample seed places leave this unset: unknown uncertainty
+   * must never be presented as a measured range.
+   */
+  relativeMoeBps?: number | null;
 }
 
 const sourceLabel = "ACS 2020-2024 plus FHFA modeled estimate";
@@ -117,6 +123,7 @@ export function toSummary(place: PlaceRecord): PlaceSummary {
     annualInsuranceCents: _insurance,
     closingBps: _closing,
     distanceMiles: _distance,
+    relativeMoeBps: _relativeMoe,
     ...summary
   } = place;
   return summary;
