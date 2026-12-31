@@ -89,7 +89,10 @@ describe("copy guardrails", () => {
       }
     };
     walk(root);
-    const all = files.map((f) => readFileSync(f, "utf8")).join("\n");
+    const all = files
+      .map((f) => readFileSync(f, "utf8"))
+      .join("\n")
+      .replace(/\s+/g, " ");
     expect(all).not.toContain("—");
     expect(all.toLowerCase()).not.toContain("not sent to a server");
     expect(all.toLowerCase()).not.toMatch(/\bcalm\b/);

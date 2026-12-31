@@ -11,6 +11,12 @@ withDefaults(defineProps<{ padded?: boolean }>(), { padded: true });
 
 const appearance = ref<Appearance>("automatic");
 const menuOpen = ref(false);
+const route = useRoute();
+const menuButton = ref<HTMLButtonElement | null>(null);
+function closeMenu(returnFocus = false): void {
+  menuOpen.value = false;
+  if (returnFocus) menuButton.value?.focus();
+}
 
 watch(appearance, (value) => {
   applyAppearance(value);
@@ -31,12 +37,13 @@ onMounted(() => {
         <span class="wordmark">culdei</span>
       </a>
       <button
+        ref="menuButton"
         type="button"
         class="menu-button"
         aria-controls="site-nav"
         :aria-expanded="menuOpen ? 'true' : 'false'"
         @click="menuOpen = !menuOpen"
-        @keydown.esc="menuOpen = false"
+        @keydown.esc="closeMenu(true)"
       >
         Menu
         <PhCaretDown :size="20" aria-hidden="true" />
@@ -46,13 +53,29 @@ onMounted(() => {
         class="site-nav"
         :class="{ 'is-open': menuOpen }"
         aria-label="Site"
-        @click="menuOpen = false"
-        @keydown.esc="menuOpen = false"
+        @click="closeMenu()"
+        @keydown.esc="closeMenu(true)"
       >
-        <a href="/">Check a place</a>
-        <a href="/places/hamburg-nj">Places</a>
-        <a href="/guides">Guides</a>
-        <a href="/methodology">How it works</a>
+        <a href="/" :aria-current="route.path === '/' ? 'page' : undefined"
+          >Check a place</a
+        >
+        <a
+          href="/places/hamburg-nj"
+          :aria-current="
+            route.path === '/places/hamburg-nj' ? 'page' : undefined
+          "
+          >Places</a
+        >
+        <a
+          href="/guides"
+          :aria-current="route.path === '/guides' ? 'page' : undefined"
+          >Guides</a
+        >
+        <a
+          href="/methodology"
+          :aria-current="route.path === '/methodology' ? 'page' : undefined"
+          >How it works</a
+        >
       </nav>
     </header>
 

@@ -31,3 +31,15 @@ Spending, accounts, public launch or posting, product identity, monetization, le
 ## Output
 
 Plain decision table: decision, who decided, why, exact implementation effect, blockers. Name unresolved conflicts instead of hiding them.
+
+## Never get lost acceptance
+
+Users must never get lost. Designer controls flow and direction: what the
+user sees and does step by step. Every screen and state must answer where
+am I, what is the focal answer or purpose, what is the next action, what
+changed, where focus went, and how to go back or escape. Use step
+eyebrows, current navigation, one primary action, dirty/loading/success/
+error states in reserved space, result orientation, progressive disclosure
+after the answer, dialog Escape and focus return, reduced motion, and
+390px checks. See `docs/design/never-lost.md`. Design critic fails work
+that leaves Donray or a first-time user unsure where to look or what to do.

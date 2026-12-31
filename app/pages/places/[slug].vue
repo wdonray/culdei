@@ -84,17 +84,6 @@ const checking = ref(false);
 const answer = ref<CalculateResponse | null>(null);
 const answerError = ref("");
 
-const budgetSuccess = computed(() =>
-  !budgetError.value && parseMoneyInput(budgetInput.value) !== null
-    ? "Looks good."
-    : "",
-);
-const cashSuccess = computed(() =>
-  !cashError.value && parseMoneyInput(cashInput.value) !== null
-    ? "Looks good."
-    : "",
-);
-
 async function checkFit(): Promise<void> {
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
   const cashCents = parseMoneyInput(cashInput.value);
@@ -103,7 +92,13 @@ async function checkFit(): Promise<void> {
       ? ""
       : "Enter at least $100 a month.";
   cashError.value = cashCents !== null ? "" : "Enter cash available.";
-  if (budgetError.value || cashError.value) return;
+  if (budgetError.value || cashError.value) {
+    document
+      .getElementById(budgetError.value ? "place-budget" : "place-cash")
+      ?.focus();
+    return;
+  }
+  if (checking.value) return;
   checking.value = true;
   answerError.value = "";
   try {
@@ -323,6 +318,7 @@ async function copyShareText(): Promise<void> {
           aria-labelledby="place-next"
           @submit.prevent="checkFit"
         >
+          <p class="step-eyebrow">Next step</p>
           <h2 id="place-next" class="tool-title">Check your fit</h2>
           <p class="tool-sub">
             Prefilled with the sample above. Change either number to see your
@@ -336,7 +332,6 @@ async function copyShareText(): Promise<void> {
               description="The most you want to pay each month"
               prefix="$"
               :error="budgetError"
-              :success="budgetSuccess"
             />
             <MoneyField
               id="place-cash"
@@ -345,7 +340,6 @@ async function copyShareText(): Promise<void> {
               description="For the down payment and closing costs"
               prefix="$"
               :error="cashError"
-              :success="cashSuccess"
             />
           </div>
           <p class="privacy-box">
@@ -355,8 +349,14 @@ async function copyShareText(): Promise<void> {
               logged on the server. They never appear in share text.
             </span>
           </p>
-          <button class="primary-button" type="submit" :disabled="checking">
-            {{ checking ? "Checking your fit" : "See my answer" }}
+          <button
+            class="primary-button"
+            type="submit"
+            :aria-disabled="checking"
+            :aria-busy="checking"
+          >
+            <span v-if="checking" class="cta-spinner" aria-hidden="true" />
+            <span>{{ checking ? "Checking your fit" : "See my answer" }}</span>
           </button>
           <div class="place-answer" aria-live="polite">
             <template v-if="answer">
@@ -394,7 +394,8 @@ async function copyShareText(): Promise<void> {
               {{ answerError }}
             </p>
             <p v-else class="place-answer-empty">
-              Your answer will appear here, in this space.
+              Your answer will appear here. Then see the full breakdown or
+              change either number.
             </p>
           </div>
           <p class="content-cta place-share">
