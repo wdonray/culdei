@@ -93,7 +93,14 @@ describe("copy guardrails", () => {
     expect(all).not.toContain("—");
     expect(all.toLowerCase()).not.toContain("not sent to a server");
     expect(all.toLowerCase()).not.toMatch(/\bcalm\b/);
-    expect(all).toContain("sent to Culdei only to calculate");
+    expect(all).toContain("We send them to");
+    expect(all).toContain("do not store or log them there");
+    expect(all).toContain("kul-DAY. Can you afford to live there?");
+    expect(all).toContain("Can you");
+    expect(all).toContain("actually afford");
+    expect(all).toContain("Total cost · sample data");
+    expect(all.toLowerCase()).not.toContain("modelled");
+    expect(all.toLowerCase()).not.toContain("for this slice");
   });
 
   it("keeps root at 16px and raw hex only in tokens.css", () => {

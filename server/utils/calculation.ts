@@ -115,12 +115,9 @@ function calculateAmounts(
   place: PlaceRecord,
   request: CalculateRequest,
 ): PlaceCalculation {
-  const closingCents = percentOf(place.modelledPriceCents, place.closingBps);
-  const minimumDownCents = percentOf(
-    place.modelledPriceCents,
-    MINIMUM_DOWN_BPS,
-  );
-  const minimumLoanCents = place.modelledPriceCents - minimumDownCents;
+  const closingCents = percentOf(place.modeledPriceCents, place.closingBps);
+  const minimumDownCents = percentOf(place.modeledPriceCents, MINIMUM_DOWN_BPS);
+  const minimumLoanCents = place.modeledPriceCents - minimumDownCents;
   const minimumLenderCents = lenderMonthly(
     place,
     minimumLoanCents,
@@ -133,15 +130,12 @@ function calculateAmounts(
     0,
     request.cashCents - closingCents - BUFFER_CENTS - reserveCents,
   );
-  const maximumDownCents = percentOf(
-    place.modelledPriceCents,
-    MAXIMUM_DOWN_BPS,
-  );
+  const maximumDownCents = percentOf(place.modeledPriceCents, MAXIMUM_DOWN_BPS);
   const downPaymentCents = Math.min(
     maximumDownCents,
     Math.max(minimumDownCents, cashForDownCents),
   );
-  const loanCents = place.modelledPriceCents - downPaymentCents;
+  const loanCents = place.modeledPriceCents - downPaymentCents;
   const principalAndInterestCents = monthlyPayment(loanCents, request.rateBps);
   const taxCents = Math.round(place.annualTaxCents / 12);
   const insuranceCents = Math.round(place.annualInsuranceCents / 12);
@@ -152,7 +146,7 @@ function calculateAmounts(
   const lenderMonthlyCents =
     principalAndInterestCents + taxCents + insuranceCents + pmiCents;
   const maintenanceCents = Math.round(
-    (place.modelledPriceCents * MAINTENANCE_BPS) / 10_000 / 12,
+    (place.modeledPriceCents * MAINTENANCE_BPS) / 10_000 / 12,
   );
   const owningMonthlyCents =
     lenderMonthlyCents + maintenanceCents + (request.hoaCents ?? 0);

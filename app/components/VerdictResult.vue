@@ -134,13 +134,13 @@ const lenderRows = computed<BreakdownRow[]>(() => {
     {
       name: "Principal and interest",
       cents: b.principalAndInterestCents,
-      note: `Based on a modelled home price of about ${formatMoney(props.result.place.modelledPriceCents)} and the rate in Assumptions`,
+      note: `Based on a modeled home price of about ${formatMoney(props.result.place.modeledPriceCents)} and the rate in assumptions`,
       tone: "teal",
     },
     {
       name: "Property taxes",
       cents: b.taxCents,
-      note: "Property taxes can be a major part of the monthly cost",
+      note: "Property taxes can be a major part of the monthly cost in New Jersey. Check the actual tax bill before you decide.",
       tone: "teal",
     },
     {
@@ -152,7 +152,7 @@ const lenderRows = computed<BreakdownRow[]>(() => {
   ];
   if (b.pmiCents > 0) {
     rows.push({
-      name: "Private mortgage insurance",
+      name: "Mortgage insurance (PMI)",
       cents: b.pmiCents,
       note: "Applies while the down payment is under 20%",
       tone: "teal",
@@ -172,9 +172,9 @@ const otherRows = computed<BreakdownRow[]>(() => {
   ];
   if (props.result.breakdown.hoaCents !== null) {
     rows.push({
-      name: "HOA dues",
+      name: "Homeowners association (HOA) fees",
       cents: props.result.breakdown.hoaCents,
-      note: "Amount you entered in Assumptions",
+      note: "Amount you entered in assumptions.",
       tone: "clay",
     });
   }
@@ -218,7 +218,7 @@ async function copySummary(): Promise<void> {
   const text = [
     `${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
     `Typical total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities.`,
-    `Modelled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
+    `Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
     "Education only, not financial advice or loan approval.",
   ].join("\n");
   try {
@@ -243,8 +243,10 @@ function clearSaved(): void {
   <section id="verdict" class="verdict" aria-labelledby="verdict-heading">
     <p class="place-line">
       {{ result.place.name }}, {{ result.place.state }} ·
-      {{ result.place.zip }} · Modelled estimate ·
-      {{ result.assumptions.sourceDate }}
+      {{ result.place.zip }} ·
+      <span class="nowrap">
+        Sample data · {{ result.assumptions.sourceDate }}
+      </span>
     </p>
     <h2 id="verdict-heading" ref="verdictHeading" class="verdict-headline">
       {{ headline.before
@@ -315,7 +317,7 @@ function clearSaved(): void {
 
     <ul class="source-chips" aria-label="Sources">
       <li>{{ result.assumptions.sourceLabel }}</li>
-      <li>Sample snapshot: {{ result.assumptions.sourceDate }}</li>
+      <li>Sample: {{ result.assumptions.sourceDate }}</li>
       <li>{{ result.place.qualityLabel }}</li>
     </ul>
 
@@ -337,9 +339,7 @@ function clearSaved(): void {
           <div class="breakdown-group">
             <div class="group-head">
               <h4>Paid through the lender</h4>
-              <span
-                >{{ formatMoney(result.lenderMonthlyCents) }} per month</span
-              >
+              <span>{{ formatMoney(result.lenderMonthlyCents) }}</span>
             </div>
             <div
               v-for="row in lenderRows"
@@ -364,7 +364,7 @@ function clearSaved(): void {
           <div class="breakdown-group">
             <div class="group-head">
               <h4>Other costs of owning</h4>
-              <span>{{ formatMoney(otherTotal) }} per month</span>
+              <span>{{ formatMoney(otherTotal) }}</span>
             </div>
             <div v-for="row in otherRows" :key="row.name" class="breakdown-row">
               <div class="row-line">
@@ -382,6 +382,13 @@ function clearSaved(): void {
             </div>
           </div>
 
+          <p
+            v-if="result.breakdown.hoaCents === null"
+            class="row-note hoa-note"
+          >
+            Add HOA fees if this home has them. They are not in the total below.
+          </p>
+
           <div class="total-bar">
             <span>Total monthly cost</span>
             <span>{{ formatMoney(totalCents) }} a month</span>
@@ -389,7 +396,7 @@ function clearSaved(): void {
 
           <div class="utilities-row">
             <div class="row-line">
-              <span class="row-name">Utilities estimate</span>
+              <span class="row-name">Utilities · estimate</span>
               <span class="row-amount">
                 {{ formatMoney(result.utilitiesCents) }}
               </span>
@@ -478,7 +485,7 @@ function clearSaved(): void {
             </template>
           </p>
           <ul class="source-chips" aria-label="Cash sources">
-            <li>Closing costs: sample estimate</li>
+            <li>Closing costs · sample</li>
             <li>Reserve: 3 months</li>
           </ul>
         </section>
@@ -623,7 +630,7 @@ function clearSaved(): void {
     >
       <span class="sticky-copy">
         <strong>{{ formatMoney(result.owningMonthlyCents) }} per month</strong>
-        <small>Total cost · Estimate</small>
+        <small>Total cost · sample data</small>
       </span>
       <a href="#breakdown">See breakdown</a>
     </div>

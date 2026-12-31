@@ -26,7 +26,9 @@ const utilitiesInput = ref("285");
 const hoaInput = ref("");
 const errors = reactive({ place: "", budget: "", cash: "" });
 const placeSuccess = ref("");
-const status = ref("Sample numbers shown. Edit them to check your budget.");
+const status = ref(
+  "These are sample numbers. Change any number to see your cost.",
+);
 const pending = ref(false);
 
 const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
@@ -126,13 +128,15 @@ function validate(): CalculateRequest | null {
     ? parseMoneyInput(hoaInput.value)
     : null;
 
-  errors.place = placeId ? "" : "Try Hamburg, NJ or 07419 for this slice.";
+  errors.place = placeId ? "" : "Enter Hamburg, NJ or 07419.";
   placeSuccess.value = placeId ? "Hamburg, NJ found." : "";
   errors.budget =
-    monthlyBudgetCents !== null && monthlyBudgetCents >= 10_000
-      ? ""
-      : "Enter at least $100 per month.";
-  errors.cash = cashCents !== null ? "" : "Enter cash saved, like 50,000.";
+    monthlyBudgetCents === null
+      ? "Enter a monthly budget."
+      : monthlyBudgetCents >= 10_000
+        ? ""
+        : "Enter at least $100 per month.";
+  errors.cash = cashCents !== null ? "" : "Enter cash available.";
 
   if (
     !placeId ||
@@ -159,7 +163,7 @@ async function submit(): Promise<void> {
   const request = validate();
   if (!request) return;
   pending.value = true;
-  status.value = "Checking the numbers.";
+  status.value = "Calculating your cost.";
   try {
     result.value = await $fetch<CalculateResponse>("/api/calculate", {
       method: "POST",
@@ -169,7 +173,7 @@ async function submit(): Promise<void> {
     status.value =
       "Result updated. Your numbers are saved on this device only.";
   } catch {
-    status.value = "We could not update the result. Try again.";
+    status.value = "We could not calculate your cost. Try again.";
   } finally {
     pending.value = false;
   }
@@ -276,14 +280,13 @@ function applyAssumptions(values: {
           <p class="privacy-box">
             <PhLockSimple :size="24" aria-hidden="true" />
             <span>
-              Your budget and cash are sent to Culdei only to calculate your
-              answer. They are never stored or logged. They are saved on this
-              device so you do not retype them.
+              Your budget and cash stay saved on this device. We send them to
+              our server to calculate, and we do not store or log them there.
             </span>
           </p>
 
           <button class="primary-button" type="submit" :disabled="pending">
-            {{ pending ? "Checking the numbers" : ctaLabel }}
+            {{ pending ? "Calculating your cost" : ctaLabel }}
           </button>
           <p class="status-line" aria-live="polite">{{ status }}</p>
         </form>
@@ -311,10 +314,13 @@ function applyAssumptions(values: {
     </main>
 
     <footer class="site-footer">
-      <p>
-        culdei estimates are education only, not financial advice, a quote, or
-        loan approval.
-      </p>
+      <div class="footer-copy">
+        <p class="brand-line">kul-DAY. Can you afford to live there?</p>
+        <p>
+          Estimates only. This is not financial advice, a quote, or loan
+          approval.
+        </p>
+      </div>
       <AppearanceSegmented v-model="appearance" />
     </footer>
   </div>

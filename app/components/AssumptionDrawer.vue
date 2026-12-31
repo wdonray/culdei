@@ -65,12 +65,11 @@ function done(): void {
     : null;
   errors.rate =
     rateBps !== null && rateBps <= 2_000 ? "" : "Enter a rate up to 20%.";
-  errors.utilities =
-    utilitiesCents !== null ? "" : "Enter utilities, like 285.";
+  errors.utilities = utilitiesCents !== null ? "" : "Enter a utilities amount.";
   errors.hoa =
     draftHoa.value.trim() === "" || hoaCents !== null
       ? ""
-      : "Enter HOA dues or leave blank.";
+      : "Enter HOA fees or leave blank.";
   if (errors.rate || errors.utilities || errors.hoa) return;
   open.value = false;
   unlockScroll();
@@ -115,7 +114,7 @@ function onKeydown(event: KeyboardEvent): void {
       aria-haspopup="dialog"
       @click="toggle"
     >
-      <span>Assumptions you can edit</span>
+      <span>Change assumptions</span>
       <PhCaretDown :size="24" aria-hidden="true" />
     </button>
     <Teleport to="body">
@@ -167,8 +166,8 @@ function onKeydown(event: KeyboardEvent): void {
             <MoneyField
               id="hoa"
               v-model="draftHoa"
-              label="HOA dues"
-              description="Leave blank if unknown or none"
+              label="HOA fees"
+              description="Homeowners association fees. Leave blank if unknown"
               prefix="$"
               :error="errors.hoa"
             />

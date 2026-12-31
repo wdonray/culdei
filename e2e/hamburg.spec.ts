@@ -28,9 +28,7 @@ test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
   await expect(page.getByText("Move context")).toBeVisible();
   await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
   await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
-  await expect(
-    page.getByText(/sent to Culdei only to calculate/),
-  ).toBeVisible();
+  await expect(page.getByText(/do not store or log them there/)).toBeVisible();
 
   const rootSize = await page.evaluate(
     () => getComputedStyle(document.documentElement).fontSize,
@@ -56,7 +54,7 @@ test("invalid budget shows one-line error without layout shift or losing result"
   const before = await documentY(cta);
   await page.getByLabel("Monthly budget").fill("abc");
   await cta.click();
-  await expect(page.getByText("Enter at least $100 per month.")).toBeVisible();
+  await expect(page.getByText("Enter a monthly budget.")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "A stretch, not out of reach." }),
   ).toBeVisible();
@@ -69,9 +67,7 @@ test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page
     .getByRole("button", { name: "See the result for Nowhere" })
     .click();
-  await expect(
-    page.getByText("Try Hamburg, NJ or 07419 for this slice."),
-  ).toBeVisible();
+  await expect(page.getByText("Enter Hamburg, NJ or 07419.")).toBeVisible();
 
   await page.route("**/api/calculate", (route) =>
     route.fulfill({ status: 500, body: "failed" }),
@@ -81,7 +77,7 @@ test("unknown place and API failure are handled plainly", async ({ page }) => {
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();
   await expect(
-    page.getByText("We could not update the result. Try again."),
+    page.getByText("We could not calculate your cost. Try again."),
   ).toBeVisible();
 });
 
@@ -90,7 +86,7 @@ test("assumptions drawer overlays, cancels, and recalculates on Done", async ({
 }) => {
   await page.goto("/");
   const opener = page.getByRole("button", {
-    name: "Assumptions you can edit",
+    name: "Change assumptions",
   });
   await opener.scrollIntoViewIfNeeded();
   const before = await documentY(opener);
@@ -150,7 +146,7 @@ test("assumptions drawer is a fixed modal fully inside the viewport", async ({
 }) => {
   await page.goto("/");
   const opener = page.getByRole("button", {
-    name: "Assumptions you can edit",
+    name: "Change assumptions",
   });
   await opener.scrollIntoViewIfNeeded();
   await opener.click();

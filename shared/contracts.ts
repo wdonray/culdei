@@ -11,7 +11,7 @@ export interface PlaceSummary {
   name: string;
   state: string;
   zip: string;
-  modelledPriceCents: number;
+  modeledPriceCents: number;
   sourceLabel: string;
   sourceDate: string;
   qualityLabel: string;
