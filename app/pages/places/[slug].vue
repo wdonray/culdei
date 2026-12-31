@@ -1,7 +1,15 @@
 <script setup lang="ts">
-import { PhCopy } from "@phosphor-icons/vue";
+import {
+  PhArrowRight,
+  PhCalendarBlank,
+  PhCopy,
+  PhInfo,
+  PhLockSimple,
+  PhReceipt,
+  PhWarningCircle,
+} from "@phosphor-icons/vue";
 import { DEFAULT_REQUEST, type CalculateResponse } from "#shared/contracts";
-import { formatMoney } from "~/composables/format";
+import { formatMoney, parseMoneyInput } from "~/composables/format";
 import { usePageSeo } from "~/composables/usePageSeo";
 import {
   findGatedPlace,
@@ -59,6 +67,66 @@ const nearbyRows = computed(() =>
     : [],
 );
 
+/* Embedded check: two numbers, answered on this page. */
+const budgetInput = ref("3,500");
+const cashInput = ref("40,000");
+const budgetError = ref("");
+const cashError = ref("");
+const checking = ref(false);
+const answer = ref<CalculateResponse | null>(null);
+const answerError = ref("");
+
+const budgetSuccess = computed(() =>
+  !budgetError.value && parseMoneyInput(budgetInput.value) !== null
+    ? "Looks good."
+    : "",
+);
+const cashSuccess = computed(() =>
+  !cashError.value && parseMoneyInput(cashInput.value) !== null
+    ? "Looks good."
+    : "",
+);
+
+async function checkFit(): Promise<void> {
+  const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
+  const cashCents = parseMoneyInput(cashInput.value);
+  budgetError.value =
+    monthlyBudgetCents !== null && monthlyBudgetCents >= 10_000
+      ? ""
+      : "Enter at least $100 a month.";
+  cashError.value = cashCents !== null ? "" : "Enter cash available.";
+  if (budgetError.value || cashError.value) return;
+  checking.value = true;
+  answerError.value = "";
+  try {
+    answer.value = await $fetch<CalculateResponse>("/api/calculate", {
+      method: "POST",
+      body: {
+        ...DEFAULT_REQUEST,
+        placeId: place.placeId,
+        monthlyBudgetCents: monthlyBudgetCents as number,
+        cashCents: cashCents as number,
+      },
+    });
+    try {
+      localStorage.setItem(
+        "culdei-inputs",
+        JSON.stringify({
+          place: `${place.name}, ${place.state}`,
+          budget: budgetInput.value,
+          cash: cashInput.value,
+        }),
+      );
+    } catch {
+      // Saving is a convenience; the answer above still stands.
+    }
+  } catch {
+    answerError.value = "We could not check that. Try again.";
+  } finally {
+    checking.value = false;
+  }
+}
+
 async function copyShareText(): Promise<void> {
   if (!result.value) return;
   const text = placeShareText({
@@ -78,163 +146,262 @@ async function copyShareText(): Promise<void> {
 
 <template>
   <PageShell>
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <ol>
-        <li><a href="/">Places</a></li>
-        <li>{{ place.stateName }}</li>
-        <li aria-current="page">{{ place.name }}</li>
-      </ol>
-    </nav>
+    <div class="place-page">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Places</a></li>
+          <li>{{ place.stateName }}</li>
+          <li aria-current="page">{{ place.name }}</li>
+        </ol>
+      </nav>
 
-    <h1 class="content-title">
-      Can I afford {{ place.name }}, {{ place.state }}?
-    </h1>
+      <h1 class="content-title">
+        Can I afford {{ place.name }}, {{ place.state }}?
+      </h1>
 
-    <ResultState
-      v-if="pending"
-      kind="loading"
-      :title="`Checking ${place.name} against the sample`"
-      message="Loading the modeled estimate for this place."
-    />
-    <ResultState
-      v-else-if="error || !result"
-      kind="error"
-      title="We could not load place data"
-      message="Check your connection, then try again."
-      action-label="Try again"
-      @action="refresh()"
-    />
+      <ResultState
+        v-if="pending"
+        kind="loading"
+        :title="`Checking ${place.name} against the sample`"
+        message="Loading the modeled estimate for this place."
+      />
+      <ResultState
+        v-else-if="error || !result"
+        kind="error"
+        title="We could not load place data"
+        message="Check your connection, then try again."
+        action-label="Try again"
+        @action="refresh()"
+      />
 
-    <template v-else>
-      <p class="lede">
-        A typical home here costs about
-        <strong>{{ formatMoney(result.owningMonthlyCents) }} a month</strong>
-        to own before utilities, with about
-        <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-        cash needed before you move in. Enter your budget and cash on the tool
-        to see your own answer.
-      </p>
-
-      <p v-if="!isIndexable(place)" class="sample-banner" role="note">
-        {{ place.gateReason }}
-      </p>
-      <p v-if="stale" class="sample-banner" role="note">
-        This answer uses the last good data release from
-        {{ result.assumptions.sourceDate }}. A newer release is being checked,
-        so treat the figures as a guide until the date updates.
-      </p>
-
-      <div class="stat-grid">
-        <section class="card stat-card" aria-labelledby="stat-price">
-          <h2 id="stat-price" class="stat-label">Typical price</h2>
-          <p class="stat-value">
-            {{ formatMoney(result.place.modeledPriceCents) }}
-          </p>
-          <p class="card-sub">{{ result.place.qualityLabel }}</p>
-        </section>
-        <section class="card stat-card" aria-labelledby="stat-monthly">
-          <h2 id="stat-monthly" class="stat-label">Monthly owning cost</h2>
-          <p class="stat-value">
-            {{ formatMoney(result.owningMonthlyCents) }}
-          </p>
-          <p class="card-sub">Loan, tax, insurance, and upkeep.</p>
-        </section>
-        <section class="card stat-card" aria-labelledby="stat-cash">
-          <h2 id="stat-cash" class="stat-label">Cash needed</h2>
-          <p class="stat-value">
-            {{ formatMoney(result.minimumCashCents) }}
-          </p>
-          <p class="card-sub">
-            Down payment, closing costs, moving, and reserve.
-          </p>
-        </section>
-      </div>
-
-      <ul class="source-chips" aria-label="Sources">
-        <li>Source: {{ result.assumptions.sourceLabel }}</li>
-        <li>Sample data, {{ result.assumptions.sourceDate }}</li>
-        <li>ZIP {{ place.zip }}</li>
-      </ul>
-
-      <section class="content-section" aria-labelledby="place-notes">
-        <h2 id="place-notes">About this estimate</h2>
-        <p v-for="note in place.notes" :key="note">{{ note }}</p>
-        <p>
-          Property tax is about {{ taxShare }}% of the monthly cost in this
-          sample. <a href="/methodology">How these numbers are made</a>
+      <template v-else>
+        <p class="lede place-lede">
+          A typical home here costs about
+          <strong>{{ formatMoney(result.owningMonthlyCents) }} a month</strong>
+          to own before utilities, with about
+          <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+          cash needed before you move in. Enter your budget and cash below to
+          see your own answer.
         </p>
-      </section>
 
-      <section class="content-section" aria-labelledby="nearby-table">
-        <h2 id="nearby-table">Nearby places by monthly cost</h2>
-        <p>
-          Ordered by estimated monthly cost, lowest first. Nearby means lower
-          cost in this sample. It never labels a place better or worse.
-        </p>
-        <div class="table-wrap">
-          <table class="data-table">
-            <caption class="sr-only">
-              Sample monthly owning cost for
-              {{
-                place.name
-              }}
-              and nearby places
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Place</th>
-                <th scope="col">Monthly cost</th>
-                <th scope="col">Versus {{ place.name }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">{{ place.name }}, {{ place.state }}</th>
-                <td>{{ formatMoney(result.owningMonthlyCents) }}</td>
-                <td>This place</td>
-              </tr>
-              <tr v-for="nearby in nearbyRows" :key="nearby.place.id">
-                <th scope="row">
-                  {{ nearby.place.name }}, {{ nearby.place.state }}
-                </th>
-                <td>{{ formatMoney(nearby.monthlyOwningCents) }}</td>
-                <td>
-                  <template v-if="nearby.monthlyDeltaCents < 0">
-                    {{ formatMoney(-nearby.monthlyDeltaCents) }} less
-                  </template>
-                  <template v-else-if="nearby.monthlyDeltaCents > 0">
-                    {{ formatMoney(nearby.monthlyDeltaCents) }} more
-                  </template>
-                  <template v-else>Same</template>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div v-if="!isIndexable(place)" class="sample-banner" role="note">
+          <PhInfo :size="20" aria-hidden="true" />
+          <p><strong>Sample place.</strong> {{ place.gateReason }}</p>
         </div>
-      </section>
+        <div v-if="stale" class="sample-banner" role="note">
+          <PhWarningCircle :size="20" aria-hidden="true" />
+          <p>
+            <strong>Update pending.</strong> This answer uses the last good data
+            release from {{ result.assumptions.sourceDate }}. A newer release is
+            being checked, so treat the figures as a guide until the date
+            updates.
+          </p>
+        </div>
 
-      <section class="content-section" aria-labelledby="place-next">
-        <h2 id="place-next">Check your fit</h2>
-        <p>
-          Two numbers. Your budget and cash are sent to calculate and are not
-          stored or logged on the server. They never appear in share text.
-        </p>
-        <p class="content-cta">
-          <a class="primary-link" href="/">Check my budget</a>
-          <button type="button" class="ghost-button" @click="copyShareText">
-            <PhCopy :size="24" aria-hidden="true" />
-            Copy share text
+        <div class="stat-grid">
+          <section class="stat-card" aria-labelledby="stat-price">
+            <h2 id="stat-price" class="stat-label">Typical price</h2>
+            <p class="stat-value">
+              {{ formatMoney(result.place.modeledPriceCents) }}
+            </p>
+            <p class="stat-desc">{{ result.place.qualityLabel }}</p>
+          </section>
+          <section class="stat-card" aria-labelledby="stat-monthly">
+            <h2 id="stat-monthly" class="stat-label">Monthly owning cost</h2>
+            <p class="stat-value">
+              {{ formatMoney(result.owningMonthlyCents) }}
+            </p>
+            <p class="stat-desc">Loan, tax, insurance, and upkeep.</p>
+          </section>
+          <section class="stat-card" aria-labelledby="stat-cash">
+            <h2 id="stat-cash" class="stat-label">Cash needed</h2>
+            <p class="stat-value">
+              {{ formatMoney(result.minimumCashCents) }}
+            </p>
+            <p class="stat-desc">Down payment and closing costs.</p>
+          </section>
+        </div>
+
+        <ul class="source-chips" aria-label="Sources">
+          <li class="chip-sand" :title="result.assumptions.sourceLabel">
+            <PhReceipt :size="16" aria-hidden="true" />
+            <span>Source: ACS, FHFA</span>
+          </li>
+          <li class="chip-sand">
+            <PhCalendarBlank :size="16" aria-hidden="true" />
+            <span>Sample data, {{ result.assumptions.sourceDate }}</span>
+          </li>
+          <li v-if="!isIndexable(place)" class="chip-clay">
+            <PhWarningCircle :size="16" aria-hidden="true" />
+            <span>Income margin of error: high</span>
+          </li>
+        </ul>
+
+        <section class="content-section" aria-labelledby="place-notes">
+          <h2 id="place-notes">About this estimate</h2>
+          <p v-for="note in place.notes" :key="note">{{ note }}</p>
+          <p>
+            Property tax is about {{ taxShare }}% of the monthly cost in this
+            sample.
+          </p>
+          <p>
+            <a class="method-link" href="/methodology">
+              How these numbers are made
+              <PhArrowRight :size="20" aria-hidden="true" />
+            </a>
+          </p>
+        </section>
+
+        <section class="content-section" aria-labelledby="nearby-table">
+          <h2 id="nearby-table">Nearby places by monthly cost</h2>
+          <p>
+            Ordered by estimated monthly cost, lowest first. Nearby means lower
+            cost in this sample. It never labels a place better or worse.
+          </p>
+          <div class="nearby-table-card">
+            <table class="data-table nearby-table">
+              <caption class="sr-only">
+                Sample monthly owning cost for
+                {{
+                  place.name
+                }}
+                and nearby places
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Place</th>
+                  <th scope="col" class="num-cell">Monthly cost</th>
+                  <th scope="col" class="num-cell">Versus {{ place.name }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-here">
+                  <th scope="row">{{ place.name }}, {{ place.state }}</th>
+                  <td class="num-cell">
+                    {{ formatMoney(result.owningMonthlyCents) }}
+                  </td>
+                  <td class="num-cell delta-base">This place</td>
+                </tr>
+                <tr v-for="nearby in nearbyRows" :key="nearby.place.id">
+                  <th scope="row">
+                    {{ nearby.place.name }}, {{ nearby.place.state }}
+                  </th>
+                  <td class="num-cell">
+                    {{ formatMoney(nearby.monthlyOwningCents) }}
+                  </td>
+                  <td
+                    class="num-cell"
+                    :class="
+                      nearby.monthlyDeltaCents < 0 ? 'delta-save' : 'delta-base'
+                    "
+                  >
+                    <template v-if="nearby.monthlyDeltaCents < 0">
+                      Save {{ formatMoney(-nearby.monthlyDeltaCents) }}
+                    </template>
+                    <template v-else-if="nearby.monthlyDeltaCents > 0">
+                      {{ formatMoney(nearby.monthlyDeltaCents) }} more
+                    </template>
+                    <template v-else>Same</template>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <form
+          class="tool-card place-check"
+          novalidate
+          aria-labelledby="place-next"
+          @submit.prevent="checkFit"
+        >
+          <h2 id="place-next" class="tool-title">Check your fit</h2>
+          <p class="tool-sub">Two numbers. Your answer appears below.</p>
+          <div class="money-row">
+            <MoneyField
+              id="place-budget"
+              v-model="budgetInput"
+              label="Monthly budget"
+              description="The most you want to pay each month"
+              prefix="$"
+              :error="budgetError"
+              :success="budgetSuccess"
+            />
+            <MoneyField
+              id="place-cash"
+              v-model="cashInput"
+              label="Cash available"
+              description="For the down payment and closing costs"
+              prefix="$"
+              :error="cashError"
+              :success="cashSuccess"
+            />
+          </div>
+          <p class="privacy-box">
+            <PhLockSimple :size="20" aria-hidden="true" />
+            <span>
+              Your budget and cash are sent to calculate and are not stored or
+              logged on the server. They never appear in share text.
+            </span>
+          </p>
+          <button class="primary-button" type="submit" :disabled="checking">
+            {{ checking ? "Checking your fit" : "See my answer" }}
           </button>
-        </p>
-        <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
-        <p class="share-note">
+          <div class="place-answer" aria-live="polite">
+            <template v-if="answer">
+              <p>
+                <strong>{{ answer.verdictLabel }}.</strong>
+                Typical cost is
+                <strong
+                  >{{ formatMoney(answer.owningMonthlyCents) }} a month</strong
+                >
+                against your
+                <strong
+                  >{{ formatMoney(answer.monthlyBudgetCents) }} budget</strong
+                >.
+                <template v-if="answer.cashGapCents > 0">
+                  Cash needed is
+                  <strong>{{ formatMoney(answer.minimumCashCents) }}</strong>,
+                  which is
+                  <strong>{{ formatMoney(answer.cashGapCents) }} more</strong>
+                  than your cash.
+                </template>
+                <template v-else>
+                  Your cash covers the
+                  <strong>{{ formatMoney(answer.minimumCashCents) }}</strong>
+                  needed before you move in.
+                </template>
+              </p>
+              <p>
+                <a class="method-link" href="/">
+                  See the full breakdown
+                  <PhArrowRight :size="20" aria-hidden="true" />
+                </a>
+              </p>
+            </template>
+            <p v-else-if="answerError" class="place-answer-error">
+              {{ answerError }}
+            </p>
+            <p v-else class="place-answer-empty">
+              Your answer will appear here, in this space.
+            </p>
+          </div>
+          <p class="content-cta place-share">
+            <button type="button" class="ghost-button" @click="copyShareText">
+              <PhCopy :size="24" aria-hidden="true" />
+              Copy share text
+            </button>
+          </p>
+          <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
+        </form>
+
+        <p class="share-note place-outbound">
           Culdei does not list homes.
-          <a href="https://www.homes.com/" target="_blank" rel="noopener">
-            See current listings on Homes.com
-          </a>
-          Culdei earns nothing from this link.
+          <a href="https://www.homes.com/" target="_blank" rel="noopener"
+            >See current listings on Homes.com</a
+          >. Culdei earns nothing from this link.
         </p>
-      </section>
-    </template>
+      </template>
+    </div>
   </PageShell>
 </template>

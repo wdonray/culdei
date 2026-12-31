@@ -122,6 +122,30 @@ describe("trust and guide content", () => {
     expect(all.toLowerCase()).not.toContain("not sent to");
   });
 
+  it("keeps reader copy in plain language, with guide read times", () => {
+    const hamburg = findGatedPlace("hamburg-nj")!;
+    const readerCopy = [
+      hamburg.gateReason,
+      ...[...TRUST_PAGES, ...GUIDES].flatMap((page) => [
+        page.title,
+        page.description,
+        page.updated,
+        ...(page.meta ?? []),
+        ...page.sections.flatMap((section) => [
+          section.heading,
+          ...section.paragraphs,
+          ...(section.bullets ?? []),
+        ]),
+      ]),
+    ]
+      .join("\n")
+      .toLowerCase();
+    for (const jargon of ["tool-only", "data gate", "sitemap", "thin page"]) {
+      expect(readerCopy).not.toContain(jargon);
+    }
+    expect(GUIDES.map((guide) => guide.readMinutes)).toEqual([4, 5, 3]);
+  });
+
   it("keeps the static sitemap in sync with the registry", () => {
     const sitemap = readFileSync(
       join(process.cwd(), "public/sitemap.xml"),

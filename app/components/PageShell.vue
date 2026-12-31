@@ -1,11 +1,16 @@
 <script setup lang="ts">
+import { PhCaretDown } from "@phosphor-icons/vue";
 import {
   applyAppearance,
   isAppearance,
   type Appearance,
 } from "~/composables/useAppearance";
 
+/** One header and footer for every page, home included. */
+withDefaults(defineProps<{ padded?: boolean }>(), { padded: true });
+
 const appearance = ref<Appearance>("automatic");
+const menuOpen = ref(false);
 
 watch(appearance, (value) => {
   applyAppearance(value);
@@ -25,7 +30,25 @@ onMounted(() => {
         <LogoMark />
         <span class="wordmark">culdei</span>
       </a>
-      <nav class="site-nav" aria-label="Site">
+      <button
+        type="button"
+        class="menu-button"
+        aria-controls="site-nav"
+        :aria-expanded="menuOpen ? 'true' : 'false'"
+        @click="menuOpen = !menuOpen"
+        @keydown.esc="menuOpen = false"
+      >
+        Menu
+        <PhCaretDown :size="20" aria-hidden="true" />
+      </button>
+      <nav
+        id="site-nav"
+        class="site-nav"
+        :class="{ 'is-open': menuOpen }"
+        aria-label="Site"
+        @click="menuOpen = false"
+        @keydown.esc="menuOpen = false"
+      >
         <a href="/">Check a place</a>
         <a href="/places/hamburg-nj">Places</a>
         <a href="/guides">Guides</a>
@@ -33,7 +56,7 @@ onMounted(() => {
       </nav>
     </header>
 
-    <main id="main" class="page-main" tabindex="-1">
+    <main id="main" :class="{ 'page-main': padded }" tabindex="-1">
       <slot />
     </main>
 

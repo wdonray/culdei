@@ -28,6 +28,8 @@
   --color-clay-soft: #f7e8df;
   --color-sand-soft: #f1ead9;
   --color-sand-chip-border: #e7dcc0;
+  --color-clay-chip-border: #ebcdbb;
+  --color-teal-chip-border: #cbe0d6;
   --color-band-teal-bg: #e4efea;
   --color-band-teal-text: #1b564c;
   --color-band-clay-bg: #f7e8df;
@@ -223,6 +225,26 @@
   --table-row-h: 48px;
   --banner-pad-y: 14px;
   --banner-pad-x: 16px;
+  --place-max: 880px;
+  --doc-pad-y: 36px;
+  --doc-pad-x: 40px;
+  --doc-radius: 22px;
+  --guide-icon: 46px;
+  --guide-icon-radius: 12px;
+  --guide-card-pad: 18px;
+  --state-frame-h: 430px;
+  --state-visual-h: 132px;
+  --answer-min-h: 104px;
+  --tracking-eyebrow: 0.05em;
+  --text-doc-title: 34px;
+  --leading-doc-title: 40px;
+  --text-guide-title: 17.5px;
+  --leading-guide-title: 23px;
+  --text-guide-desc: 15px;
+  --leading-guide-desc: 22px;
+  --text-guide-meta: 13.5px;
+  --text-stat-value: 28px;
+  --leading-stat-value-sm: 32px;
 }
 
 :root[data-appearance="dark"] {
@@ -250,6 +272,8 @@
   --color-clay-soft: #3a2a22;
   --color-sand-soft: #2a2f26;
   --color-sand-chip-border: #3a4a42;
+  --color-clay-chip-border: #5a4034;
+  --color-teal-chip-border: #3a4a42;
   --color-band-teal-bg: #22302a;
   --color-band-teal-text: #8fd0c0;
   --color-band-clay-bg: #3a2a22;
@@ -295,6 +319,8 @@
     --color-clay-soft: #3a2a22;
     --color-sand-soft: #2a2f26;
     --color-sand-chip-border: #3a4a42;
+    --color-clay-chip-border: #5a4034;
+    --color-teal-chip-border: #3a4a42;
     --color-band-teal-bg: #22302a;
     --color-band-teal-text: #8fd0c0;
     --color-band-clay-bg: #3a2a22;

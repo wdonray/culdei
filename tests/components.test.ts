@@ -4,7 +4,7 @@ import type { CalculateResponse } from "#shared/contracts";
 import ContentPageView from "~/components/ContentPageView.vue";
 import ResultState from "~/components/ResultState.vue";
 import VerdictResult from "~/components/VerdictResult.vue";
-import { findTrustPage } from "~/data/site";
+import { findGuide, findTrustPage } from "~/data/site";
 
 function fixture(
   overrides: Partial<CalculateResponse> = {},
@@ -18,7 +18,7 @@ function fixture(
       modeledPriceCents: 36_300_000,
       sourceLabel: "ACS 2020-2024 plus FHFA modeled estimate",
       sourceDate: "December 2026",
-      qualityLabel: "Sample estimate. Wider range than other places.",
+      qualityLabel: "Wider range than other places.",
     },
     verdictBand: "stretch",
     verdictLabel: "Stretch",
@@ -78,6 +78,20 @@ describe("ResultState", () => {
     expect(error.emitted("action")).toHaveLength(1);
   });
 
+  it("keeps every state in the same reserved frame", () => {
+    for (const kind of ["empty", "loading", "error", "stale"] as const) {
+      const wrapper = mount(ResultState, {
+        props: { kind, title: "A title", message: "A message." },
+      });
+      expect(wrapper.attributes("data-kind")).toBe(kind);
+      expect(wrapper.find(".state-tag").exists()).toBe(true);
+      expect(wrapper.find(".state-title").exists()).toBe(true);
+      expect(wrapper.find(".state-message").exists()).toBe(true);
+      expect(wrapper.find(".state-visual").exists()).toBe(true);
+      expect(wrapper.find(".state-action-row").exists()).toBe(true);
+    }
+  });
+
   it("renders empty and stale states without an action by default", () => {
     for (const kind of ["empty", "stale"] as const) {
       const wrapper = mount(ResultState, {
@@ -98,6 +112,29 @@ describe("ContentPageView", () => {
     expect(wrapper.text()).toContain("What Culdei never does");
     expect(wrapper.text()).toContain("Homes.com homepage");
     expect(wrapper.find('a[href="/"]').exists()).toBe(true);
+    // Trust pill tabs mark the current page, meta facts render as chips.
+    const tabs = wrapper.findAll(".trust-tab");
+    expect(tabs).toHaveLength(6);
+    expect(wrapper.get(".trust-tab.is-active").attributes("aria-current")).toBe(
+      "page",
+    );
+    expect(wrapper.text()).toContain("Updated with each data release");
+  });
+
+  it("renders the guide Try it callout with corrected privacy wording", () => {
+    const wrapper = mount(ContentPageView, {
+      props: {
+        page: findGuide("monthly-budget-versus-cash-to-close")!,
+        kind: "guide",
+      },
+    });
+    expect(wrapper.find(".trust-tabs").exists()).toBe(false);
+    expect(wrapper.get(".try-callout").text()).toContain(
+      "Try it with your numbers.",
+    );
+    expect(wrapper.get(".try-callout").text()).toContain(
+      "not stored or logged on the server",
+    );
   });
 });
 

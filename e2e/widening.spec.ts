@@ -9,7 +9,7 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
     page.getByRole("heading", { name: "Can I afford Hamburg, NJ?" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/tool-only and stays out of search/),
+    page.getByText(/stays out of search results for now/),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Typical price" }),
@@ -18,6 +18,15 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   await expect(
     page.getByRole("link", { name: "See current listings on Homes.com" }),
   ).toHaveAttribute("href", "https://www.homes.com/");
+  await expect(page.getByText("Income margin of error: high")).toBeVisible();
+  await expect(page.getByText(/Save \$/).first()).toBeVisible();
+  // Embedded check answers on the place page itself.
+  await expect(page.getByText("Looks good.").first()).toBeVisible();
+  await page.getByRole("button", { name: "See my answer" }).click();
+  await expect(page.getByText(/against your/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /See the full breakdown/ }),
+  ).toBeVisible();
 
   await expect(page).toHaveTitle("Can I afford Hamburg, NJ? | Culdei");
   const canonical = page.locator('link[rel="canonical"]');
@@ -89,11 +98,18 @@ test("trust and guide pages render with canonical metadata and axe clean", async
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
   await expect(
-    page.getByText(/not stored or logged on the server/),
+    page.getByText(/not stored or logged on the server/).first(),
   ).toBeVisible();
+  // Trust pill tabs and guide cards carry their design meta.
+  await page.goto("/methodology");
+  await expect(page.locator(".trust-tab.is-active")).toHaveText(/Methodology/);
+  await page.goto("/guides");
+  await expect(page.getByText("Guide / 4 min read")).toBeVisible();
+  await expect(page.getByText("Guide / 5 min read")).toBeVisible();
+  await expect(page.getByText("Guide / 3 min read")).toBeVisible();
 });
 
-test("sitemap excludes the tool-only place and robots shields the API", async ({
+test("sitemap excludes the sample place and robots shields the API", async ({
   request,
 }) => {
   const sitemap = await request.get("/sitemap.xml");
@@ -200,4 +216,21 @@ test("API failure keeps the last result in reserved geometry", async ({
   );
   expect(Math.abs(afterBox.height - beforeBox.height)).toBeLessThanOrEqual(1);
   expect(Math.abs(afterY - beforeY)).toBeLessThanOrEqual(1);
+});
+
+test("390 menu opens without wrapping the header", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/places/hamburg-nj");
+  const menu = page.getByRole("button", { name: /Menu/ });
+  await expect(menu).toBeVisible();
+  await expect(page.locator("#site-nav")).toBeHidden();
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    page.locator("#site-nav").getByRole("link", { name: "Guides" }),
+  ).toBeVisible();
+  const noSidewaysScroll = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noSidewaysScroll).toBe(true);
 });

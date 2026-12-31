@@ -317,8 +317,8 @@ function clearSaved(): void {
     </div>
 
     <ul class="source-chips" aria-label="Sources">
-      <li>{{ result.assumptions.sourceLabel }}</li>
-      <li>Sample: {{ result.assumptions.sourceDate }}</li>
+      <li :title="result.assumptions.sourceLabel">Source: ACS, FHFA</li>
+      <li>Sample data, {{ result.assumptions.sourceDate }}</li>
       <li>{{ result.place.qualityLabel }}</li>
     </ul>
 
@@ -627,10 +627,9 @@ function clearSaved(): void {
           </p>
           <p class="share-note">
             Culdei does not list homes.
-            <a href="https://www.homes.com/" target="_blank" rel="noopener">
-              See current listings on Homes.com
-            </a>
-            Culdei earns nothing from this link.
+            <a href="https://www.homes.com/" target="_blank" rel="noopener"
+              >See current listings on Homes.com</a
+            >. Culdei earns nothing from this link.
           </p>
         </section>
 

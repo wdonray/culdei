@@ -33,6 +33,6 @@ usePageSeo(
         <li aria-current="page">{{ guide.title }}</li>
       </ol>
     </nav>
-    <ContentPageView :page="guide" />
+    <ContentPageView :page="guide" kind="guide" />
   </PageShell>
 </template>

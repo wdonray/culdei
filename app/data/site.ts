@@ -1,12 +1,12 @@
 /**
  * Site content and launch-gate registry.
  *
- * Place pages are quality gated. A place gets an indexable page only
- * when its price, income, and margin of error pass the data gate and
- * the page carries place specific facts, not a name swap. Until then a
- * place stays tool-only: reachable, labeled as a sample, excluded from
- * the sitemap, and marked noindex. Hamburg is the one worked sample, so
- * the gated launch set is empty until real place data passes the gate.
+ * A place gets a page in search results only when its price and
+ * income figures are solid enough and the page carries facts about
+ * that place, not just a new name. Until then a place page is still
+ * reachable, labeled as a sample, left out of the sitemap, and marked
+ * noindex. Hamburg is the one worked sample, so no place is in search
+ * results until real place data is solid enough.
  */
 
 export const SITE_ORIGIN = "https://culdei.com";
@@ -36,7 +36,7 @@ export const GATED_PLACES: readonly GatedPlace[] = [
     zip: "07419",
     status: "tool-only",
     gateReason:
-      "Sample place. Hamburg income data has a wide margin of error, so this page is tool-only and stays out of search results at launch. Figures are modeled sample values.",
+      "Hamburg income data has a wide margin of error, so this page stays out of search results for now. Figures below are modeled sample values.",
     notes: [
       "Property taxes are a large share of the monthly cost in this New Jersey sample, so the actual tax bill matters more here than a small rate change.",
       "The modeled price range is wider for Hamburg than for larger places. Treat the typical price as a starting point, not a listing price.",
@@ -123,6 +123,10 @@ export interface ContentPage {
   title: string;
   description: string;
   updated: string;
+  /** Short facts shown as chips under a trust page. */
+  meta?: string[];
+  /** Guides only: minutes to read, shown as "Guide / 4 min read". */
+  readMinutes?: number;
   sections: ContentSection[];
 }
 
@@ -134,7 +138,8 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     title: "How Culdei estimates cost",
     description:
       "How Culdei models a typical home, where the numbers come from, and what the monthly cost and cash needed include.",
-    updated: "December 2026 sample method",
+    updated: "Updated with each data release",
+    meta: ["Assumptions shown in the result"],
     sections: [
       {
         heading: "Where the numbers come from",
@@ -161,9 +166,9 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         ],
       },
       {
-        heading: "Place pages and the data gate",
+        heading: "Which places get a page",
         paragraphs: [
-          "A place page enters search results only when price, income, and margin of error pass the data gate. Places that do not pass stay tool-only, carry a sample label, and stay out of the sitemap. Culdei does not publish thin pages that only swap the place name.",
+          "A place gets a page in search results only when its price and income figures are solid enough to trust. A place with a wide margin of error, like Hamburg, is labeled as a sample and stays out of search results for now. Every place page carries facts about that place, not just a new name on the same page.",
         ],
       },
       {
@@ -188,6 +193,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Corrections to Culdei numbers and methods, listed with dates and reasons. Nothing changes quietly.",
     updated: "December 2026",
+    meta: ["Report an error from any result page"],
     sections: [
       {
         heading: "How corrections work",
@@ -198,7 +204,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Published corrections",
         paragraphs: [
-          "No corrections have been published yet. Hamburg is a labeled sample place and stays tool-only because its income margin of error is wide. That status is part of the design, not a correction.",
+          "No corrections have been published yet. Hamburg is a labeled sample place because its income margin of error is wide. That label is part of the design, not a correction.",
         ],
       },
       {
@@ -217,6 +223,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Culdei is free to use. No ads, no affiliate links, and no paid placement.",
     updated: "December 2026",
+    meta: ["The core answer is free to use"],
     sections: [
       {
         heading: "Free to use",
@@ -240,6 +247,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "How Culdei handles your budget and cash: sent to calculate, not stored or logged on the server, saved only on your device.",
     updated: "December 2026",
+    meta: ["No accounts", "Budget and cash are not stored"],
     sections: [
       {
         heading: "Budget and cash",
@@ -269,6 +277,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Use Culdei to plan and compare. Estimates are for planning, not a loan offer, appraisal, or financial advice.",
     updated: "December 2026",
+    meta: ["Effective December 2026"],
     sections: [
       {
         heading: "Planning use",
@@ -291,6 +300,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Culdei shows modeled estimates for a typical home. Your real cost depends on the home, your loan, taxes, and insurance.",
     updated: "December 2026",
+    meta: ["A short version sits under every result"],
     sections: [
       {
         heading: "What an estimate means",
@@ -309,9 +319,9 @@ export const GUIDES: readonly ContentPage[] = [
     path: "/guides/monthly-budget-versus-cash-to-close",
     eyebrow: "Guide",
     title: "Monthly budget versus cash to close",
-    description:
-      "Why a home can fit your monthly budget and miss your cash, or the other way around.",
+    description: "Why a home can fit one and miss the other.",
     updated: "Reviewed with each data release",
+    readMinutes: 4,
     sections: [
       {
         heading: "Two questions, two answers",
@@ -331,12 +341,6 @@ export const GUIDES: readonly ContentPage[] = [
           "A larger down payment lowers the loan payment, but property tax, insurance, and upkeep do not shrink with it. In high tax areas, those parts can keep the total over budget even with cash to spare.",
         ],
       },
-      {
-        heading: "Try it with your numbers",
-        paragraphs: [
-          "Enter a place, your monthly budget, and your cash. Your budget and cash are sent to calculate and are not stored or logged on the server.",
-        ],
-      },
     ],
   },
   {
@@ -347,6 +351,7 @@ export const GUIDES: readonly ContentPage[] = [
     description:
       "Loan payment, property tax, insurance, mortgage insurance, and upkeep, line by line.",
     updated: "Reviewed with each data release",
+    readMinutes: 5,
     sections: [
       {
         heading: "Paid through the lender",
@@ -373,14 +378,14 @@ export const GUIDES: readonly ContentPage[] = [
     path: "/guides/reading-a-place-page",
     eyebrow: "Guide",
     title: "Reading a place page",
-    description:
-      "Typical price, monthly cost, cash needed, sources, data dates, and the sample label.",
+    description: "Typical price, ranges, and margins of error.",
     updated: "Reviewed with each data release",
+    readMinutes: 3,
     sections: [
       {
         heading: "Start with the source and date",
         paragraphs: [
-          "Every place page shows its source and data date next to the figures. A sample label means the place has not passed the data gate, usually because the margin of error is wide. Sample pages stay out of search results.",
+          "Every place page shows its source and data date next to the figures. A sample label means the figures are not solid enough yet, usually because the margin of error is wide. Sample pages stay out of search results.",
         ],
       },
       {
@@ -409,7 +414,7 @@ export function findGuide(slug: string): ContentPage | undefined {
   return GUIDES.find((entry) => entry.slug === slug);
 }
 
-/** Public paths for the sitemap. Tool-only places are excluded. */
+/** Public paths for the sitemap. Sample places are excluded. */
 export function sitemapPaths(): string[] {
   return [
     "/",
