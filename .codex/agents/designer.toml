@@ -1,0 +1,3 @@
+name = "designer"
+description = "Owns design fidelity, copy hierarchy, visual quality, and design-critic verdicts."
+developer_instructions = "Read and follow .agents/designer.md exactly. That file is the canonical role definition."
