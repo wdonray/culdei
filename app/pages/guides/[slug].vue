@@ -1,0 +1,38 @@
+<script setup lang="ts">
+import { usePageSeo } from "~/composables/usePageSeo";
+import { buildSeo, findGuide } from "~/data/site";
+
+const route = useRoute();
+const slug = typeof route.params.slug === "string" ? route.params.slug : "";
+const foundGuide = findGuide(slug);
+
+if (!foundGuide) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: "We do not recognize that guide",
+    fatal: true,
+  });
+}
+
+const guide = foundGuide;
+usePageSeo(
+  buildSeo({
+    path: guide.path,
+    title: `${guide.title} | Culdei guides`,
+    description: guide.description,
+    indexable: true,
+  }),
+);
+</script>
+
+<template>
+  <PageShell>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/guides">Guides</a></li>
+        <li aria-current="page">{{ guide.title }}</li>
+      </ol>
+    </nav>
+    <ContentPageView :page="guide" />
+  </PageShell>
+</template>

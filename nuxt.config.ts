@@ -26,9 +26,54 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
+    // Public pages are prerendered and cached. The private calculation
+    // is never cached: budget and cash travel in its request body.
+    prerender: {
+      routes: [
+        "/",
+        "/places/hamburg-nj",
+        "/guides",
+        "/guides/monthly-budget-versus-cash-to-close",
+        "/guides/what-owning-cost-includes",
+        "/guides/reading-a-place-page",
+        "/methodology",
+        "/corrections",
+        "/how-we-make-money",
+        "/privacy",
+        "/terms",
+        "/disclaimer",
+        "/sitemap.xml",
+        "/robots.txt",
+      ],
+    },
     routeRules: {
       "/api/calculate": {
         headers: { "cache-control": "private, no-store" },
+      },
+      "/api/places": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/places/**": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/guides/**": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/sitemap.xml": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/robots.txt": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
       },
     },
   },

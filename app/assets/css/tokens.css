@@ -215,6 +215,14 @@
   --space-24: 24px;
   --space-28: 28px;
   --space-32: 32px;
+  --content-max: 760px;
+  --stat-value: 34px;
+  --leading-stat-value: 40px;
+  --state-min-h: 220px;
+  --skeleton-h: 18px;
+  --table-row-h: 48px;
+  --banner-pad-y: 14px;
+  --banner-pad-x: 16px;
 }
 
 :root[data-appearance="dark"] {

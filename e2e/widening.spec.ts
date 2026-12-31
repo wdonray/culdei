@@ -1,0 +1,203 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("Hamburg place page is gated, labeled, and private in metadata", async ({
+  page,
+}) => {
+  await page.goto("/places/hamburg-nj");
+  await expect(
+    page.getByRole("heading", { name: "Can I afford Hamburg, NJ?" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/tool-only and stays out of search/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Typical price" }),
+  ).toBeVisible();
+  await expect(page.getByText("Nearby places by monthly cost")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "See current listings on Homes.com" }),
+  ).toHaveAttribute("href", "https://www.homes.com/");
+
+  await expect(page).toHaveTitle("Can I afford Hamburg, NJ? | Culdei");
+  const canonical = page.locator('link[rel="canonical"]');
+  await expect(canonical).toHaveAttribute(
+    "href",
+    "https://culdei.com/places/hamburg-nj",
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, follow",
+  );
+  const metaText = await page.evaluate(() =>
+    [...document.querySelectorAll("meta")]
+      .map((meta) => meta.getAttribute("content") ?? "")
+      .join(" "),
+  );
+  expect(metaText).not.toContain("3,500");
+  expect(metaText).not.toContain("50,000");
+  expect(metaText).toContain("Hamburg, NJ");
+
+  const noSidewaysScroll = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noSidewaysScroll).toBe(true);
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+});
+
+test("unknown place and guide return a helpful 404", async ({ page }) => {
+  const placeResponse = await page.goto("/places/allentown-pa");
+  expect(placeResponse?.status()).toBe(404);
+  await expect(page.getByText("We do not recognize that place")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Try Hamburg, NJ or 07419" }),
+  ).toBeVisible();
+
+  const guideResponse = await page.goto("/guides/nope");
+  expect(guideResponse?.status()).toBe(404);
+  await expect(page.getByText("We do not recognize that guide")).toBeVisible();
+});
+
+test("trust and guide pages render with canonical metadata and axe clean", async ({
+  page,
+}) => {
+  for (const [path, heading] of [
+    ["/methodology", "How Culdei estimates cost"],
+    ["/corrections", "What changed, and when"],
+    ["/how-we-make-money", "Free tool, plain funding"],
+    ["/privacy", "Your money numbers stay yours"],
+    ["/terms", "Terms of use, in short"],
+    ["/disclaimer", "Estimates, not offers"],
+    ["/guides", "Understand the cost before you tour"],
+    [
+      "/guides/monthly-budget-versus-cash-to-close",
+      "Monthly budget versus cash to close",
+    ],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `https://culdei.com${path}`,
+    );
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "index, follow",
+    );
+  }
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
+  await expect(
+    page.getByText(/not stored or logged on the server/),
+  ).toBeVisible();
+});
+
+test("sitemap excludes the tool-only place and robots shields the API", async ({
+  request,
+}) => {
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  const sitemapText = await sitemap.text();
+  expect(sitemapText).toContain("https://culdei.com/methodology");
+  expect(sitemapText).toContain("https://culdei.com/guides");
+  expect(sitemapText).not.toContain("/places/");
+
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  const robotsText = await robots.text();
+  expect(robotsText).toContain("Disallow: /api/");
+  expect(robotsText).toContain("Sitemap: https://culdei.com/sitemap.xml");
+});
+
+test("chart and table views carry the same numbers", async ({ page }) => {
+  await page.goto("/");
+  const breakdown = page.locator("#breakdown");
+  await breakdown.getByRole("button", { name: "Table" }).click();
+  await expect(breakdown.locator("table.data-table")).toBeVisible();
+  await expect(breakdown.getByText("Principal and interest")).toBeVisible();
+  await expect(
+    breakdown.getByRole("rowheader", { name: "Total monthly cost" }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("group", { name: "Cash view" })
+    .getByRole("button", { name: "Table" })
+    .click();
+  const cashTable = page.locator("table.data-table").nth(1);
+  await expect(cashTable).toBeVisible();
+  await expect(
+    cashTable.getByRole("rowheader", { name: "Down payment" }),
+  ).toBeVisible();
+  await expect(
+    cashTable.getByRole("rowheader", { name: "You have" }),
+  ).toBeVisible();
+});
+
+test("skip link, print, and reduced motion behave", async ({ page }) => {
+  await page.goto("/methodology");
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to main content" }),
+  ).toBeFocused();
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".site-header")).toBeHidden();
+  await expect(page.locator(".site-footer")).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "How Culdei estimates cost" }),
+  ).toBeVisible();
+
+  await page.emulateMedia({ media: "screen", reducedMotion: "reduce" });
+  const transition = await page.evaluate(() => {
+    const el = document.querySelector(".primary-link");
+    return el ? getComputedStyle(el).transitionDuration : "";
+  });
+  expect(["0s", "0.00001s", "1e-05s"]).toContain(transition);
+});
+
+test("public pages cache and private calculation does not", async ({
+  request,
+}) => {
+  const place = await request.get("/places/hamburg-nj");
+  expect(place.headers()["cache-control"] ?? "").toContain("public");
+
+  const calculate = await request.post("/api/calculate", {
+    data: {
+      placeId: "hamburg-nj",
+      monthlyBudgetCents: 350_000,
+      cashCents: 5_000_000,
+      rateBps: 721,
+      utilitiesCents: 28_500,
+      hoaCents: null,
+    },
+  });
+  expect(calculate.ok()).toBe(true);
+  expect(calculate.headers()["cache-control"] ?? "").toContain("no-store");
+});
+
+test("API failure keeps the last result in reserved geometry", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const verdict = page.locator("#verdict");
+  const beforeBox = (await verdict.boundingBox())!;
+  const beforeY = await verdict.evaluate(
+    (el) => el.getBoundingClientRect().top + window.scrollY,
+  );
+  await page.route("**/api/calculate", (route) =>
+    route.fulfill({ status: 500, body: "failed" }),
+  );
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
+  await expect(
+    page.getByText("We could not calculate your cost. Try again."),
+  ).toBeVisible();
+  const afterBox = (await verdict.boundingBox())!;
+  const afterY = await verdict.evaluate(
+    (el) => el.getBoundingClientRect().top + window.scrollY,
+  );
+  expect(Math.abs(afterBox.height - beforeBox.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(afterY - beforeY)).toBeLessThanOrEqual(1);
+});

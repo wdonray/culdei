@@ -24,6 +24,8 @@ const props = defineProps<{ result: CalculateResponse }>();
 const emit = defineEmits<{ save: []; clear: [] }>();
 
 const includeUtilities = ref(false);
+const breakdownView = ref<"chart" | "table">("chart");
+const cashView = ref<"chart" | "table">("chart");
 const shareStatus = ref("");
 const verdictHeading = ref<HTMLElement | null>(null);
 const stickyVisible = ref(false);
@@ -296,7 +298,6 @@ function clearSaved(): void {
             `band-${band.tone}`,
             { 'is-active': index === axis.activeIndex },
           ]"
-          :aria-current="index === axis.activeIndex ? 'true' : undefined"
         >
           {{ band.label }}
         </span>
@@ -335,8 +336,56 @@ function clearSaved(): void {
             A lender payment is only part of the cost of owning a home. Culdei
             labels each part.
           </p>
+          <div
+            class="segmented view-toggle"
+            role="group"
+            aria-label="Breakdown view"
+          >
+            <button
+              type="button"
+              :aria-pressed="breakdownView === 'chart'"
+              :class="{ 'is-active': breakdownView === 'chart' }"
+              @click="breakdownView = 'chart'"
+            >
+              Chart
+            </button>
+            <button
+              type="button"
+              :aria-pressed="breakdownView === 'table'"
+              :class="{ 'is-active': breakdownView === 'table' }"
+              @click="breakdownView = 'table'"
+            >
+              Table
+            </button>
+          </div>
+          <div v-if="breakdownView === 'table'" class="table-wrap">
+            <table class="data-table">
+              <caption class="sr-only">
+                Monthly cost breakdown amounts
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Part</th>
+                  <th scope="col">Per month</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="row in [...lenderRows, ...otherRows]"
+                  :key="row.name"
+                >
+                  <th scope="row">{{ row.name }}</th>
+                  <td>{{ formatMoney(row.cents) }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Total monthly cost</th>
+                  <td>{{ formatMoney(result.owningMonthlyCents) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
 
-          <div class="breakdown-group">
+          <div v-if="breakdownView === 'chart'" class="breakdown-group">
             <div class="group-head">
               <h4>Paid through the lender</h4>
               <span>{{ formatMoney(result.lenderMonthlyCents) }}</span>
@@ -361,7 +410,7 @@ function clearSaved(): void {
             </div>
           </div>
 
-          <div class="breakdown-group">
+          <div v-if="breakdownView === 'chart'" class="breakdown-group">
             <div class="group-head">
               <h4>Other costs of owning</h4>
               <span>{{ formatMoney(otherTotal) }}</span>
@@ -448,6 +497,48 @@ function clearSaved(): void {
             gap.
           </p>
           <div
+            class="segmented view-toggle"
+            role="group"
+            aria-label="Cash view"
+          >
+            <button
+              type="button"
+              :aria-pressed="cashView === 'chart'"
+              :class="{ 'is-active': cashView === 'chart' }"
+              @click="cashView = 'chart'"
+            >
+              Chart
+            </button>
+            <button
+              type="button"
+              :aria-pressed="cashView === 'table'"
+              :class="{ 'is-active': cashView === 'table' }"
+              @click="cashView = 'table'"
+            >
+              Table
+            </button>
+          </div>
+          <div v-if="cashView === 'table'" class="table-wrap">
+            <table class="data-table">
+              <caption class="sr-only">
+                Cash needed amounts
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Cash to close</th>
+                  <th scope="col">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in cashRows" :key="row.label">
+                  <th scope="row">{{ row.label }}</th>
+                  <td>{{ formatMoney(row.cents) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div
+            v-if="cashView === 'chart'"
             class="cash-rows"
             role="img"
             :aria-label="`Cash needed ${formatMoney(result.minimumCashCents)}. You have ${formatMoney(result.cashCents)}. Gap ${formatMoney(result.cashGapCents)}.`"
@@ -534,7 +625,13 @@ function clearSaved(): void {
           <p v-else class="card-sub">
             No nearby sample place costs less with these numbers.
           </p>
-          <p class="share-note">Culdei does not list homes.</p>
+          <p class="share-note">
+            Culdei does not list homes.
+            <a href="https://www.homes.com/" target="_blank" rel="noopener">
+              See current listings on Homes.com
+            </a>
+            Culdei earns nothing from this link.
+          </p>
         </section>
 
         <section id="sources" class="card" aria-labelledby="move-heading">
