@@ -29,7 +29,6 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
     .innerText();
   await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
   await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
-  await expect(page.getByText("Looks good.").first()).toBeVisible();
   await page.getByRole("button", { name: "See my answer" }).click();
   await expect(page.getByText(/against your/)).toBeVisible();
   await expect(page.locator(".place-answer")).toContainText(headlineMonthly);

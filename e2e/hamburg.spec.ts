@@ -25,7 +25,7 @@ test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
   await expect(page.getByText("Total monthly cost")).toBeVisible();
   await expect(page.getByText("Cash needed before you move in")).toBeVisible();
   await expect(page.getByText("Nearby places that cost less")).toBeVisible();
-  await expect(page.getByText("Move context")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Move context" })).toBeVisible();
   await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
   await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
   await expect(page.getByText(/do not store or log them there/)).toBeVisible();
@@ -48,12 +48,15 @@ test("invalid budget shows one-line error without layout shift or losing result"
   page,
 }) => {
   await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
   const cta = page.getByRole("button", {
-    name: "See the result for Hamburg",
+    name: /result for Hamburg/,
   });
   const before = await documentY(cta);
   await page.getByLabel("Monthly budget").fill("abc");
-  await cta.click();
+  await page
+    .getByRole("button", { name: "Update the result for Hamburg" })
+    .click();
   await expect(page.getByText("Enter a monthly budget.")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "A stretch, not out of reach." }),
@@ -63,16 +66,14 @@ test("invalid budget shows one-line error without layout shift or losing result"
 
 test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Place", { exact: true }).fill("Nowhere, ZZ");
-  await page
-    .getByRole("button", { name: "See the result for Nowhere" })
-    .click();
+  await page.getByLabel("Sample place", { exact: true }).fill("Nowhere, ZZ");
+  await page.getByRole("button", { name: "See the Hamburg sample" }).click();
   await expect(page.getByText("Enter Hamburg, NJ or 07419.")).toBeVisible();
 
   await page.route("**/api/calculate", (route) =>
     route.fulfill({ status: 500, body: "failed" }),
   );
-  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Sample place", { exact: true }).fill("Hamburg, NJ");
   await page
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();
@@ -102,7 +103,7 @@ test("assumptions drawer overlays, cancels, and recalculates on Done", async ({
   await page.getByLabel("Mortgage rate estimate").fill("6.00");
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByText(/Result updated/)).toBeVisible();
+  await expect(page.getByText(/Result ready below/)).toBeVisible();
 });
 
 test("appearance segmented toggle persists and budget stays local", async ({
@@ -113,9 +114,9 @@ test("appearance segmented toggle persists and budget stays local", async ({
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await page.getByLabel("Monthly budget").fill("4000");
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "Update the result for Hamburg" })
     .click();
-  await expect(page.getByText(/Result updated/)).toBeVisible();
+  await expect(page.getByText(/Result ready below/)).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Monthly budget")).toHaveValue("4000");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
@@ -206,6 +207,7 @@ test("tap targets, input radius, and waterfall offsets meet spec", async ({
     .evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   expect(radius).toBe("8px");
 
+  await page.locator("#sources summary").click();
   const moveLink = page.getByRole("link", {
     name: "Official New Jersey tax information",
   });
@@ -254,6 +256,13 @@ test("mobile sticky summary waits for the verdict and clears the footer", async 
   await page
     .getByRole("heading", { name: "A stretch, not out of reach." })
     .scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    const heading = document.getElementById("verdict-heading")!;
+    window.scrollTo(
+      0,
+      heading.getBoundingClientRect().top + window.scrollY + 120,
+    );
+  });
   await expect(sticky).toBeVisible();
   const stickyBox = (await sticky.boundingBox())!;
   expect(stickyBox.height).toBeLessThanOrEqual(68);
@@ -276,4 +285,42 @@ test("mobile sticky summary waits for the verdict and clears the footer", async 
   // Scrolling back above the verdict hides it again.
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(sticky).toBeHidden();
+});
+
+test("never lost: CTA scrolls to focused result and dirty state is clear", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("datalist")).toHaveCount(0);
+  await expect(page.getByText("1 · Check a place")).toBeVisible();
+  await expect(page.getByText("2 · Sample result")).toBeVisible();
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
+  const heading = page.getByRole("heading", {
+    name: "A stretch, not out of reach.",
+  });
+  await expect(heading).toBeFocused();
+  await expect(page.getByText(/Result ready below/)).toBeVisible();
+  await expect(page.getByText("2 · Your result")).toBeVisible();
+  await page.getByRole("link", { name: "Change numbers" }).click();
+  await page.getByLabel("Monthly budget").fill("4000");
+  await expect(
+    page.getByRole("button", { name: "Update the result for Hamburg" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Your numbers changed/).first()).toBeVisible();
+  await expect(page.getByText("2 · Previous result")).toBeVisible();
+  await page.getByRole("link", { name: "Cash needed" }).click();
+  await expect(page.locator("#cash-heading")).toBeFocused();
+  await expect(page.locator("#cash-heading")).toBeInViewport();
+});
+
+test("never lost: result nav opens nearby detail with three places first", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Nearby places" }).click();
+  await expect(page.locator(".nearby-card")).toHaveCount(3);
+  await page.getByRole("button", { name: "Show 2 more places" }).click();
+  await expect(page.locator(".nearby-card")).toHaveCount(5);
 });

@@ -48,6 +48,9 @@ const GUIDE_ICONS: Record<string, typeof PhWallet> = {
           </a>
         </li>
       </ul>
+      <p class="content-cta">
+        <a class="primary-link" href="/">Check a place</a>
+      </p>
     </div>
   </PageShell>
 </template>
