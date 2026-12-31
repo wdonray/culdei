@@ -3,6 +3,7 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   css: ["~/assets/css/main.css"],
   typescript: { strict: true, typeCheck: false },
+  build: { transpile: ["@phosphor-icons/vue"] },
   app: {
     head: {
       title: "culdei | Can you actually afford to live there?",
