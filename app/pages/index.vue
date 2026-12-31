@@ -4,6 +4,7 @@ import {
   PhCheckCircle,
   PhHouseLine,
   PhLockSimple,
+  PhWarningCircle,
 } from "@phosphor-icons/vue";
 import {
   DEFAULT_REQUEST,
@@ -11,16 +12,26 @@ import {
   type CalculateResponse,
 } from "#shared/contracts";
 import { parseMoneyInput, parseRateInput } from "~/composables/format";
-import {
-  applyAppearance,
-  isAppearance,
-  type Appearance,
-} from "~/composables/useAppearance";
+import { usePageSeo } from "~/composables/usePageSeo";
+import { buildSeo, isStaleData } from "~/data/site";
 
-const appearance = ref<Appearance>("automatic");
+usePageSeo(
+  buildSeo({
+    path: "/",
+    title: "culdei | Can you actually afford to live there?",
+    description:
+      "See if a place fits your monthly budget and cash, before you tour.",
+    indexable: true,
+  }),
+);
+
 const placeInput = ref("Hamburg, NJ");
-const budgetInput = ref("3,500");
-const cashInput = ref("50,000");
+const budgetInput = ref(
+  (DEFAULT_REQUEST.monthlyBudgetCents / 100).toLocaleString("en-US"),
+);
+const cashInput = ref(
+  (DEFAULT_REQUEST.cashCents / 100).toLocaleString("en-US"),
+);
 const rateInput = ref("7.21");
 const utilitiesInput = ref("285");
 const hoaInput = ref("");
@@ -37,19 +48,18 @@ const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
   key: "hamburg-default-result",
 });
 
+const resultStale = computed(() =>
+  result.value
+    ? isStaleData(result.value.assumptions.sourceDate, new Date())
+    : false,
+);
+
 const ctaLabel = computed(() => {
   const place = placeInput.value.trim().split(",")[0]?.trim();
   return place ? `See the result for ${place}` : "See the result";
 });
 
-watch(appearance, (value) => {
-  applyAppearance(value);
-  if (import.meta.client) localStorage.setItem("culdei-appearance", value);
-});
-
 onMounted(() => {
-  const savedAppearance = localStorage.getItem("culdei-appearance");
-  if (isAppearance(savedAppearance)) appearance.value = savedAppearance;
   const saved = readSavedInputs();
   if (!saved) return;
   placeInput.value = saved.place;
@@ -192,136 +202,126 @@ function applyAssumptions(values: {
 </script>
 
 <template>
-  <div class="shell">
-    <header class="site-header">
-      <a class="brand" href="/" aria-label="culdei home">
-        <LogoMark />
-        <span class="wordmark">culdei</span>
-      </a>
-      <nav class="site-nav" aria-label="Site">
-        <a href="#verdict">How it works</a>
-        <a href="#places">Places</a>
-        <a href="#sources">Sources and method</a>
-      </nav>
-    </header>
-
-    <main>
-      <section class="hero">
-        <div class="hero-copy">
-          <h1>Can you <em>actually afford</em> to live there?</h1>
-          <p class="lede">
-            Choose a place. Enter your monthly budget and the cash you have.
-            Culdei estimates the total cost to own a home there each month and
-            the cash you need before you move in.
-          </p>
-          <ul class="trust-chips">
-            <li>
-              <PhLockSimple :size="16" aria-hidden="true" />
-              Budget not stored
-            </li>
-            <li>
-              <PhHouseLine :size="16" aria-hidden="true" />
-              No home listings
-            </li>
-            <li>
-              <PhChartBar :size="16" aria-hidden="true" />
-              No place scores
-            </li>
-            <li>
-              <PhCheckCircle :size="16" aria-hidden="true" />
-              Free to use
-            </li>
-          </ul>
-          <p class="source-note">
-            Estimates use public data for the area. Each number shows its source
-            and date.
-          </p>
-        </div>
-
-        <form class="tool-card" novalidate @submit.prevent="submit">
-          <h2 class="tool-title">Check a place</h2>
-          <p class="tool-sub">Takes about 30 seconds.</p>
-
-          <MoneyField
-            id="place"
-            v-model="placeInput"
-            label="Place"
-            description="ZIP code, or city and state"
-            inputmode="text"
-            autocomplete="postal-code"
-            list="place-options"
-            :error="errors.place"
-            :success="placeSuccess"
-          />
-          <datalist id="place-options">
-            <option value="Hamburg, NJ" />
-            <option value="07419" />
-          </datalist>
-
-          <div class="money-row">
-            <MoneyField
-              id="budget"
-              v-model="budgetInput"
-              label="Monthly budget"
-              description="Total housing cost"
-              prefix="$"
-              :error="errors.budget"
-            />
-            <MoneyField
-              id="cash"
-              v-model="cashInput"
-              label="Cash available"
-              description="Down payment and closing. $0 is OK"
-              prefix="$"
-              :error="errors.cash"
-            />
-          </div>
-
-          <p class="privacy-box">
-            <PhLockSimple :size="24" aria-hidden="true" />
-            <span>
-              Your budget and cash stay saved on this device. We send them to
-              our server to calculate, and we do not store or log them there.
-            </span>
-          </p>
-
-          <button class="primary-button" type="submit" :disabled="pending">
-            {{ pending ? "Calculating your cost" : ctaLabel }}
-          </button>
-          <p class="status-line" aria-live="polite">{{ status }}</p>
-        </form>
-      </section>
-
-      <VerdictResult
-        v-if="result"
-        :result="result"
-        @save="saveInputs"
-        @clear="clearSaved"
-      >
-        <template #assumptions>
-          <AssumptionDrawer
-            :rate="rateInput"
-            :utilities="utilitiesInput"
-            :hoa="hoaInput"
-            @done="applyAssumptions"
-          />
-        </template>
-      </VerdictResult>
-      <section v-else class="card" aria-live="polite">
-        <h2 class="card-title">Result unavailable</h2>
-        <p class="card-sub">Try checking the numbers again.</p>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-copy">
-        <p class="brand-line">kul-DAY. Can you afford to live there?</p>
-        <p>
-          Estimates only. This is not financial advice, a quote, or loan
-          approval.
+  <PageShell :padded="false">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Can you <em>actually afford</em> to live there?</h1>
+        <p class="lede">
+          Choose a place. Enter your monthly budget and the cash you have.
+          Culdei estimates the total cost to own a home there each month and the
+          cash you need before you move in.
+        </p>
+        <ul class="trust-chips">
+          <li>
+            <PhLockSimple :size="16" aria-hidden="true" />
+            Budget not stored
+          </li>
+          <li>
+            <PhHouseLine :size="16" aria-hidden="true" />
+            No home listings
+          </li>
+          <li>
+            <PhChartBar :size="16" aria-hidden="true" />
+            No place scores
+          </li>
+          <li>
+            <PhCheckCircle :size="16" aria-hidden="true" />
+            Free to use
+          </li>
+        </ul>
+        <p class="source-note">
+          Estimates use public data for the area. Each number shows its source
+          and date.
         </p>
       </div>
-      <AppearanceSegmented v-model="appearance" />
-    </footer>
-  </div>
+
+      <form class="tool-card" novalidate @submit.prevent="submit">
+        <h2 class="tool-title">Check a place</h2>
+        <p class="tool-sub">Takes about 30 seconds.</p>
+
+        <MoneyField
+          id="place"
+          v-model="placeInput"
+          label="Place"
+          description="ZIP code, or city and state"
+          inputmode="text"
+          autocomplete="postal-code"
+          list="place-options"
+          :error="errors.place"
+          :success="placeSuccess"
+        />
+        <datalist id="place-options">
+          <option value="Hamburg, NJ" />
+          <option value="07419" />
+        </datalist>
+
+        <div class="money-row">
+          <MoneyField
+            id="budget"
+            v-model="budgetInput"
+            label="Monthly budget"
+            description="Total housing cost"
+            prefix="$"
+            :error="errors.budget"
+            :success="budgetInput.trim() && !errors.budget ? 'Looks good.' : ''"
+          />
+          <MoneyField
+            id="cash"
+            v-model="cashInput"
+            label="Cash available"
+            description="For down payment and closing"
+            prefix="$"
+            :error="errors.cash"
+            :success="cashInput.trim() && !errors.cash ? 'Looks good.' : ''"
+          />
+        </div>
+
+        <p class="privacy-box">
+          <PhLockSimple :size="24" aria-hidden="true" />
+          <span>
+            Your budget and cash stay saved on this device. We send them to our
+            server to calculate, and we do not store or log them there.
+          </span>
+        </p>
+
+        <button class="primary-button" type="submit" :disabled="pending">
+          {{ pending ? "Calculating your cost" : ctaLabel }}
+        </button>
+        <p class="status-line" aria-live="polite">{{ status }}</p>
+      </form>
+    </section>
+
+    <div v-if="result && resultStale" class="sample-banner" role="note">
+      <PhWarningCircle :size="20" aria-hidden="true" />
+      <p>
+        <strong>Update pending.</strong> This answer uses the last good data
+        release from {{ result.assumptions.sourceDate }}. A newer release is
+        being checked, so treat the figures as a guide until the date updates.
+      </p>
+    </div>
+    <VerdictResult
+      v-if="result"
+      :result="result"
+      :aria-busy="pending ? 'true' : undefined"
+      @save="saveInputs"
+      @clear="clearSaved"
+    >
+      <template #assumptions>
+        <AssumptionDrawer
+          :rate="rateInput"
+          :utilities="utilitiesInput"
+          :hoa="hoaInput"
+          @done="applyAssumptions"
+        />
+      </template>
+    </VerdictResult>
+    <ResultState
+      v-else
+      kind="error"
+      title="We could not load place data"
+      message="Your entries are still here. Check your connection, then try again."
+      action-label="Try again"
+      @action="submit"
+    />
+  </PageShell>
 </template>

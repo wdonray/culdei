@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhCheckCircle, PhWarningCircle } from "@phosphor-icons/vue";
 withDefaults(
   defineProps<{
     id: string;
@@ -59,7 +60,9 @@ defineEmits<{ "update:modelValue": [value: string] }>();
       :class="{ 'is-error': error, 'is-success': !error && success }"
       aria-live="polite"
     >
-      {{ error || success }}
+      <PhWarningCircle v-if="error" :size="16" aria-hidden="true" />
+      <PhCheckCircle v-else-if="success" :size="16" aria-hidden="true" />
+      <span class="field-message-text">{{ error || success }}</span>
     </p>
   </div>
 </template>
