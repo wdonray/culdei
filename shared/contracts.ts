@@ -22,7 +22,12 @@ export interface CalculateRequest {
   monthlyBudgetCents: number;
   cashCents: number;
   rateBps: number;
-  utilitiesCents: number;
+  /**
+   * Optional user override. When omitted or null the backend resolves
+   * utilities through its seed fallback chain; when present (including
+   * zero) the user's value always wins.
+   */
+  utilitiesCents?: number | null;
   hoaCents: number | null;
 }
 
@@ -32,6 +37,20 @@ export interface NearbyPlace {
   monthlyDeltaCents: number;
   distanceMiles: number;
   verdictBand: VerdictBand;
+  crossState: boolean;
+  /** Neutral factual note for cross-state rows; null same-state. */
+  crossStateNote: string | null;
+}
+
+/** Provenance for one assumption: pure cents or basis points only. */
+export interface AssumptionProvenance {
+  key: string;
+  valueCents: number | null;
+  valueBps: number | null;
+  sourceLabel: string;
+  sourceDate: string;
+  confidence: "high" | "medium" | "low";
+  editable: boolean;
 }
 
 export interface CalculateResponse {
@@ -67,8 +86,13 @@ export interface CalculateResponse {
     closingBps: number;
     sourceLabel: string;
     sourceDate: string;
+    /** Which step of the utilities fallback chain supplied the value. */
+    utilitiesSource: string;
+    registry: AssumptionProvenance[];
   };
   nearby: NearbyPlace[];
+  /** Adaptive radius step that produced the nearby list, in miles. */
+  nearbyRadiusMiles: number;
 }
 
 export interface ApiError {
@@ -94,7 +118,9 @@ export function isCalculateRequest(value: unknown): value is CalculateRequest {
     isIntegerInRange(request.monthlyBudgetCents, 10_000, 5_000_000) &&
     isIntegerInRange(request.cashCents, 0, 100_000_000) &&
     isIntegerInRange(request.rateBps, 0, 2_000) &&
-    isIntegerInRange(request.utilitiesCents, 0, 500_000) &&
+    (request.utilitiesCents === undefined ||
+      request.utilitiesCents === null ||
+      isIntegerInRange(request.utilitiesCents, 0, 500_000)) &&
     (request.hoaCents === null ||
       isIntegerInRange(request.hoaCents, 0, 500_000))
   );
