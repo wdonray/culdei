@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-31",
+  "statusLegend": {
+    "verified": "Primary source checked 2026-12-31; cite in docs/evidence/.",
+    "provisional": "Planning assumption for builders; must be replaced or re-ratified before launch data freeze.",
+    "blocked": "Cannot be claimed until the named gate/source work is done."
+  },
+  "modelledPrice": {
+    "status": "provisional",
+    "method": "ACS 5-year median home value (place) trended by FHFA annual county HPI ratio from ACS period midpoint to HPI year; label modeled estimate with source and date.",
+    "gates": {
+      "acsCoefficientOfVariationPublishMax": 0.15,
+      "acsCoefficientOfVariationToolOnlyMax": 0.3,
+      "cvFormula": "(marginOfError90 / 1.645) / estimate",
+      "fhfaCountyIndexRequired": true,
+      "fhfaSuppressedOrMissing": "tool-only-or-excluded-never-substitute-neighbor-county-silently",
+      "ruralSmallPlaceDefault": "tool-only-unless-all-gates-pass"
+    },
+    "blocked": [
+      "True county HPI rerun against frozen ACS vintage has not been run in this lane.",
+      "No place-level modelled price is verified by this file."
+    ]
+  },
+  "insurance": {
+    "status": "provisional",
+    "method": "State band anchored to latest free NAIC HO-3 average premium by state, scaled by modeled price relative to state median coverage amount when NAIC table is extracted; show as estimate, editable assumption.",
+    "bandsBpsOfModeledPricePerYear": {
+      "low": 35,
+      "typical": 50,
+      "high": 90
+    },
+    "bandMeaning": "Planning envelope only (0.35%-0.90% of modeled price per year). Not a quote, not state-verified.",
+    "blocked": [
+      "NAIC state table extraction (latest free release) not done; do not publish state bands as verified until extracted with vintage."
+    ]
+  },
+  "pmi": {
+    "status": "provisional",
+    "appliesWhen": "Conventional loan, LTV above 80 percent (down payment below 20 percent).",
+    "annualBpsOfLoanByLtv": [
+      {
+        "ltvMinExclusive": 80,
+        "ltvMaxInclusive": 85,
+        "bps": 25
+      },
+      {
+        "ltvMinExclusive": 85,
+        "ltvMaxInclusive": 90,
+        "bps": 40
+      },
+      {
+        "ltvMinExclusive": 90,
+        "ltvMaxInclusive": 95,
+        "bps": 60
+      },
+      {
+        "ltvMinExclusive": 95,
+        "ltvMaxInclusive": 97,
+        "bps": 85
+      }
+    ],
+    "notes": [
+      "Credit-score-agnostic planning matrix; real PMI varies by credit score and down payment (CFPB).",
+      "Replaces flat 50 bps assumption only after backend ticket adopts it with tests; this file alone changes no math.",
+      "Sensitivity: show or test plus/minus 25 bps at high LTV before freeze."
+    ],
+    "blocked": [
+      "No insurer rate-card licensing/quote validation; never present as a quote."
+    ]
+  },
+  "closingCosts": {
+    "status": "provisional-incomplete-50-state",
+    "nationalPlanningRangeBpsOfPrice": {
+      "min": 200,
+      "max": 500,
+      "default": 250
+    },
+    "method": "CFPB 2-5 percent planning range; state adder only where a primary state authority is cited in docs/evidence/insurance-pmi-closing.md; seller-paid taxes excluded from buyer cash.",
+    "representativeStateAuthoritiesVerified": ["NJ", "PA", "NY"],
+    "blocked": [
+      "50-state closing-cost citation table is INCOMPLETE: 47 states unverified. Do not claim 50-state coverage."
+    ]
+  }
+}
