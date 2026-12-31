@@ -1,0 +1,879 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-31",
+  "status": "provisional-candidates-only",
+  "notes": [
+    "No candidate is launch-ready. Every gate must pass before status may change.",
+    "No live SERP, search-volume, price, population, or ranking value is asserted in this file.",
+    "GEOID, source vintage, and source date are filled by the data pipeline gate, never guessed.",
+    "Hamburg, NJ is tool-only."
+  ],
+  "candidateCountExcludingToolOnly": 44,
+  "diversity": {
+    "censusRegions": ["Midwest", "Northeast", "South", "West"],
+    "stateCount": 30,
+    "regionCounts": {
+      "Midwest": 11,
+      "Northeast": 8,
+      "South": 15,
+      "West": 10
+    }
+  },
+  "places": [
+    {
+      "id": "allentown-pa",
+      "name": "Allentown",
+      "state": "PA",
+      "censusRegion": "Northeast",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "scranton-pa",
+      "name": "Scranton",
+      "state": "PA",
+      "censusRegion": "Northeast",
+      "metroClass": "small-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "rochester-ny",
+      "name": "Rochester",
+      "state": "NY",
+      "censusRegion": "Northeast",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "buffalo-ny",
+      "name": "Buffalo",
+      "state": "NY",
+      "censusRegion": "Northeast",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "syracuse-ny",
+      "name": "Syracuse",
+      "state": "NY",
+      "censusRegion": "Northeast",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "albany-ny",
+      "name": "Albany",
+      "state": "NY",
+      "censusRegion": "Northeast",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "newark-nj",
+      "name": "Newark",
+      "state": "NJ",
+      "censusRegion": "Northeast",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "wilmington-de",
+      "name": "Wilmington",
+      "state": "DE",
+      "censusRegion": "South",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "baltimore-md",
+      "name": "Baltimore",
+      "state": "MD",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "richmond-va",
+      "name": "Richmond",
+      "state": "VA",
+      "censusRegion": "South",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "raleigh-nc",
+      "name": "Raleigh",
+      "state": "NC",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "charlotte-nc",
+      "name": "Charlotte",
+      "state": "NC",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "charleston-sc",
+      "name": "Charleston",
+      "state": "SC",
+      "censusRegion": "South",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "atlanta-ga",
+      "name": "Atlanta",
+      "state": "GA",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "orlando-fl",
+      "name": "Orlando",
+      "state": "FL",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "tampa-fl",
+      "name": "Tampa",
+      "state": "FL",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "columbus-oh",
+      "name": "Columbus",
+      "state": "OH",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "cleveland-oh",
+      "name": "Cleveland",
+      "state": "OH",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "cincinnati-oh",
+      "name": "Cincinnati",
+      "state": "OH",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "pittsburgh-pa",
+      "name": "Pittsburgh",
+      "state": "PA",
+      "censusRegion": "Northeast",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "indianapolis-in",
+      "name": "Indianapolis",
+      "state": "IN",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "nashville-tn",
+      "name": "Nashville",
+      "state": "TN",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "birmingham-al",
+      "name": "Birmingham",
+      "state": "AL",
+      "censusRegion": "South",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "new-orleans-la",
+      "name": "New Orleans",
+      "state": "LA",
+      "censusRegion": "South",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "houston-tx",
+      "name": "Houston",
+      "state": "TX",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "dallas-tx",
+      "name": "Dallas",
+      "state": "TX",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "austin-tx",
+      "name": "Austin",
+      "state": "TX",
+      "censusRegion": "South",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "phoenix-az",
+      "name": "Phoenix",
+      "state": "AZ",
+      "censusRegion": "West",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "las-vegas-nv",
+      "name": "Las Vegas",
+      "state": "NV",
+      "censusRegion": "West",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "denver-co",
+      "name": "Denver",
+      "state": "CO",
+      "censusRegion": "West",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "colorado-springs-co",
+      "name": "Colorado Springs",
+      "state": "CO",
+      "censusRegion": "West",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "salt-lake-city-ut",
+      "name": "Salt Lake City",
+      "state": "UT",
+      "censusRegion": "West",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "boise-id",
+      "name": "Boise",
+      "state": "ID",
+      "censusRegion": "West",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "portland-or",
+      "name": "Portland",
+      "state": "OR",
+      "censusRegion": "West",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "spokane-wa",
+      "name": "Spokane",
+      "state": "WA",
+      "censusRegion": "West",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "sacramento-ca",
+      "name": "Sacramento",
+      "state": "CA",
+      "censusRegion": "West",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "fresno-ca",
+      "name": "Fresno",
+      "state": "CA",
+      "censusRegion": "West",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "minneapolis-mn",
+      "name": "Minneapolis",
+      "state": "MN",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "detroit-mi",
+      "name": "Detroit",
+      "state": "MI",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "milwaukee-wi",
+      "name": "Milwaukee",
+      "state": "WI",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "st-louis-mo",
+      "name": "St. Louis",
+      "state": "MO",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "kansas-city-mo",
+      "name": "Kansas City",
+      "state": "MO",
+      "censusRegion": "Midwest",
+      "metroClass": "large-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "des-moines-ia",
+      "name": "Des Moines",
+      "state": "IA",
+      "censusRegion": "Midwest",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "omaha-ne",
+      "name": "Omaha",
+      "state": "NE",
+      "censusRegion": "Midwest",
+      "metroClass": "mid-metro",
+      "status": "candidate-provisional",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Regional/state/metro-size diversity slot; no demand, price, or SERP claim made.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-written",
+        "serpReview": "not-run",
+        "legalCopy": "pending"
+      }
+    },
+    {
+      "id": "hamburg-nj",
+      "name": "Hamburg",
+      "state": "NJ",
+      "censusRegion": "Northeast",
+      "metroClass": "small-place",
+      "status": "tool-only",
+      "launchReady": false,
+      "geoid": null,
+      "selectionRationale": "Hamburg-class small place: wider modeled range; tool-only, never a launch place page unless gates in docs/evidence/launch-places.md all pass and PM/marketing/legal re-ratify.",
+      "gates": {
+        "dataQuality": "pending",
+        "nearbyCoverage": "pending",
+        "sourceAndDate": "pending",
+        "uniqueIntro": "not-applicable-tool-only",
+        "serpReview": "not-applicable-tool-only",
+        "legalCopy": "pending"
+      }
+    }
+  ]
+}
