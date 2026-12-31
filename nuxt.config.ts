@@ -26,6 +26,12 @@ export default defineNuxtConfig({
     },
   },
   nitro: {
+    // Amplify compute must run Node 22: the app requires Node >=22
+    // (package.json engines). Nitro defaults the Amplify runtime to
+    // nodejs20.x, which crashes the SSR function and returns 502.
+    awsAmplify: {
+      runtime: "nodejs22.x",
+    },
     // Public pages are prerendered and cached. The private calculation
     // is never cached: budget and cash travel in its request body.
     prerender: {
