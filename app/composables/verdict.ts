@@ -70,7 +70,12 @@ export function verdictHeadline(
 }
 
 /** Minimum down payment implied by the backend minimum-cash total. */
-export function minimumDownCents(result: CalculateResponse): number {
+export function minimumDownCents(
+  result: Pick<
+    CalculateResponse,
+    "minimumCashCents" | "closingCents" | "bufferCents" | "reserveCents"
+  >,
+): number {
   return Math.max(
     0,
     result.minimumCashCents -
@@ -78,4 +83,69 @@ export function minimumDownCents(result: CalculateResponse): number {
       result.bufferCents -
       result.reserveCents,
   );
+}
+
+export interface CashSegment {
+  label: string;
+  cents: number;
+  tone: "clay" | "teal" | "gap";
+  /** Left offset as a percent of the cash-needed total. */
+  offsetPercent: number;
+  /** Width as a percent of the cash-needed total, capped at the track end. */
+  widthPercent: number;
+}
+
+/**
+ * Cash waterfall geometry. Component fills are cumulative: each segment
+ * starts where the running total of the parts before it ended, and the
+ * track is scaled to the cash-needed total, so the parts end at 100%.
+ * "You have" is a comparison bar on the same scale (capped at 100% when
+ * cash covers the total), and any gap runs from cash on hand to needed.
+ */
+export function cashWaterfall(
+  result: Pick<
+    CalculateResponse,
+    | "minimumCashCents"
+    | "closingCents"
+    | "bufferCents"
+    | "reserveCents"
+    | "cashCents"
+    | "cashGapCents"
+  >,
+): CashSegment[] {
+  const scale = Math.max(result.minimumCashCents, 1);
+  const parts: { label: string; cents: number }[] = [
+    { label: "Down payment", cents: minimumDownCents(result) },
+    { label: "Closing costs", cents: result.closingCents },
+    { label: "Moving and setup", cents: result.bufferCents },
+    { label: "Reserve to keep", cents: result.reserveCents },
+  ];
+  const segments: CashSegment[] = [];
+  let running = 0;
+  for (const part of parts) {
+    segments.push({
+      ...part,
+      tone: "clay",
+      offsetPercent: (running / scale) * 100,
+      widthPercent: Math.min((part.cents / scale) * 100, 100),
+    });
+    running += part.cents;
+  }
+  segments.push({
+    label: "You have",
+    cents: result.cashCents,
+    tone: "teal",
+    offsetPercent: 0,
+    widthPercent: Math.min((result.cashCents / scale) * 100, 100),
+  });
+  if (result.cashGapCents > 0) {
+    segments.push({
+      label: "Gap",
+      cents: result.cashGapCents,
+      tone: "gap",
+      offsetPercent: Math.min((result.cashCents / scale) * 100, 100),
+      widthPercent: Math.min((result.cashGapCents / scale) * 100, 100),
+    });
+  }
+  return segments;
 }

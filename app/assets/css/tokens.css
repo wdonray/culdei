@@ -1,7 +1,7 @@
 /*
   Culdei design tokens. Only file allowed raw visual values.
-  Root stays 16px; body 17px via --text-body. Input radius: 10px
-  (--radius-input), inside the approved 8-12 range, uniform everywhere.
+  Root stays 16px; body 17px via --text-body. Input radius: 8px
+  (--radius-input) per spec, uniform everywhere. Buttons 12px, cards 16px.
 */
 :root {
   color-scheme: light;
@@ -42,6 +42,7 @@
   --color-segmented-bg: #efe9da;
   --color-segmented-active-bg: #ffffff;
   --color-hatch: #c46a4a;
+  --color-scrim: rgb(23 32 28 / 48%);
   --font-display: "Newsreader", Georgia, serif;
   --font-ui: "Public Sans Variable", "Public Sans", system-ui, sans-serif;
   --text-display: 56px;
@@ -123,7 +124,7 @@
   --verdict-gap: 22px;
   --section-gap: 64px;
   --target: 44px;
-  --radius-input: 10px;
+  --radius-input: 8px;
   --radius-button: 12px;
   --radius-card: 16px;
   --radius-tool: 18px;
@@ -132,6 +133,7 @@
   --radius-band: 10px;
   --radius-bar: 99px;
   --radius-track: 8px;
+  --radius-segment: 4px;
   --shadow-tool: 0 12px 32px rgb(23 32 28 / 9%);
   --shadow-drawer: 0 12px 32px rgb(23 32 28 / 9%);
   --logo-mark: 34px;
@@ -192,7 +194,12 @@
   --assumptions-pad-x: 20px;
   --ghost-h: 52px;
   --ghost-gap: 12px;
-  --sticky-h: 64px;
+  --sticky-h: 60px;
+  --sticky-pad-y: 8px;
+  --text-sticky-sub: 12px;
+  --leading-sticky-sub: 16px;
+  --leading-sticky-title: 20px;
+  --move-link-pad-y: 11px;
   --drawer-pad: 24px;
   --drawer-w: 420px;
   --segmented-pad: 4px;
@@ -249,6 +256,7 @@
   --color-segmented-bg: #22302a;
   --color-segmented-active-bg: #3a4a42;
   --color-hatch: #e8a084;
+  --color-scrim: rgb(0 0 0 / 62%);
   --shadow-tool: 0 12px 32px rgb(0 0 0 / 28%);
   --shadow-drawer: 0 12px 32px rgb(0 0 0 / 28%);
 }
@@ -293,6 +301,7 @@
     --color-segmented-bg: #22302a;
     --color-segmented-active-bg: #3a4a42;
     --color-hatch: #e8a084;
+    --color-scrim: rgb(0 0 0 / 62%);
     --shadow-tool: 0 12px 32px rgb(0 0 0 / 28%);
     --shadow-drawer: 0 12px 32px rgb(0 0 0 / 28%);
   }

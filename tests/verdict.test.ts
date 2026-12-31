@@ -1,7 +1,12 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { cashBand, monthlyBand, verdictHeadline } from "~/composables/verdict";
+import {
+  cashBand,
+  cashWaterfall,
+  monthlyBand,
+  verdictHeadline,
+} from "~/composables/verdict";
 
 describe("two-axis bands", () => {
   it("uses spec monthly boundaries", () => {
@@ -21,6 +26,54 @@ describe("two-axis bands", () => {
     expect(`${headline.before}${headline.accent}${headline.after}`).toBe(
       "A stretch, not out of reach.",
     );
+  });
+});
+
+describe("cash waterfall geometry", () => {
+  it("offsets cumulative parts on the needed-total scale, ending at 100%", () => {
+    // Needed $35,108 with $50,000 on hand, like the Hamburg sample.
+    const segments = cashWaterfall({
+      minimumCashCents: 3_510_800,
+      closingCents: 400_000,
+      bufferCents: 300_000,
+      reserveCents: 810_800,
+      cashCents: 5_000_000,
+      cashGapCents: 0,
+    });
+    const byLabel = new Map(segments.map((seg) => [seg.label, seg]));
+    const down = byLabel.get("Down payment")!;
+    const closing = byLabel.get("Closing costs")!;
+    const moving = byLabel.get("Moving and setup")!;
+    const reserve = byLabel.get("Reserve to keep")!;
+    expect(down.cents).toBe(2_000_000);
+    expect(down.offsetPercent).toBe(0);
+    expect(closing.offsetPercent).toBeCloseTo(down.widthPercent, 10);
+    expect(moving.offsetPercent).toBeCloseTo(
+      down.widthPercent + closing.widthPercent,
+      10,
+    );
+    expect(reserve.offsetPercent + reserve.widthPercent).toBeCloseTo(100, 10);
+    // You have is a same-scale comparison bar, capped at the track end.
+    const youHave = byLabel.get("You have")!;
+    expect(youHave.offsetPercent).toBe(0);
+    expect(youHave.widthPercent).toBe(100);
+    expect(byLabel.has("Gap")).toBe(false);
+  });
+
+  it("runs the gap segment from cash on hand to the needed total", () => {
+    const segments = cashWaterfall({
+      minimumCashCents: 1_000_000,
+      closingCents: 100_000,
+      bufferCents: 100_000,
+      reserveCents: 100_000,
+      cashCents: 600_000,
+      cashGapCents: 400_000,
+    });
+    const youHave = segments.find((seg) => seg.label === "You have")!;
+    const gap = segments.find((seg) => seg.label === "Gap")!;
+    expect(youHave.widthPercent).toBeCloseTo(60, 10);
+    expect(gap.offsetPercent).toBeCloseTo(60, 10);
+    expect(gap.offsetPercent + gap.widthPercent).toBeCloseTo(100, 10);
   });
 });
 

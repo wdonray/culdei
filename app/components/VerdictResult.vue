@@ -13,7 +13,7 @@ import {
   CASH_LABELS,
   MONTHLY_LABELS,
   cashBand,
-  minimumDownCents,
+  cashWaterfall,
   monthlyBand,
   verdictHeadline,
   type CashBand,
@@ -25,6 +25,42 @@ const emit = defineEmits<{ save: []; clear: [] }>();
 
 const includeUtilities = ref(false);
 const shareStatus = ref("");
+const verdictHeading = ref<HTMLElement | null>(null);
+const stickyVisible = ref(false);
+
+function updateStickyVisibility(): void {
+  if (!verdictHeading.value) return;
+  stickyVisible.value =
+    verdictHeading.value.getBoundingClientRect().top < window.innerHeight;
+}
+
+let stickyFrame = 0;
+function scheduleStickyUpdate(): void {
+  if (stickyFrame) return;
+  stickyFrame = window.requestAnimationFrame(() => {
+    stickyFrame = 0;
+    updateStickyVisibility();
+  });
+}
+
+onMounted(() => {
+  // The mobile summary appears only once the verdict heading has been
+  // reached, and hides again when the reader scrolls back above it, so it
+  // never covers the form on load. A scroll check (not only an
+  // IntersectionObserver) keeps it correct on anchor jumps that skip
+  // straight past the heading without intersecting it.
+  updateStickyVisibility();
+  window.addEventListener("scroll", scheduleStickyUpdate, {
+    passive: true,
+  });
+  window.addEventListener("resize", scheduleStickyUpdate);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("scroll", scheduleStickyUpdate);
+  window.removeEventListener("resize", scheduleStickyUpdate);
+  if (stickyFrame) window.cancelAnimationFrame(stickyFrame);
+});
 
 const monthly = computed<MonthlyBand>(() =>
   monthlyBand(props.result.owningMonthlyCents, props.result.monthlyBudgetCents),
@@ -165,44 +201,7 @@ const totalCents = computed(() =>
     : props.result.owningMonthlyCents,
 );
 
-interface CashRow {
-  label: string;
-  cents: number;
-  tone: "clay" | "teal" | "gap";
-}
-const cashRows = computed<CashRow[]>(() => {
-  const rows: CashRow[] = [
-    {
-      label: "Down payment",
-      cents: minimumDownCents(props.result),
-      tone: "clay",
-    },
-    { label: "Closing costs", cents: props.result.closingCents, tone: "clay" },
-    {
-      label: "Moving and setup",
-      cents: props.result.bufferCents,
-      tone: "clay",
-    },
-    {
-      label: "Reserve to keep",
-      cents: props.result.reserveCents,
-      tone: "clay",
-    },
-    { label: "You have", cents: props.result.cashCents, tone: "teal" },
-  ];
-  if (props.result.cashGapCents > 0) {
-    rows.push({ label: "Gap", cents: props.result.cashGapCents, tone: "gap" });
-  }
-  return rows;
-});
-function cashWidth(cents: number): string {
-  const max = Math.max(
-    props.result.minimumCashCents,
-    props.result.cashCents,
-    1,
-  );
-  return `${Math.max(2, Math.round((cents / max) * 100))}%`;
-}
+const cashRows = computed(() => cashWaterfall(props.result));
 
 const cheaperNearby = computed(() =>
   props.result.nearby.filter((n) => n.monthlyDeltaCents < 0),
@@ -247,7 +246,7 @@ function clearSaved(): void {
       {{ result.place.zip }} · Modelled estimate ·
       {{ result.assumptions.sourceDate }}
     </p>
-    <h2 id="verdict-heading" class="verdict-headline">
+    <h2 id="verdict-heading" ref="verdictHeading" class="verdict-headline">
       {{ headline.before
       }}<span :class="`tone-${headline.tone}`">{{ headline.accent }}</span
       >{{ headline.after }}
@@ -451,7 +450,11 @@ function clearSaved(): void {
                 <span
                   class="cash-fill"
                   :class="`fill-${row.tone}`"
-                  :style="{ width: cashWidth(row.cents) }"
+                  :data-cash-fill="row.label"
+                  :style="{
+                    left: `${row.offsetPercent}%`,
+                    width: `${row.widthPercent}%`,
+                  }"
                 />
               </span>
               <span class="cash-amount">{{ formatMoney(row.cents) }}</span>
@@ -613,10 +616,14 @@ function clearSaved(): void {
       </div>
     </div>
 
-    <div class="sticky-summary">
-      <span>
+    <div
+      class="sticky-summary"
+      :class="{ 'is-visible': stickyVisible }"
+      data-testid="sticky-summary"
+    >
+      <span class="sticky-copy">
         <strong>{{ formatMoney(result.owningMonthlyCents) }} per month</strong>
-        <small>Total cost · Modelled estimate</small>
+        <small>Total cost · Estimate</small>
       </span>
       <a href="#breakdown">See breakdown</a>
     </div>

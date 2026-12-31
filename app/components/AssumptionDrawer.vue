@@ -19,6 +19,20 @@ const draftHoa = ref(props.hoa);
 const errors = reactive({ rate: "", utilities: "", hoa: "" });
 const opener = ref<HTMLButtonElement | null>(null);
 const panel = ref<HTMLElement | null>(null);
+let previousBodyOverflow = "";
+
+function lockScroll(): void {
+  previousBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+}
+
+function unlockScroll(): void {
+  document.body.style.overflow = previousBodyOverflow;
+}
+
+onBeforeUnmount(() => {
+  if (open.value) unlockScroll();
+});
 
 async function toggle(): Promise<void> {
   if (open.value) {
@@ -32,12 +46,14 @@ async function toggle(): Promise<void> {
   errors.utilities = "";
   errors.hoa = "";
   open.value = true;
+  lockScroll();
   await nextTick();
   panel.value?.querySelector<HTMLInputElement>("input")?.focus();
 }
 
 function cancel(): void {
   open.value = false;
+  unlockScroll();
   opener.value?.focus();
 }
 
@@ -57,6 +73,7 @@ function done(): void {
       : "Enter HOA dues or leave blank.";
   if (errors.rate || errors.utilities || errors.hoa) return;
   open.value = false;
+  unlockScroll();
   emit("done", {
     rate: draftRate.value,
     utilities: draftUtilities.value,
@@ -73,7 +90,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (event.key !== "Tab" || !panel.value) return;
   const focusable = panel.value.querySelectorAll<HTMLElement>(
-    "button, input, [href]",
+    "button:not([disabled]), input:not([disabled]), [href]",
   );
   if (focusable.length === 0) return;
   const first = focusable[0]!;
@@ -101,60 +118,71 @@ function onKeydown(event: KeyboardEvent): void {
       <span>Assumptions you can edit</span>
       <PhCaretDown :size="24" aria-hidden="true" />
     </button>
-    <div
-      v-if="open"
-      ref="panel"
-      class="assumptions-panel"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Assumptions you can edit"
-      @keydown="onKeydown"
-    >
-      <div class="assumptions-head">
-        <h3>Assumptions</h3>
-        <button
-          type="button"
-          class="icon-button"
-          aria-label="Cancel and close assumptions"
-          @click="cancel"
+    <Teleport to="body">
+      <div
+        v-if="open"
+        class="assumptions-overlay"
+        @click.self="cancel"
+        @keydown="onKeydown"
+      >
+        <div
+          ref="panel"
+          class="assumptions-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="assumptions-title"
         >
-          <PhX :size="24" aria-hidden="true" />
-        </button>
+          <div class="assumptions-scroll">
+            <div class="assumptions-head">
+              <h3 id="assumptions-title">Assumptions</h3>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Cancel and close assumptions"
+                @click="cancel"
+              >
+                <PhX :size="24" aria-hidden="true" />
+              </button>
+            </div>
+            <p class="assumptions-note">
+              Estimates, not quotes. Done recalculates. Cancel keeps your
+              current numbers.
+            </p>
+            <MoneyField
+              id="rate"
+              v-model="draftRate"
+              label="Mortgage rate estimate"
+              description="Editable estimate, not a quote"
+              suffix="%"
+              :error="errors.rate"
+            />
+            <MoneyField
+              id="utilities"
+              v-model="draftUtilities"
+              label="Utilities estimate"
+              description="Monthly estimate you can change"
+              prefix="$"
+              :error="errors.utilities"
+            />
+            <MoneyField
+              id="hoa"
+              v-model="draftHoa"
+              label="HOA dues"
+              description="Leave blank if unknown or none"
+              prefix="$"
+              :error="errors.hoa"
+            />
+          </div>
+          <div class="assumptions-actions">
+            <button type="button" class="ghost-button" @click="cancel">
+              Cancel
+            </button>
+            <button type="button" class="done-button" @click="done">
+              Done
+            </button>
+          </div>
+        </div>
       </div>
-      <p class="assumptions-note">
-        Estimates, not quotes. Done recalculates. Cancel keeps your current
-        numbers.
-      </p>
-      <MoneyField
-        id="rate"
-        v-model="draftRate"
-        label="Mortgage rate estimate"
-        description="Editable estimate, not a quote"
-        suffix="%"
-        :error="errors.rate"
-      />
-      <MoneyField
-        id="utilities"
-        v-model="draftUtilities"
-        label="Utilities estimate"
-        description="Monthly estimate you can change"
-        prefix="$"
-        :error="errors.utilities"
-      />
-      <MoneyField
-        id="hoa"
-        v-model="draftHoa"
-        label="HOA dues"
-        description="Leave blank if unknown or none"
-        prefix="$"
-        :error="errors.hoa"
-      />
-      <div class="assumptions-actions">
-        <button type="button" class="ghost-button" @click="cancel">
-          Cancel
-        </button>
-        <button type="button" class="done-button" @click="done">Done</button>
-      </div>
-    </div>
+    </Teleport>
   </div>
 </template>

@@ -644,9 +644,21 @@ a {
   accent-color: var(--color-teal);
 }
 
-/* Assumptions drawer */
+/* Assumptions drawer: fixed modal sheet over a scrim, centered on
+   desktop and docked full width at the bottom on phones. It never
+   positions against the opener, so it cannot clip off the viewport. */
 .assumptions {
   position: relative;
+}
+
+.assumptions-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--space-24);
+  background: var(--color-scrim);
 }
 
 .assumptions-button {
@@ -665,16 +677,22 @@ a {
 }
 
 .assumptions-panel {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-12));
-  z-index: 20;
+  display: flex;
+  flex-direction: column;
   width: min(var(--drawer-w), 100%);
+  max-height: calc(100dvh - var(--space-24) * 2);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
   background: var(--color-card);
   box-shadow: var(--shadow-drawer);
-  padding: var(--drawer-pad);
+  overflow: hidden;
+}
+
+.assumptions-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--drawer-pad) var(--drawer-pad) 0;
 }
 
 .assumptions-head {
@@ -708,11 +726,18 @@ a {
   line-height: var(--leading-tool-sub);
 }
 
+/* Actions stay pinned below the scroll region, above the safe area and
+   the mobile sticky summary (the overlay sits over it), so Cancel and
+   Done are always reachable without scrolling the sheet. */
 .assumptions-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  flex: none;
   gap: var(--ghost-gap);
-  margin-top: var(--space-16);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-card);
+  padding: var(--space-16) var(--drawer-pad)
+    calc(var(--space-16) + env(safe-area-inset-bottom));
 }
 
 .done-button {
@@ -792,7 +817,11 @@ a {
   font-weight: var(--weight-semibold);
 }
 
+/* Track is scaled to the cash-needed total. Each component fill is a
+   cumulative segment offset by the running total before it; "You have"
+   starts at zero on the same scale. */
 .cash-track {
+  position: relative;
   height: var(--cash-track-h);
   border-radius: var(--radius-track);
   background: var(--color-track);
@@ -800,9 +829,11 @@ a {
 }
 
 .cash-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
   display: block;
-  height: 100%;
-  border-radius: var(--radius-track);
+  border-radius: var(--radius-segment);
 }
 
 .cash-fill.fill-gap {
@@ -913,10 +944,14 @@ a {
   line-height: var(--leading-meta);
 }
 
+/* 44px tap target without inflating the 22px text line: vertical padding
+   grows the hit area to 44px and equal negative margins keep the line
+   box at the compact 22px leading. */
 .move-list a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
+  display: inline-block;
+  padding-block: var(--move-link-pad-y);
+  margin-block: calc(var(--move-link-pad-y) * -1);
+  line-height: var(--leading-meta);
   font-weight: var(--weight-semibold);
 }
 
@@ -964,7 +999,9 @@ a {
 }
 
 .segmented button {
-  min-height: calc(var(--segmented-h) - var(--segmented-pad) * 2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
   border: 0;
   border-radius: var(--radius-chip);
   background: transparent;
@@ -1002,8 +1039,12 @@ a {
     width: min(100% - var(--gutter-phone) * 2, var(--container-max));
   }
 
+  /* Reserve more than the sticky bar height so the footer, including
+     the appearance control, scrolls fully clear of it and stays tappable. */
   body {
-    padding-bottom: calc(var(--sticky-h) + env(safe-area-inset-bottom));
+    padding-bottom: calc(
+      var(--sticky-h) + env(safe-area-inset-bottom) + var(--space-24)
+    );
   }
 
   .site-nav {
@@ -1068,10 +1109,22 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .assumptions-panel {
-    width: 100%;
+  .assumptions-overlay {
+    place-items: end stretch;
+    padding: 0;
   }
 
+  .assumptions-panel {
+    width: 100%;
+    max-height: calc(100dvh - var(--space-24));
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  /* Hidden until the verdict is reached (see VerdictResult observer),
+     so it never covers the form on load. Compact single-line copy. */
   .sticky-summary {
     position: fixed;
     right: 0;
@@ -1085,19 +1138,41 @@ a {
     min-height: var(--sticky-h);
     border-top: 1px solid var(--color-line);
     background: var(--color-card);
-    padding: var(--space-12) var(--gutter-phone)
-      calc(var(--space-12) + env(safe-area-inset-bottom));
+    padding: var(--sticky-pad-y) var(--gutter-phone)
+      calc(var(--sticky-pad-y) + env(safe-area-inset-bottom));
+    visibility: hidden;
+    transform: translateY(110%);
+    transition:
+      transform var(--motion) ease,
+      visibility var(--motion);
+  }
+
+  .sticky-summary.is-visible {
+    visibility: visible;
+    transform: none;
+  }
+
+  .sticky-copy {
+    min-width: 0;
   }
 
   .sticky-summary strong {
     display: block;
+    overflow: hidden;
     font-variant-numeric: tabular-nums;
-    line-height: var(--leading-small);
+    line-height: var(--leading-sticky-title);
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .sticky-summary small {
+    display: block;
+    overflow: hidden;
     color: var(--color-muted);
-    font-size: var(--text-min);
+    font-size: var(--text-sticky-sub);
+    line-height: var(--leading-sticky-sub);
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .sticky-summary a {
@@ -1116,6 +1191,19 @@ a {
   .site-footer {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .appearance {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .segmented {
+    max-width: 100%;
+  }
+
+  .segmented button {
+    padding-inline: var(--space-12);
   }
 }
 
