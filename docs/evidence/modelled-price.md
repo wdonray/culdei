@@ -56,9 +56,14 @@
 
 ## Blocked
 
-- The true county HPI rerun against a frozen ACS vintage has not been run in
-  this lane. No place-level modelled price, including the Hamburg seed values
-  already in the repo, is verified by this document.
+- The true county HPI rerun has now been run for the six sample seed
+  places only, as a non-displayed snapshot and backtest
+  (`docs/backend/source-snapshot.md`): five single-county places
+  backtested within the 20% downgrade band against the non-overlapping
+  2020-2024 ACS median, and Bethlehem is blocked as a multi-county
+  place. No displayed place-level modelled price, including the
+  Hamburg seed values already in the repo, is verified or changed by
+  that slice.
 - No validation against held-out sale prices has been done. Do not claim
   accuracy percentages until a rerun reports error by CV band and by
   rural/metro class.

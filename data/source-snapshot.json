@@ -1,0 +1,389 @@
+{
+  "acsBaseRows": [
+    {
+      "estimateCents": 18250000,
+      "geoid": "3429220",
+      "marginOfErrorCents": 999600
+    },
+    {
+      "estimateCents": 13130000,
+      "geoid": "4202000",
+      "marginOfErrorCents": 359100
+    },
+    {
+      "estimateCents": 8900000,
+      "geoid": "4248000",
+      "marginOfErrorCents": 1846300
+    },
+    {
+      "estimateCents": 14500000,
+      "geoid": "3659388",
+      "marginOfErrorCents": 929700
+    },
+    {
+      "estimateCents": 17350000,
+      "geoid": "4206088",
+      "marginOfErrorCents": 270800
+    },
+    {
+      "estimateCents": 39950000,
+      "geoid": "3471370",
+      "marginOfErrorCents": 1412900
+    }
+  ],
+  "acsValidationRows": [
+    {
+      "estimateCents": 28090000,
+      "geoid": "3429220",
+      "marginOfErrorCents": 2457700
+    },
+    {
+      "estimateCents": 20660000,
+      "geoid": "4202000",
+      "marginOfErrorCents": 630200
+    },
+    {
+      "estimateCents": 12630000,
+      "geoid": "4248000",
+      "marginOfErrorCents": 1614900
+    },
+    {
+      "estimateCents": 23670000,
+      "geoid": "3659388",
+      "marginOfErrorCents": 3662200
+    },
+    {
+      "estimateCents": 26040000,
+      "geoid": "4206088",
+      "marginOfErrorCents": 712200
+    },
+    {
+      "estimateCents": 52910000,
+      "geoid": "3471370",
+      "marginOfErrorCents": 2673700
+    }
+  ],
+  "backtest": {
+    "baseMidpointYear": 2017,
+    "baseVintage": "ACS 2015-2019 5-year",
+    "currentYear": 2025,
+    "method": "Trend the base ACS median by FHFA county HPI growth between ACS period midpoints; compare with the non-overlapping validation ACS median. Validation is a survey estimate, not a sale price, so this is a method check, not an accuracy claim.",
+    "results": [
+      {
+        "backtestPredictedCents": 26655951,
+        "backtestSignedErrorBps": -511,
+        "blockers": [],
+        "cvBand": "publish-eligible",
+        "cvBps": 532,
+        "eligibilityStatus": "indexable",
+        "modeledCurrentCents": 36295622,
+        "placeId": "hamburg-nj",
+        "status": "backtested"
+      },
+      {
+        "backtestPredictedCents": 19347353,
+        "backtestSignedErrorBps": -635,
+        "blockers": [],
+        "cvBand": "publish-eligible",
+        "cvBps": 185,
+        "eligibilityStatus": "indexable",
+        "modeledCurrentCents": 25734015,
+        "placeId": "allentown-pa",
+        "status": "backtested"
+      },
+      {
+        "backtestPredictedCents": 13593289,
+        "backtestSignedErrorBps": 763,
+        "blockers": [],
+        "cvBand": "publish-eligible",
+        "cvBps": 777,
+        "eligibilityStatus": "tool-only",
+        "modeledCurrentCents": 15084783,
+        "placeId": "matamoras-pa",
+        "status": "backtested"
+      },
+      {
+        "backtestPredictedCents": 22923458,
+        "backtestSignedErrorBps": -315,
+        "blockers": [],
+        "cvBand": "publish-eligible",
+        "cvBps": 941,
+        "eligibilityStatus": "indexable",
+        "modeledCurrentCents": 28710992,
+        "placeId": "port-jervis-ny",
+        "status": "backtested"
+      },
+      {
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBand": "publish-eligible",
+        "cvBps": 166,
+        "eligibilityStatus": null,
+        "modeledCurrentCents": null,
+        "placeId": "bethlehem-pa",
+        "status": "blocked"
+      },
+      {
+        "backtestPredictedCents": 58350972,
+        "backtestSignedErrorBps": 1028,
+        "blockers": [],
+        "cvBand": "publish-eligible",
+        "cvBps": 307,
+        "eligibilityStatus": "indexable",
+        "modeledCurrentCents": 68366016,
+        "placeId": "sussex-nj",
+        "status": "backtested"
+      }
+    ],
+    "validationMidpointYear": 2022,
+    "validationVintage": "ACS 2020-2024 5-year"
+  },
+  "blockers": [
+    "Multi-county places (Bethlehem) need a ratified weighted county index or explicit exclusion; never pick one county silently.",
+    "CV gate (evidence) and relative-MOE gate (eligibility.ts) use different formulas and thresholds; reconcile before any display.",
+    "ACS dollar values are inflation-adjusted to the final period year while the trend starts at the period midpoint; the dollar-year treatment must be ratified before display.",
+    "Backtest covers five single-county seed places against a later ACS survey estimate, not held-out sale prices; no accuracy claim may be made from it.",
+    "Place-to-county crosswalk, ZIP/ZCTA mapping, downloader scheduling, and DynamoDB storage are not built; extraction is offline and manual for this slice.",
+    "Tax, insurance, closing, utilities, and mortgage-rate inputs remain sample or assumption based; a real price alone does not widen what may be displayed."
+  ],
+  "fhfaRows": [
+    {
+      "annualChangeBps": 212,
+      "county": "Sussex",
+      "countyFips": "34037",
+      "hpi": 626.27,
+      "hpi1990Base": 155.37,
+      "hpi2000Base": 136.13,
+      "state": "NJ",
+      "year": 2017
+    },
+    {
+      "annualChangeBps": 1356,
+      "county": "Sussex",
+      "countyFips": "34037",
+      "hpi": 914.73,
+      "hpi1990Base": 226.93,
+      "hpi2000Base": 198.83,
+      "state": "NJ",
+      "year": 2022
+    },
+    {
+      "annualChangeBps": 657,
+      "county": "Sussex",
+      "countyFips": "34037",
+      "hpi": 1181.94,
+      "hpi1990Base": 293.22,
+      "hpi2000Base": 256.92,
+      "state": "NJ",
+      "year": 2025
+    },
+    {
+      "annualChangeBps": 400,
+      "county": "Orange",
+      "countyFips": "36071",
+      "hpi": 601.83,
+      "hpi1990Base": 155.65,
+      "hpi2000Base": 145.59,
+      "state": "NY",
+      "year": 2017
+    },
+    {
+      "annualChangeBps": 1670,
+      "county": "Orange",
+      "countyFips": "36071",
+      "hpi": 951.45,
+      "hpi1990Base": 246.07,
+      "hpi2000Base": 230.16,
+      "state": "NY",
+      "year": 2022
+    },
+    {
+      "annualChangeBps": 619,
+      "county": "Orange",
+      "countyFips": "36071",
+      "hpi": 1154.08,
+      "hpi1990Base": 298.47,
+      "hpi2000Base": 279.18,
+      "state": "NY",
+      "year": 2025
+    },
+    {
+      "annualChangeBps": 354,
+      "county": "Lehigh",
+      "countyFips": "42077",
+      "hpi": 384.48,
+      "hpi1990Base": 159.93,
+      "hpi2000Base": 153.31,
+      "state": "PA",
+      "year": 2017
+    },
+    {
+      "annualChangeBps": 1566,
+      "county": "Lehigh",
+      "countyFips": "42077",
+      "hpi": 566.54,
+      "hpi1990Base": 235.66,
+      "hpi2000Base": 225.9,
+      "state": "PA",
+      "year": 2022
+    },
+    {
+      "annualChangeBps": 612,
+      "county": "Lehigh",
+      "countyFips": "42077",
+      "hpi": 705.68,
+      "hpi1990Base": 293.54,
+      "hpi2000Base": 281.38,
+      "state": "PA",
+      "year": 2025
+    },
+    {
+      "annualChangeBps": 479,
+      "county": "Pike",
+      "countyFips": "42103",
+      "hpi": 218.76,
+      "hpi1990Base": 137,
+      "hpi2000Base": 137.66,
+      "state": "PA",
+      "year": 2017
+    },
+    {
+      "annualChangeBps": 1417,
+      "county": "Pike",
+      "countyFips": "42103",
+      "hpi": 334.12,
+      "hpi1990Base": 209.25,
+      "hpi2000Base": 210.25,
+      "state": "PA",
+      "year": 2022
+    },
+    {
+      "annualChangeBps": 387,
+      "county": "Pike",
+      "countyFips": "42103",
+      "hpi": 399.06,
+      "hpi1990Base": 249.92,
+      "hpi2000Base": 251.11,
+      "state": "PA",
+      "year": 2025
+    }
+  ],
+  "notes": [
+    "Real ACS and FHFA rows for the six sample seed places only. Nothing in this file is displayed; server/utils/places.ts still serves the labeled sample seeds.",
+    "ACS rows are extracted from the Census table-based summary file for place GEOIDs. FHFA rows are extracted offline from the annual county workbook sheet to the CSV shape server/utils/source-snapshot.ts parses.",
+    "Bethlehem, PA spans Northampton and Lehigh counties, so it has no single county index and is blocked in the backtest instead of silently picking one county."
+  ],
+  "places": [
+    {
+      "countyBlocker": null,
+      "countyFips": "34037",
+      "geoid": "3429220",
+      "placeId": "hamburg-nj"
+    },
+    {
+      "countyBlocker": null,
+      "countyFips": "42077",
+      "geoid": "4202000",
+      "placeId": "allentown-pa"
+    },
+    {
+      "countyBlocker": null,
+      "countyFips": "42103",
+      "geoid": "4248000",
+      "placeId": "matamoras-pa"
+    },
+    {
+      "countyBlocker": null,
+      "countyFips": "36071",
+      "geoid": "3659388",
+      "placeId": "port-jervis-ny"
+    },
+    {
+      "countyBlocker": "Bethlehem spans Northampton County (42095) and Lehigh County (42077); no single county index may be picked silently.",
+      "countyFips": null,
+      "geoid": "4206088",
+      "placeId": "bethlehem-pa"
+    },
+    {
+      "countyBlocker": null,
+      "countyFips": "34037",
+      "geoid": "3471370",
+      "placeId": "sussex-nj"
+    }
+  ],
+  "retrievedAt": "2026-12-31T23:35:00Z",
+  "runtimeDisplay": "sample-seeds-unchanged",
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "contentHash": "4123f898188c38763411cdc620dff3ae28287fc55300f69cf21ac4744071b566",
+      "license": {
+        "allowsDisplay": true,
+        "allowsStorage": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates, table B25077. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "reviewedAt": "2026-12-31",
+        "sourceId": "census-acs"
+      },
+      "originFileSha256": "4e57bc394123ad36d05d46fc80df02921502494c235fc5bdfce1d129248cbfbe",
+      "originRowCount": 509611,
+      "originUrl": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25077.dat",
+      "retrievedAt": "2026-12-31T23:35:00Z",
+      "rowCount": 6,
+      "schemaVersion": 1,
+      "snapshotId": "acs-b25077-2015-2019-2026-12-31",
+      "sourceId": "census-acs",
+      "vintage": "ACS 2015-2019 5-year estimates, table B25077"
+    },
+    {
+      "contentHash": "111ddbba286748847b81c775ee9ebe50ef54d95460bd03a86aff8173f5ddbe4e",
+      "license": {
+        "allowsDisplay": true,
+        "allowsStorage": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates, table B25077. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "reviewedAt": "2026-12-31",
+        "sourceId": "census-acs"
+      },
+      "originFileSha256": "89eb2153764a2330b23959d8bbc29b3a8f3016f087b990f2a8ea0d5096d9a816",
+      "originRowCount": 543579,
+      "originUrl": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat",
+      "retrievedAt": "2026-12-31T23:35:00Z",
+      "rowCount": 6,
+      "schemaVersion": 1,
+      "snapshotId": "acs-b25077-2020-2024-2026-12-31",
+      "sourceId": "census-acs",
+      "vintage": "ACS 2020-2024 5-year estimates, table B25077"
+    },
+    {
+      "contentHash": "957faec2896bfd83e3bfe366df24a0adbb18cc9424202efcb79f6abaa93233e9",
+      "license": {
+        "allowsDisplay": true,
+        "allowsStorage": true,
+        "attributionRequired": true,
+        "attributionText": "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
+        "licenseName": "Public domain (U.S. federal work); FHFA HPI trademarks reserved",
+        "licenseUrl": "https://www.fhfa.gov/faqs/hpi",
+        "reviewedAt": "2026-12-31",
+        "sourceId": "fhfa-hpi-county"
+      },
+      "originFileSha256": "534e9fd3224c4d9365300cc1be471bcfe4455b72311263a35e9cb50adf79afd1",
+      "originRowCount": 106252,
+      "originUrl": "https://www.fhfa.gov/hpi/download/annual/hpi_at_county.xlsx",
+      "retrievedAt": "2026-12-31T23:35:00Z",
+      "rowCount": 12,
+      "schemaVersion": 1,
+      "snapshotId": "fhfa-hpi-county-annual-2026-03-31",
+      "sourceId": "fhfa-hpi-county",
+      "vintage": "FHFA annual county HPI, all-transactions, developmental, not seasonally adjusted; workbook last updated March 31, 2026; years through 2025"
+    }
+  ],
+  "status": "non-displayed-snapshot-backtest-only"
+}
