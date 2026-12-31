@@ -20,10 +20,19 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   ).toHaveAttribute("href", "https://www.homes.com/");
   await expect(page.getByText("Income margin of error: high")).toBeVisible();
   await expect(page.getByText(/Save \$/).first()).toBeVisible();
-  // Embedded check answers on the place page itself.
+  // Embedded check answers on the place page itself. Its prefilled sample
+  // must match the headline and nearby figures, so submitting it unchanged
+  // repeats the headline monthly cost instead of a different one.
+  const headlineMonthly = await page
+    .locator(".place-lede strong")
+    .first()
+    .innerText();
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
+  await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
   await expect(page.getByText("Looks good.").first()).toBeVisible();
   await page.getByRole("button", { name: "See my answer" }).click();
   await expect(page.getByText(/against your/)).toBeVisible();
+  await expect(page.locator(".place-answer")).toContainText(headlineMonthly);
   await expect(
     page.getByRole("link", { name: /See the full breakdown/ }),
   ).toBeVisible();
@@ -103,6 +112,18 @@ test("trust and guide pages render with canonical metadata and axe clean", async
   // Trust pill tabs and guide cards carry their design meta.
   await page.goto("/methodology");
   await expect(page.locator(".trust-tab.is-active")).toHaveText(/Methodology/);
+  // Trust tabs form balanced rows; no single tab orphans onto its own row.
+  const tabRows = await page.locator(".trust-tab").evaluateAll((tabs) => {
+    const rows = new Map<number, number>();
+    for (const tab of tabs) {
+      const top = Math.round(tab.getBoundingClientRect().top);
+      rows.set(top, (rows.get(top) ?? 0) + 1);
+    }
+    return [...rows.values()];
+  });
+  expect(tabRows.reduce((sum, count) => sum + count, 0)).toBe(6);
+  expect(Math.min(...tabRows)).toBeGreaterThanOrEqual(2);
+  expect(Math.max(...tabRows) - Math.min(...tabRows)).toBeLessThanOrEqual(1);
   await page.goto("/guides");
   await expect(page.getByText("Guide / 4 min read")).toBeVisible();
   await expect(page.getByText("Guide / 5 min read")).toBeVisible();

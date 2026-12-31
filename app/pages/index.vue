@@ -26,8 +26,12 @@ usePageSeo(
 );
 
 const placeInput = ref("Hamburg, NJ");
-const budgetInput = ref("3,500");
-const cashInput = ref("50,000");
+const budgetInput = ref(
+  (DEFAULT_REQUEST.monthlyBudgetCents / 100).toLocaleString("en-US"),
+);
+const cashInput = ref(
+  (DEFAULT_REQUEST.cashCents / 100).toLocaleString("en-US"),
+);
 const rateInput = ref("7.21");
 const utilitiesInput = ref("285");
 const hoaInput = ref("");

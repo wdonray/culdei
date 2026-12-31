@@ -67,9 +67,17 @@ const nearbyRows = computed(() =>
     : [],
 );
 
-/* Embedded check: two numbers, answered on this page. */
-const budgetInput = ref("3,500");
-const cashInput = ref("40,000");
+/*
+ * Embedded check: two numbers, answered on this page. Prefill from the same
+ * sample request behind the headline and nearby figures, so submitting the
+ * form unchanged repeats the headline monthly cost.
+ */
+const budgetInput = ref(
+  (DEFAULT_REQUEST.monthlyBudgetCents / 100).toLocaleString("en-US"),
+);
+const cashInput = ref(
+  (DEFAULT_REQUEST.cashCents / 100).toLocaleString("en-US"),
+);
 const budgetError = ref("");
 const cashError = ref("");
 const checking = ref(false);
@@ -316,7 +324,10 @@ async function copyShareText(): Promise<void> {
           @submit.prevent="checkFit"
         >
           <h2 id="place-next" class="tool-title">Check your fit</h2>
-          <p class="tool-sub">Two numbers. Your answer appears below.</p>
+          <p class="tool-sub">
+            Prefilled with the sample above. Change either number to see your
+            own answer.
+          </p>
           <div class="money-row">
             <MoneyField
               id="place-budget"
