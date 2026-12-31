@@ -33,6 +33,13 @@ export default defineNuxtConfig({
     awsAmplify: {
       runtime: "nodejs22.x",
     },
+    // Inline Phosphor into the server bundle. Left external, Nitro
+    // traces thousands of icon files into the Amplify Lambda and
+    // cold start dies with EMFILE (502). Transpile alone does not
+    // stop Nitro external tracing.
+    externals: {
+      inline: ["@phosphor-icons/vue"],
+    },
     // Public pages are prerendered and cached. The private calculation
     // is never cached: budget and cash travel in its request body.
     prerender: {
