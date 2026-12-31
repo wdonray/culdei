@@ -60,9 +60,15 @@ const inputsDirty = computed(
     Boolean(lastSubmitted.value) && currentInputs.value !== lastSubmitted.value,
 );
 watch(currentInputs, () => {
-  if (!inputsDirty.value || pending.value) return;
-  resultUpdated.value = false;
-  status.value = "Your numbers changed. See the updated result.";
+  if (pending.value) return;
+  if (inputsDirty.value) {
+    resultUpdated.value = false;
+    status.value = "Your numbers changed. See the updated result.";
+  } else if (status.value.startsWith("Your numbers changed")) {
+    status.value = hasSubmitted.value
+      ? "Result ready below. Your numbers are saved on this device only."
+      : "These are sample numbers. Change any number to see your cost.";
+  }
 });
 
 const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
@@ -77,12 +83,16 @@ const resultStale = computed(() =>
     : false,
 );
 
+const supportedPlace = computed(() =>
+  ["hamburg, nj", "hamburg", "07419"].includes(
+    placeInput.value.trim().toLowerCase(),
+  ),
+);
 const ctaLabel = computed(() => {
-  const place = placeInput.value.trim().split(",")[0]?.trim();
-  if (!place) return inputsDirty.value ? "Update the result" : "See the result";
+  if (!supportedPlace.value) return "See the Hamburg sample";
   return inputsDirty.value
-    ? `Update the result for ${place}`
-    : `See the result for ${place}`;
+    ? "Update the result for Hamburg"
+    : "See the result for Hamburg";
 });
 
 onMounted(() => {
@@ -94,7 +104,6 @@ onMounted(() => {
   placeInput.value = saved.place;
   budgetInput.value = saved.budget;
   cashInput.value = saved.cash;
-  hasSubmitted.value = true;
   void submit(false);
 });
 
@@ -253,7 +262,7 @@ function applyAssumptions(values: {
   rateInput.value = values.rate;
   utilitiesInput.value = values.utilities;
   hoaInput.value = values.hoa;
-  void submit();
+  void submit(false);
 }
 </script>
 
@@ -263,8 +272,8 @@ function applyAssumptions(values: {
       <div class="hero-copy">
         <h1>Can you <em>actually afford</em> to live there?</h1>
         <p class="lede">
-          See the full monthly cost of owning a home in a place, and the cash
-          you need before you move in.
+          Preview with Hamburg, NJ. See what owning there costs each month and
+          the cash needed to move in.
         </p>
         <ul class="trust-chips">
           <li>
@@ -295,14 +304,14 @@ function applyAssumptions(values: {
         <p class="step-eyebrow">1 · Check a place</p>
         <h2 class="tool-title">Start with your numbers</h2>
         <p class="tool-sub">
-          Start with the sample numbers, or enter your own.
+          Hamburg is the only place in this preview. More places are coming.
         </p>
 
         <MoneyField
           id="place"
           v-model="placeInput"
-          label="Place"
-          description="City and state, or ZIP code"
+          label="Sample place"
+          description="Hamburg, NJ or 07419 in this preview"
           inputmode="text"
           autocomplete="off"
           :error="errors.place"
@@ -371,6 +380,7 @@ function applyAssumptions(values: {
       :result="result"
       :updated="resultUpdated"
       :submitted="hasSubmitted"
+      :dirty="inputsDirty"
       :aria-busy="pending ? 'true' : undefined"
       @save="saveInputs"
       @clear="clearSaved"

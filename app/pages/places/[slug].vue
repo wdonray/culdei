@@ -83,6 +83,15 @@ const cashError = ref("");
 const checking = ref(false);
 const answer = ref<CalculateResponse | null>(null);
 const answerError = ref("");
+const lastChecked = ref("");
+const currentCheck = computed(() => `${budgetInput.value}|${cashInput.value}`);
+const answerDirty = computed(() =>
+  Boolean(
+    answer.value &&
+    lastChecked.value &&
+    currentCheck.value !== lastChecked.value,
+  ),
+);
 
 async function checkFit(): Promise<void> {
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
@@ -111,6 +120,11 @@ async function checkFit(): Promise<void> {
         cashCents: cashCents as number,
       },
     });
+    lastChecked.value = currentCheck.value;
+    await nextTick();
+    document
+      .getElementById("place-answer-heading")
+      ?.focus({ preventScroll: true });
     try {
       localStorage.setItem(
         "culdei-inputs",
@@ -152,7 +166,7 @@ async function copyShareText(): Promise<void> {
     <div class="place-page">
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <ol>
-          <li><a href="/">Places</a></li>
+          <li><a href="/">Check Hamburg</a></li>
           <li>{{ place.stateName }}</li>
           <li aria-current="page">{{ place.name }}</li>
         </ol>
@@ -185,6 +199,9 @@ async function copyShareText(): Promise<void> {
           <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
           cash needed before you move in. Enter your budget and cash below to
           see your own answer.
+        </p>
+        <p class="content-cta">
+          <a class="primary-link" href="#place-check">Check your fit</a>
         </p>
 
         <div v-if="!isIndexable(place)" class="sample-banner" role="note">
@@ -313,6 +330,7 @@ async function copyShareText(): Promise<void> {
         </section>
 
         <form
+          id="place-check"
           class="tool-card place-check"
           novalidate
           aria-labelledby="place-next"
@@ -356,9 +374,20 @@ async function copyShareText(): Promise<void> {
             :aria-busy="checking"
           >
             <span v-if="checking" class="cta-spinner" aria-hidden="true" />
-            <span>{{ checking ? "Checking your fit" : "See my answer" }}</span>
+            <span>{{
+              checking
+                ? "Checking your fit"
+                : answerDirty
+                  ? "Update my answer"
+                  : "See my answer"
+            }}</span>
           </button>
           <div class="place-answer" aria-live="polite">
+            <h3 id="place-answer-heading" tabindex="-1">Your answer</h3>
+            <p v-if="answerDirty" class="stale-banner">
+              <strong>Your numbers changed.</strong> This answer is from your
+              previous numbers.
+            </p>
             <template v-if="answer">
               <p>
                 <strong>{{ answer.verdictLabel }}.</strong>
@@ -384,7 +413,7 @@ async function copyShareText(): Promise<void> {
                 </template>
               </p>
               <p>
-                <a class="method-link" href="/">
+                <a class="method-link" href="/#verdict">
                   See the full breakdown
                   <PhArrowRight :size="20" aria-hidden="true" />
                 </a>

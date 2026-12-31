@@ -48,6 +48,7 @@ test("invalid budget shows one-line error without layout shift or losing result"
   page,
 }) => {
   await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
   const cta = page.getByRole("button", {
     name: /result for Hamburg/,
   });
@@ -65,16 +66,14 @@ test("invalid budget shows one-line error without layout shift or losing result"
 
 test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Place", { exact: true }).fill("Nowhere, ZZ");
-  await page
-    .getByRole("button", { name: "Update the result for Nowhere" })
-    .click();
+  await page.getByLabel("Sample place", { exact: true }).fill("Nowhere, ZZ");
+  await page.getByRole("button", { name: "See the Hamburg sample" }).click();
   await expect(page.getByText("Enter Hamburg, NJ or 07419.")).toBeVisible();
 
   await page.route("**/api/calculate", (route) =>
     route.fulfill({ status: 500, body: "failed" }),
   );
-  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Sample place", { exact: true }).fill("Hamburg, NJ");
   await page
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();
@@ -309,7 +308,8 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
   await expect(
     page.getByRole("button", { name: "Update the result for Hamburg" }),
   ).toBeVisible();
-  await expect(page.getByText(/Your numbers changed/)).toBeVisible();
+  await expect(page.getByText(/Your numbers changed/).first()).toBeVisible();
+  await expect(page.getByText("2 · Previous result")).toBeVisible();
 });
 
 test("never lost: result nav opens nearby detail with three places first", async ({

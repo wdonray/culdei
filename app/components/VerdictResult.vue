@@ -25,8 +25,9 @@ const props = withDefaults(
     result: CalculateResponse;
     updated?: boolean;
     submitted?: boolean;
+    dirty?: boolean;
   }>(),
-  { updated: false, submitted: false },
+  { updated: false, submitted: false, dirty: false },
 );
 const emit = defineEmits<{ save: []; clear: [] }>();
 
@@ -242,6 +243,15 @@ function openDetail(id: string): void {
   const detail = document.getElementById(id);
   if (detail instanceof HTMLDetailsElement) detail.open = true;
 }
+function focusTarget(id: string): void {
+  requestAnimationFrame(() => {
+    document.getElementById(id)?.focus({ preventScroll: true });
+  });
+}
+function goToDetail(id: string, headingId: string): void {
+  openDetail(id);
+  focusTarget(headingId);
+}
 function save(): void {
   emit("save");
   shareStatus.value = "Saved on this device.";
@@ -260,7 +270,13 @@ function clearSaved(): void {
     aria-labelledby="verdict-heading"
   >
     <p class="step-eyebrow">
-      {{ submitted ? "2 · Your result" : "2 · Sample result" }}
+      {{
+        dirty
+          ? "2 · Previous result"
+          : submitted
+            ? "2 · Your result"
+            : "2 · Sample result"
+      }}
     </p>
     <p class="place-line">
       {{ result.place.name }}, {{ result.place.state }} ·
@@ -304,16 +320,32 @@ function clearSaved(): void {
       </template>
     </p>
 
+    <p v-if="dirty" class="stale-banner" role="status">
+      <strong>Your numbers changed.</strong> This is your previous result.
+      <a href="#check-place" @click="focusTarget('place')">Update it above</a>
+      to see the new answer.
+    </p>
     <p class="next-step">
       <strong>Next:</strong> read the monthly cost, then cash needed. Change
       your numbers any time to update this answer.
     </p>
     <nav class="result-nav" aria-label="Result details">
-      <a href="#breakdown">Monthly cost</a>
-      <a href="#cash">Cash needed</a>
-      <a href="#places" @click="openDetail('places')">Nearby places</a>
-      <a href="#sources" @click="openDetail('sources')">Move context</a>
-      <a href="#check-place">Change numbers</a>
+      <a
+        class="is-primary"
+        href="#breakdown"
+        @click="focusTarget('breakdown-heading')"
+        >Monthly cost</a
+      >
+      <a href="#cash" @click="focusTarget('cash-heading')">Cash needed</a>
+      <a href="#places" @click="goToDetail('places', 'nearby-heading')"
+        >Nearby places</a
+      >
+      <a href="#sources" @click="goToDetail('sources', 'move-heading')"
+        >Move context</a
+      >
+      <a class="is-escape" href="#check-place" @click="focusTarget('place')"
+        >Change numbers</a
+      >
     </nav>
 
     <div v-for="axis in axes" :key="axis.id" class="axis">
@@ -364,7 +396,7 @@ function clearSaved(): void {
           class="card"
           aria-labelledby="breakdown-heading"
         >
-          <h3 id="breakdown-heading" class="card-title">
+          <h3 id="breakdown-heading" class="card-title" tabindex="-1">
             Monthly cost breakdown
           </h3>
           <p class="card-sub">
@@ -524,7 +556,7 @@ function clearSaved(): void {
 
       <div class="verdict-side">
         <section id="cash" class="card" aria-labelledby="cash-heading">
-          <h3 id="cash-heading" class="card-title">
+          <h3 id="cash-heading" class="card-title" tabindex="-1">
             Cash needed before you move in
           </h3>
           <p class="card-sub">
@@ -623,7 +655,9 @@ function clearSaved(): void {
             <small>{{ cheaperNearby.length }} sample places</small>
           </summary>
           <section class="card" aria-labelledby="nearby-heading">
-            <h3 id="nearby-heading" class="card-title">Sample nearby totals</h3>
+            <h3 id="nearby-heading" class="card-title" tabindex="-1">
+              Sample nearby totals
+            </h3>
             <p class="card-sub">
               These nearby places cost less with the same budget. Ordered by
               estimated monthly cost, lowest first. You decide which tradeoffs
@@ -695,7 +729,7 @@ function clearSaved(): void {
             <small>Official sources</small>
           </summary>
           <section class="card" aria-labelledby="move-heading">
-            <h3 id="move-heading" class="card-title">
+            <h3 id="move-heading" class="card-title" tabindex="-1">
               Official context sources
             </h3>
             <p class="card-sub">
