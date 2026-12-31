@@ -40,25 +40,16 @@ export default defineNuxtConfig({
     externals: {
       inline: ["@phosphor-icons/vue"],
     },
-    // Public pages are prerendered and cached. The private calculation
-    // is never cached: budget and cash travel in its request body.
+    // Do not prerender HTML on Amplify. The deploy manifest routes
+    // /* to Compute, and the compute bundle has no static/ beside
+    // it in Lambda: prerendered pages resolve to ../../static/*.html
+    // asset paths that do not exist there, so SSR hangs ~6s and
+    // Amplify returns 502. Pages render dynamically with public
+    // cache headers below. Sitemap/robots are plain files served
+    // by the /*.* static route. The private calculation is never
+    // cached: budget and cash travel in its request body.
     prerender: {
-      routes: [
-        "/",
-        "/places/hamburg-nj",
-        "/guides",
-        "/guides/monthly-budget-versus-cash-to-close",
-        "/guides/what-owning-cost-includes",
-        "/guides/reading-a-place-page",
-        "/methodology",
-        "/corrections",
-        "/how-we-make-money",
-        "/privacy",
-        "/terms",
-        "/disclaimer",
-        "/sitemap.xml",
-        "/robots.txt",
-      ],
+      routes: ["/sitemap.xml", "/robots.txt"],
     },
     routeRules: {
       "/api/calculate": {
