@@ -186,7 +186,10 @@ describe("outbound and copy guardrails", () => {
     expect(config).toContain('"/api/calculate"');
     expect(config).toContain("private, no-store");
     expect(config).toContain("stale-while-revalidate");
-    expect(config).toContain('"/places/hamburg-nj"');
+    // HTML must not prerender on Amplify: compute has no static/
+    // beside it in Lambda, so prerendered pages hang SSR (502).
+    expect(config).toContain('routes: ["/sitemap.xml", "/robots.txt"]');
+    expect(config).not.toContain('"/places/hamburg-nj",');
   });
 });
 
