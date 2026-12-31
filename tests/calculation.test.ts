@@ -21,6 +21,25 @@ describe("Hamburg calculation", () => {
     expect(Number.isInteger(result.owningMonthlyCents)).toBe(true);
   });
 
+  it("matches the Hamburg golden numbers exactly in cents", () => {
+    // Golden: Stretch, owning $3,727/mo, lender $3,274/mo,
+    // minimum cash $35,108. Any change here must be justified in the
+    // PR that changes it.
+    const result = calculatePlace(findPlace("hamburg-nj")!, DEFAULT_REQUEST);
+    expect(result.verdictBand).toBe("stretch");
+    expect(result.owningMonthlyCents).toBe(372_746);
+    expect(result.lenderMonthlyCents).toBe(327_371);
+    expect(result.minimumCashCents).toBe(3_510_830);
+    expect(result.nearbyRadiusMiles).toBe(50);
+    const allentown = result.nearby[0]!;
+    expect(allentown.place.id).toBe("allentown-pa");
+    expect(allentown.crossState).toBe(true);
+    expect(allentown.crossStateNote).toContain("Different state");
+    const sussex = result.nearby.find((n) => n.place.id === "sussex-nj");
+    expect(sussex?.crossState).toBe(false);
+    expect(sussex?.crossStateNote).toBeNull();
+  });
+
   it("handles zero rate and zero loan without NaN", () => {
     expect(monthlyPayment(360_000, 0)).toBe(1_000);
     expect(monthlyPayment(0, 721)).toBe(0);
@@ -44,6 +63,19 @@ describe("Hamburg calculation", () => {
     expect(isCalculateRequest({ ...DEFAULT_REQUEST, hoaCents: "200" })).toBe(
       false,
     );
+    // Utilities may be omitted or null (seed fallback); a present
+    // value must still be valid integer cents.
+    const { utilitiesCents: _omitted, ...withoutUtilities } = DEFAULT_REQUEST;
+    expect(isCalculateRequest(withoutUtilities)).toBe(true);
+    expect(
+      isCalculateRequest({ ...DEFAULT_REQUEST, utilitiesCents: null }),
+    ).toBe(true);
+    expect(isCalculateRequest({ ...DEFAULT_REQUEST, utilitiesCents: -1 })).toBe(
+      false,
+    );
+    expect(
+      isCalculateRequest({ ...DEFAULT_REQUEST, utilitiesCents: 1.5 }),
+    ).toBe(false);
   });
 
   it("searches by ZIP and returns empty for unknown places", () => {
