@@ -42,11 +42,14 @@ No frontend files changed.
 
 ## Honest limits and blockers
 
-- No real ACS/FHFA data is ingested yet. The sample places remain
-  labeled sample seeds with unknown MOE; eligibility gates apply to
-  ingested observations when the ingestion job lands. Ticket #122's
-  downloader and #123's live backtest need the actual originator
-  files and a license review recorded in the license log.
+- Real ACS/FHFA rows for the six seed places now land as a
+  non-displayed snapshot with manifest, license, vintage, and a
+  golden backtest (`docs/backend/source-snapshot.md`,
+  `data/source-snapshot.json`). The sample places remain the
+  displayed labeled seeds; the snapshot changes no displayed value.
+  The automated downloader, national crosswalk, and display
+  ratification are still open, and the CV versus relative-MOE gate
+  conflict recorded there must be reconciled before display.
 - #125 local tests run against the in-memory adapter, not dynalite.
   Adding dynalite plus an AWS SDK dependency is deferred to the
   provisioning decision; the runbook documents the throwaway local
