@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { PhCaretDown, PhX } from "@phosphor-icons/vue";
+import { parseMoneyInput, parseRateInput } from "~/composables/format";
+
+const props = defineProps<{
+  rate: string;
+  utilities: string;
+  hoa: string;
+}>();
+
+const emit = defineEmits<{
+  done: [values: { rate: string; utilities: string; hoa: string }];
+}>();
+
+const open = ref(false);
+const draftRate = ref(props.rate);
+const draftUtilities = ref(props.utilities);
+const draftHoa = ref(props.hoa);
+const errors = reactive({ rate: "", utilities: "", hoa: "" });
+const opener = ref<HTMLButtonElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+
+async function toggle(): Promise<void> {
+  if (open.value) {
+    cancel();
+    return;
+  }
+  draftRate.value = props.rate;
+  draftUtilities.value = props.utilities;
+  draftHoa.value = props.hoa;
+  errors.rate = "";
+  errors.utilities = "";
+  errors.hoa = "";
+  open.value = true;
+  await nextTick();
+  panel.value?.querySelector<HTMLInputElement>("input")?.focus();
+}
+
+function cancel(): void {
+  open.value = false;
+  opener.value?.focus();
+}
+
+function done(): void {
+  const rateBps = parseRateInput(draftRate.value);
+  const utilitiesCents = parseMoneyInput(draftUtilities.value);
+  const hoaCents = draftHoa.value.trim()
+    ? parseMoneyInput(draftHoa.value)
+    : null;
+  errors.rate =
+    rateBps !== null && rateBps <= 2_000 ? "" : "Enter a rate up to 20%.";
+  errors.utilities =
+    utilitiesCents !== null ? "" : "Enter utilities, like 285.";
+  errors.hoa =
+    draftHoa.value.trim() === "" || hoaCents !== null
+      ? ""
+      : "Enter HOA dues or leave blank.";
+  if (errors.rate || errors.utilities || errors.hoa) return;
+  open.value = false;
+  emit("done", {
+    rate: draftRate.value,
+    utilities: draftUtilities.value,
+    hoa: draftHoa.value,
+  });
+  opener.value?.focus();
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    cancel();
+    return;
+  }
+  if (event.key !== "Tab" || !panel.value) return;
+  const focusable = panel.value.querySelectorAll<HTMLElement>(
+    "button, input, [href]",
+  );
+  if (focusable.length === 0) return;
+  const first = focusable[0]!;
+  const last = focusable[focusable.length - 1]!;
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+</script>
+
+<template>
+  <div class="assumptions">
+    <button
+      ref="opener"
+      type="button"
+      class="assumptions-button"
+      :aria-expanded="open"
+      aria-haspopup="dialog"
+      @click="toggle"
+    >
+      <span>Assumptions you can edit</span>
+      <PhCaretDown :size="24" aria-hidden="true" />
+    </button>
+    <div
+      v-if="open"
+      ref="panel"
+      class="assumptions-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Assumptions you can edit"
+      @keydown="onKeydown"
+    >
+      <div class="assumptions-head">
+        <h3>Assumptions</h3>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Cancel and close assumptions"
+          @click="cancel"
+        >
+          <PhX :size="24" aria-hidden="true" />
+        </button>
+      </div>
+      <p class="assumptions-note">
+        Estimates, not quotes. Done recalculates. Cancel keeps your current
+        numbers.
+      </p>
+      <MoneyField
+        id="rate"
+        v-model="draftRate"
+        label="Mortgage rate estimate"
+        description="Editable estimate, not a quote"
+        suffix="%"
+        :error="errors.rate"
+      />
+      <MoneyField
+        id="utilities"
+        v-model="draftUtilities"
+        label="Utilities estimate"
+        description="Monthly estimate you can change"
+        prefix="$"
+        :error="errors.utilities"
+      />
+      <MoneyField
+        id="hoa"
+        v-model="draftHoa"
+        label="HOA dues"
+        description="Leave blank if unknown or none"
+        prefix="$"
+        :error="errors.hoa"
+      />
+      <div class="assumptions-actions">
+        <button type="button" class="ghost-button" @click="cancel">
+          Cancel
+        </button>
+        <button type="button" class="done-button" @click="done">Done</button>
+      </div>
+    </div>
+  </div>
+</template>

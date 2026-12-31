@@ -1,108 +1,624 @@
 <script setup lang="ts">
-import { PhHouseLine, PhWarningCircle } from "@phosphor-icons/vue";
+import {
+  PhBookmarkSimple,
+  PhBuildings,
+  PhCar,
+  PhCopy,
+  PhReceipt,
+  PhShieldCheck,
+} from "@phosphor-icons/vue";
 import type { CalculateResponse } from "#shared/contracts";
-import { formatMoney, formatSignedMoney } from "~/composables/format";
+import { formatMoney } from "~/composables/format";
+import {
+  CASH_LABELS,
+  MONTHLY_LABELS,
+  cashBand,
+  minimumDownCents,
+  monthlyBand,
+  verdictHeadline,
+  type CashBand,
+  type MonthlyBand,
+} from "~/composables/verdict";
 
-defineProps<{ result: CalculateResponse }>();
+const props = defineProps<{ result: CalculateResponse }>();
+const emit = defineEmits<{ save: []; clear: [] }>();
+
+const includeUtilities = ref(false);
+const shareStatus = ref("");
+
+const monthly = computed<MonthlyBand>(() =>
+  monthlyBand(props.result.owningMonthlyCents, props.result.monthlyBudgetCents),
+);
+const cash = computed<CashBand>(() =>
+  cashBand(props.result.cashCents, props.result.minimumCashCents),
+);
+const headline = computed(() => verdictHeadline(monthly.value, cash.value));
+
+const percentOver = computed(() => {
+  const ratio =
+    props.result.owningMonthlyCents / props.result.monthlyBudgetCents - 1;
+  return `${Math.abs(ratio * 100).toFixed(1)}% ${ratio >= 0 ? "over" : "under"}`;
+});
+
+interface Axis {
+  id: string;
+  title: string;
+  value: string;
+  bands: { id: string; label: string; tone: string }[];
+  activeIndex: number;
+  marker: string;
+}
+
+const axes = computed<Axis[]>(() => [
+  {
+    id: "monthly",
+    title: "Monthly fit",
+    value: `${formatMoney(props.result.owningMonthlyCents)} / ${formatMoney(props.result.monthlyBudgetCents)} budget · ${percentOver.value}`,
+    bands: [
+      { id: "comfortable", label: MONTHLY_LABELS.comfortable, tone: "teal" },
+      { id: "stretch", label: MONTHLY_LABELS.stretch, tone: "clay" },
+      {
+        id: "out-of-reach",
+        label: MONTHLY_LABELS["out-of-reach"],
+        tone: "sand",
+      },
+    ],
+    activeIndex: ["comfortable", "stretch", "out-of-reach"].indexOf(
+      monthly.value,
+    ),
+    marker: formatMoney(props.result.owningMonthlyCents),
+  },
+  {
+    id: "cash",
+    title: "Cash readiness",
+    value: `${formatMoney(props.result.cashCents)} / ${formatMoney(props.result.minimumCashCents)} needed`,
+    bands: [
+      { id: "ready", label: CASH_LABELS.ready, tone: "teal" },
+      { id: "close", label: CASH_LABELS.close, tone: "clay" },
+      { id: "a-ways-off", label: CASH_LABELS["a-ways-off"], tone: "sand" },
+    ],
+    activeIndex: ["ready", "close", "a-ways-off"].indexOf(cash.value),
+    marker:
+      props.result.cashGapCents > 0
+        ? `${formatMoney(props.result.cashGapCents)} gap`
+        : "Cash covers it",
+  },
+]);
+
+interface BreakdownRow {
+  name: string;
+  cents: number;
+  note: string;
+  tone: "teal" | "clay";
+}
+
+const lenderRows = computed<BreakdownRow[]>(() => {
+  const b = props.result.breakdown;
+  const rows: BreakdownRow[] = [
+    {
+      name: "Principal and interest",
+      cents: b.principalAndInterestCents,
+      note: `Based on a modelled home price of about ${formatMoney(props.result.place.modelledPriceCents)} and the rate in Assumptions`,
+      tone: "teal",
+    },
+    {
+      name: "Property taxes",
+      cents: b.taxCents,
+      note: "Property taxes can be a major part of the monthly cost",
+      tone: "teal",
+    },
+    {
+      name: "Homeowners insurance",
+      cents: b.insuranceCents,
+      note: "Estimate for the area. This is not an insurance quote",
+      tone: "teal",
+    },
+  ];
+  if (b.pmiCents > 0) {
+    rows.push({
+      name: "Private mortgage insurance",
+      cents: b.pmiCents,
+      note: "Applies while the down payment is under 20%",
+      tone: "teal",
+    });
+  }
+  return rows;
+});
+
+const otherRows = computed<BreakdownRow[]>(() => {
+  const rows: BreakdownRow[] = [
+    {
+      name: "Maintenance and repairs reserve",
+      cents: props.result.breakdown.maintenanceCents,
+      note: "About 1.5% of the home value each year, shown monthly",
+      tone: "clay",
+    },
+  ];
+  if (props.result.breakdown.hoaCents !== null) {
+    rows.push({
+      name: "HOA dues",
+      cents: props.result.breakdown.hoaCents,
+      note: "Amount you entered in Assumptions",
+      tone: "clay",
+    });
+  }
+  return rows;
+});
+
+const otherTotal = computed(() =>
+  otherRows.value.reduce((sum, row) => sum + row.cents, 0),
+);
+const barMax = computed(() =>
+  Math.max(
+    ...lenderRows.value.map((r) => r.cents),
+    ...otherRows.value.map((r) => r.cents),
+    1,
+  ),
+);
+function barWidth(cents: number): string {
+  return `${Math.max(2, Math.round((cents / barMax.value) * 100))}%`;
+}
+
+const totalCents = computed(() =>
+  includeUtilities.value
+    ? props.result.owningWithUtilitiesCents
+    : props.result.owningMonthlyCents,
+);
+
+interface CashRow {
+  label: string;
+  cents: number;
+  tone: "clay" | "teal" | "gap";
+}
+const cashRows = computed<CashRow[]>(() => {
+  const rows: CashRow[] = [
+    {
+      label: "Down payment",
+      cents: minimumDownCents(props.result),
+      tone: "clay",
+    },
+    { label: "Closing costs", cents: props.result.closingCents, tone: "clay" },
+    {
+      label: "Moving and setup",
+      cents: props.result.bufferCents,
+      tone: "clay",
+    },
+    {
+      label: "Reserve to keep",
+      cents: props.result.reserveCents,
+      tone: "clay",
+    },
+    { label: "You have", cents: props.result.cashCents, tone: "teal" },
+  ];
+  if (props.result.cashGapCents > 0) {
+    rows.push({ label: "Gap", cents: props.result.cashGapCents, tone: "gap" });
+  }
+  return rows;
+});
+function cashWidth(cents: number): string {
+  const max = Math.max(
+    props.result.minimumCashCents,
+    props.result.cashCents,
+    1,
+  );
+  return `${Math.max(2, Math.round((cents / max) * 100))}%`;
+}
+
+const cheaperNearby = computed(() =>
+  props.result.nearby.filter((n) => n.monthlyDeltaCents < 0),
+);
+
+const taxShare = computed(() =>
+  Math.round(
+    (props.result.breakdown.taxCents / props.result.owningMonthlyCents) * 100,
+  ),
+);
+
+async function copySummary(): Promise<void> {
+  const r = props.result;
+  const text = [
+    `${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
+    `Typical total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities.`,
+    `Modelled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
+    "Education only, not financial advice or loan approval.",
+  ].join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    shareStatus.value = "Summary copied. It has no budget or cash amounts.";
+  } catch {
+    shareStatus.value = "Copy did not work in this browser.";
+  }
+}
+
+function save(): void {
+  emit("save");
+  shareStatus.value = "Saved on this device.";
+}
+function clearSaved(): void {
+  emit("clear");
+  shareStatus.value = "Saved numbers cleared from this device.";
+}
 </script>
 
 <template>
-  <section class="card result-region" aria-labelledby="verdict-heading">
-    <span class="verdict-band">
-      <PhWarningCircle :size="20" aria-hidden="true" />
-      {{ result.verdictLabel }}
-    </span>
-    <h2 id="verdict-heading" class="verdict-title">
-      {{ result.place.name }}, {{ result.place.state }}
+  <section id="verdict" class="verdict" aria-labelledby="verdict-heading">
+    <p class="place-line">
+      {{ result.place.name }}, {{ result.place.state }} ·
+      {{ result.place.zip }} · Modelled estimate ·
+      {{ result.assumptions.sourceDate }}
+    </p>
+    <h2 id="verdict-heading" class="verdict-headline">
+      {{ headline.before
+      }}<span :class="`tone-${headline.tone}`">{{ headline.accent }}</span
+      >{{ headline.after }}
     </h2>
-    <p class="lede">
-      Modelled typical price {{ formatMoney(result.place.modelledPriceCents) }}.
-      Estimated owning cost is {{ formatMoney(result.owningMonthlyCents) }} per
-      month before utilities,
-      {{ formatSignedMoney(result.monthlyDeltaCents) }} versus your budget.
+    <p class="say">
+      Owning a typical home here costs about
+      <strong>{{ formatMoney(result.owningMonthlyCents) }} per month</strong>
+      in total before utilities. That is
+      <strong v-if="result.monthlyDeltaCents > 0">
+        {{ formatMoney(result.monthlyDeltaCents) }} over
+      </strong>
+      <strong v-else-if="result.monthlyDeltaCents < 0">
+        {{ formatMoney(-result.monthlyDeltaCents) }} under
+      </strong>
+      <strong v-else>right at</strong>
+      your <strong>{{ formatMoney(result.monthlyBudgetCents) }}</strong>
+      budget.
+      <template v-if="result.cashGapCents > 0">
+        Cash needed before you move in is
+        <strong>{{ formatMoney(result.minimumCashCents) }}</strong>, so the gap
+        is <strong>{{ formatMoney(result.cashGapCents) }}</strong>.
+      </template>
+      <template v-else>
+        Your cash covers the
+        <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+        needed before you move in.
+      </template>
     </p>
 
-    <div class="totals">
-      <div class="total">
-        <span>Lender payment</span>
-        <strong>{{ formatMoney(result.lenderMonthlyCents) }}</strong>
-        <small>Principal, interest, tax, insurance, PMI</small>
+    <div v-for="axis in axes" :key="axis.id" class="axis">
+      <div class="axis-head">
+        <h3>{{ axis.title }}</h3>
+        <span class="axis-value">{{ axis.value }}</span>
       </div>
-      <div class="total">
-        <span>Owning before utilities</span>
-        <strong>{{ formatMoney(result.owningMonthlyCents) }}</strong>
-        <small>
-          With utilities {{ formatMoney(result.owningWithUtilitiesCents) }}
-        </small>
+      <div
+        class="bands"
+        role="img"
+        :aria-label="`${axis.title}: ${axis.bands[axis.activeIndex]?.label}. ${axis.value}`"
+      >
+        <span
+          v-for="(band, index) in axis.bands"
+          :key="band.id"
+          class="band"
+          :class="[
+            `band-${band.tone}`,
+            { 'is-active': index === axis.activeIndex },
+          ]"
+          :aria-current="index === axis.activeIndex ? 'true' : undefined"
+        >
+          {{ band.label }}
+        </span>
+      </div>
+      <div class="band-marker" aria-hidden="true">
+        <span
+          v-for="(band, index) in axis.bands"
+          :key="band.id"
+          class="marker-cell"
+        >
+          <span v-if="index === axis.activeIndex" class="marker">
+            <span class="marker-tick" />
+            {{ axis.marker }}
+          </span>
+        </span>
       </div>
     </div>
 
-    <h3>Monthly breakdown</h3>
-    <table>
-      <caption class="source-note">
-        Estimated monthly amounts. HOA is not included unless entered.
-      </caption>
-      <tbody>
-        <tr>
-          <th scope="row">Principal and interest</th>
-          <td>
-            {{ formatMoney(result.breakdown.principalAndInterestCents) }}
-          </td>
-        </tr>
-        <tr>
-          <th scope="row">Property tax</th>
-          <td>{{ formatMoney(result.breakdown.taxCents) }}</td>
-        </tr>
-        <tr>
-          <th scope="row">Insurance</th>
-          <td>{{ formatMoney(result.breakdown.insuranceCents) }}</td>
-        </tr>
-        <tr>
-          <th scope="row">PMI</th>
-          <td>{{ formatMoney(result.breakdown.pmiCents) }}</td>
-        </tr>
-        <tr>
-          <th scope="row">Maintenance</th>
-          <td>{{ formatMoney(result.breakdown.maintenanceCents) }}</td>
-        </tr>
-        <tr>
-          <th scope="row">Utilities estimate</th>
-          <td>{{ formatMoney(result.utilitiesCents) }}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <h3>Cash check</h3>
-    <p class="lede">
-      Minimum cash to close with buffer and reserve is
-      {{ formatMoney(result.minimumCashCents) }}.
-      <template v-if="result.cashGapCents > 0">
-        You are short {{ formatMoney(result.cashGapCents) }}.
-      </template>
-      <template v-else> Your cash covers that minimum. </template>
-    </p>
-
-    <h3>Nearby lower-cost areas</h3>
-    <ul class="nearby-list">
-      <li v-for="nearby in result.nearby" :key="nearby.place.id">
-        <span>
-          <PhHouseLine :size="18" aria-hidden="true" />
-          {{ nearby.place.name }}, {{ nearby.place.state }}
-          <small>{{ nearby.distanceMiles }} miles away</small>
-        </span>
-        <span>
-          {{ formatMoney(nearby.monthlyOwningCents) }} per month
-          <small>{{ formatSignedMoney(nearby.monthlyDeltaCents) }}</small>
-        </span>
-      </li>
+    <ul class="source-chips" aria-label="Sources">
+      <li>{{ result.assumptions.sourceLabel }}</li>
+      <li>Sample snapshot: {{ result.assumptions.sourceDate }}</li>
+      <li>{{ result.place.qualityLabel }}</li>
     </ul>
 
-    <p class="source-note">
-      {{ result.assumptions.sourceLabel }}, {{ result.assumptions.sourceDate }}.
-      {{ result.place.qualityLabel }} Rate
-      {{ (result.assumptions.rateBps / 100).toFixed(2) }}% is an editable
-      estimate, not a quote. This is education, not financial advice or loan
-      approval.
-    </p>
+    <div class="verdict-grid">
+      <div class="verdict-main">
+        <section
+          id="breakdown"
+          class="card"
+          aria-labelledby="breakdown-heading"
+        >
+          <h3 id="breakdown-heading" class="card-title">
+            Monthly cost breakdown
+          </h3>
+          <p class="card-sub">
+            A lender payment is only part of the cost of owning a home. Culdei
+            labels each part.
+          </p>
+
+          <div class="breakdown-group">
+            <div class="group-head">
+              <h4>Paid through the lender</h4>
+              <span
+                >{{ formatMoney(result.lenderMonthlyCents) }} per month</span
+              >
+            </div>
+            <div
+              v-for="row in lenderRows"
+              :key="row.name"
+              class="breakdown-row"
+            >
+              <div class="row-line">
+                <span class="row-name">{{ row.name }}</span>
+                <span class="row-amount">{{ formatMoney(row.cents) }}</span>
+              </div>
+              <p class="row-note">{{ row.note }}</p>
+              <div class="bar" aria-hidden="true">
+                <span
+                  class="bar-fill"
+                  :class="`fill-${row.tone}`"
+                  :style="{ width: barWidth(row.cents) }"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="breakdown-group">
+            <div class="group-head">
+              <h4>Other costs of owning</h4>
+              <span>{{ formatMoney(otherTotal) }} per month</span>
+            </div>
+            <div v-for="row in otherRows" :key="row.name" class="breakdown-row">
+              <div class="row-line">
+                <span class="row-name">{{ row.name }}</span>
+                <span class="row-amount">{{ formatMoney(row.cents) }}</span>
+              </div>
+              <p class="row-note">{{ row.note }}</p>
+              <div class="bar" aria-hidden="true">
+                <span
+                  class="bar-fill"
+                  :class="`fill-${row.tone}`"
+                  :style="{ width: barWidth(row.cents) }"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="total-bar">
+            <span>Total monthly cost</span>
+            <span>{{ formatMoney(totalCents) }} a month</span>
+          </div>
+
+          <div class="utilities-row">
+            <div class="row-line">
+              <span class="row-name">Utilities estimate</span>
+              <span class="row-amount">
+                {{ formatMoney(result.utilitiesCents) }}
+              </span>
+            </div>
+            <p class="row-note">
+              Heating, water, and other household utilities. Not counted in the
+              total above unless you include it.
+            </p>
+            <label class="utilities-toggle">
+              <input v-model="includeUtilities" type="checkbox" />
+              Include utilities in the total
+            </label>
+          </div>
+        </section>
+
+        <slot name="assumptions" />
+
+        <div class="share-save">
+          <div class="share-buttons">
+            <button type="button" class="ghost-button" @click="copySummary">
+              <PhCopy :size="24" aria-hidden="true" />
+              Copy summary
+            </button>
+            <button type="button" class="ghost-button" @click="save">
+              <PhBookmarkSimple :size="24" aria-hidden="true" />
+              Save on this device
+            </button>
+          </div>
+          <p class="share-note">
+            Copy creates text only, with no budget or cash amounts. Saving keeps
+            your numbers on this device. On a shared device, clear them when you
+            are done.
+            <button type="button" class="text-button" @click="clearSaved">
+              Clear saved numbers
+            </button>
+          </p>
+          <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
+        </div>
+      </div>
+
+      <div class="verdict-side">
+        <section class="card" aria-labelledby="cash-heading">
+          <h3 id="cash-heading" class="card-title">
+            Cash needed before you move in
+          </h3>
+          <p class="card-sub">
+            See how much cash you need, how much you have, and the remaining
+            gap.
+          </p>
+          <div
+            class="cash-rows"
+            role="img"
+            :aria-label="`Cash needed ${formatMoney(result.minimumCashCents)}. You have ${formatMoney(result.cashCents)}. Gap ${formatMoney(result.cashGapCents)}.`"
+          >
+            <div v-for="row in cashRows" :key="row.label" class="cash-row">
+              <span class="cash-label">{{ row.label }}</span>
+              <span class="cash-track" aria-hidden="true">
+                <span
+                  class="cash-fill"
+                  :class="`fill-${row.tone}`"
+                  :style="{ width: cashWidth(row.cents) }"
+                />
+              </span>
+              <span class="cash-amount">{{ formatMoney(row.cents) }}</span>
+            </div>
+          </div>
+          <p class="cash-callout">
+            <template v-if="result.cashGapCents > 0">
+              You need
+              <strong>{{ formatMoney(result.cashGapCents) }} more</strong>
+              to reach the estimated
+              {{ formatMoney(result.minimumCashCents) }} total.
+            </template>
+            <template v-else>
+              Your cash covers the estimated
+              <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+              total, with
+              <strong>
+                {{ formatMoney(result.cashCents - result.minimumCashCents) }}
+              </strong>
+              to spare.
+            </template>
+          </p>
+          <ul class="source-chips" aria-label="Cash sources">
+            <li>Closing costs: sample estimate</li>
+            <li>Reserve: 3 months</li>
+          </ul>
+        </section>
+
+        <section id="places" class="card" aria-labelledby="nearby-heading">
+          <h3 id="nearby-heading" class="card-title">
+            Nearby places that cost less
+          </h3>
+          <p class="card-sub">
+            These nearby places cost less with the same budget. Culdei shows the
+            facts. You decide which tradeoffs matter.
+          </p>
+          <ul v-if="cheaperNearby.length" class="nearby-list">
+            <li
+              v-for="nearby in cheaperNearby"
+              :key="nearby.place.id"
+              class="nearby-card"
+            >
+              <div class="row-line">
+                <span class="town">
+                  {{ nearby.place.name }}, {{ nearby.place.state }}
+                </span>
+                <span class="nearby-cost">
+                  {{ formatMoney(nearby.monthlyOwningCents) }}
+                  <small>Sample total</small>
+                </span>
+              </div>
+              <p class="nearby-delta">
+                {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
+              </p>
+              <p class="nearby-meta">
+                {{ nearby.distanceMiles }} miles away.
+                <template
+                  v-if="nearby.monthlyOwningCents <= result.monthlyBudgetCents"
+                >
+                  Within your budget in this sample.
+                </template>
+                <template v-else>
+                  Still over your budget in this sample.
+                </template>
+              </p>
+            </li>
+          </ul>
+          <p v-else class="card-sub">
+            No nearby sample place costs less with these numbers.
+          </p>
+          <p class="share-note">
+            Later versions may link to listing sites. Those links will be
+            labeled. Culdei does not list homes.
+          </p>
+        </section>
+
+        <section id="sources" class="card" aria-labelledby="move-heading">
+          <h3 id="move-heading" class="card-title">Move context</h3>
+          <p class="card-sub">
+            Facts about living there, with sources. Culdei does not grade
+            places, and context never changes the verdict or the order above.
+          </p>
+          <ul class="move-list">
+            <li>
+              <PhReceipt :size="24" aria-hidden="true" />
+              <div>
+                <h4>Property taxes</h4>
+                <p>
+                  Property tax is about {{ taxShare }}% of the monthly cost in
+                  this sample.
+                  <a
+                    href="https://www.nj.gov/treasury/taxation/"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    Official New Jersey tax information
+                  </a>
+                </p>
+              </div>
+            </li>
+            <li>
+              <PhCar :size="24" aria-hidden="true" />
+              <div>
+                <h4>Commute</h4>
+                <p>
+                  Check driving and transit times from official schedules.
+                  <a
+                    href="https://www.njtransit.com"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    NJ Transit schedules
+                  </a>
+                </p>
+              </div>
+            </li>
+            <li>
+              <PhShieldCheck :size="24" aria-hidden="true" />
+              <div>
+                <h4>Safety information</h4>
+                <p>
+                  Culdei links to official reported-crime sources. It does not
+                  assign safety scores or rank places.
+                  <a
+                    href="https://cde.ucr.cjis.gov"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    FBI Crime Data Explorer
+                  </a>
+                </p>
+              </div>
+            </li>
+            <li>
+              <PhBuildings :size="24" aria-hidden="true" />
+              <div>
+                <h4>Housing stock</h4>
+                <p>
+                  Census data describes the typical home age and size, so the
+                  estimate has a clear basis.
+                  <a
+                    href="https://www.census.gov/programs-surveys/acs"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    American Community Survey
+                  </a>
+                </p>
+              </div>
+            </li>
+          </ul>
+          <p class="share-note">
+            Rate {{ (result.assumptions.rateBps / 100).toFixed(2) }}% over
+            {{ result.assumptions.termMonths / 12 }} years is an editable
+            estimate, not a quote. This is education, not financial advice or
+            loan approval.
+          </p>
+        </section>
+      </div>
+    </div>
+
+    <div class="sticky-summary">
+      <span>
+        <strong>{{ formatMoney(result.owningMonthlyCents) }} per month</strong>
+        <small>Total cost · Modelled estimate</small>
+      </span>
+      <a href="#breakdown">See breakdown</a>
+    </div>
   </section>
 </template>

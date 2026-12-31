@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { PhMapPin } from "@phosphor-icons/vue";
+import {
+  PhChartBar,
+  PhCheckCircle,
+  PhHouseLine,
+  PhLockSimple,
+} from "@phosphor-icons/vue";
 import {
   DEFAULT_REQUEST,
   type CalculateRequest,
@@ -19,14 +24,8 @@ const cashInput = ref("50,000");
 const rateInput = ref("7.21");
 const utilitiesInput = ref("285");
 const hoaInput = ref("");
-const errors = reactive({
-  place: "",
-  budget: "",
-  cash: "",
-  rate: "",
-  utilities: "",
-  hoa: "",
-});
+const errors = reactive({ place: "", budget: "", cash: "" });
+const placeSuccess = ref("");
 const status = ref("Sample numbers shown. Edit them to check your budget.");
 const pending = ref(false);
 
@@ -34,6 +33,11 @@ const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
   method: "POST",
   body: DEFAULT_REQUEST,
   key: "hamburg-default-result",
+});
+
+const ctaLabel = computed(() => {
+  const place = placeInput.value.trim().split(",")[0]?.trim();
+  return place ? `See the result for ${place}` : "See the result";
 });
 
 watch(appearance, (value) => {
@@ -67,6 +71,7 @@ function readSavedInputs(): {
       typeof record.place !== "string" ||
       typeof record.budget !== "string" ||
       typeof record.cash !== "string" ||
+      record.place.length > 80 ||
       parseMoneyInput(record.budget) === null ||
       parseMoneyInput(record.cash) === null
     ) {
@@ -79,6 +84,29 @@ function readSavedInputs(): {
     };
   } catch {
     return null;
+  }
+}
+
+function saveInputs(): void {
+  try {
+    localStorage.setItem(
+      "culdei-inputs",
+      JSON.stringify({
+        place: placeInput.value,
+        budget: budgetInput.value,
+        cash: cashInput.value,
+      }),
+    );
+  } catch {
+    status.value = "This browser could not save your numbers.";
+  }
+}
+
+function clearSaved(): void {
+  try {
+    localStorage.removeItem("culdei-inputs");
+  } catch {
+    // Nothing to clear if storage is unavailable.
   }
 }
 
@@ -99,19 +127,12 @@ function validate(): CalculateRequest | null {
     : null;
 
   errors.place = placeId ? "" : "Try Hamburg, NJ or 07419 for this slice.";
+  placeSuccess.value = placeId ? "Hamburg, NJ found." : "";
   errors.budget =
     monthlyBudgetCents !== null && monthlyBudgetCents >= 10_000
       ? ""
       : "Enter at least $100 per month.";
   errors.cash = cashCents !== null ? "" : "Enter cash saved, like 50,000.";
-  errors.rate =
-    rateBps !== null && rateBps <= 2_000 ? "" : "Enter a rate up to 20%.";
-  errors.utilities =
-    utilitiesCents !== null ? "" : "Enter utilities, like 285.";
-  errors.hoa =
-    hoaInput.value.trim() === "" || hoaCents !== null
-      ? ""
-      : "Enter HOA dues or leave blank.";
 
   if (
     !placeId ||
@@ -119,9 +140,7 @@ function validate(): CalculateRequest | null {
     cashCents === null ||
     rateBps === null ||
     utilitiesCents === null ||
-    errors.budget ||
-    errors.rate ||
-    errors.hoa
+    errors.budget
   ) {
     status.value = "Check the highlighted fields.";
     return null;
@@ -146,136 +165,157 @@ async function submit(): Promise<void> {
       method: "POST",
       body: request,
     });
-    localStorage.setItem(
-      "culdei-inputs",
-      JSON.stringify({
-        place: placeInput.value,
-        budget: budgetInput.value,
-        cash: cashInput.value,
-      }),
-    );
-    status.value = "Result updated. Budget and cash stay on this device.";
+    saveInputs();
+    status.value =
+      "Result updated. Your numbers are saved on this device only.";
   } catch {
     status.value = "We could not update the result. Try again.";
   } finally {
     pending.value = false;
   }
 }
+
+function applyAssumptions(values: {
+  rate: string;
+  utilities: string;
+  hoa: string;
+}): void {
+  rateInput.value = values.rate;
+  utilitiesInput.value = values.utilities;
+  hoaInput.value = values.hoa;
+  void submit();
+}
 </script>
 
 <template>
   <div class="shell">
     <header class="site-header">
-      <a class="brand" href="/" aria-label="Culdei home">
+      <a class="brand" href="/" aria-label="culdei home">
         <LogoMark />
-        Culdei
+        <span class="wordmark">culdei</span>
       </a>
-      <AppearanceSelect v-model="appearance" />
+      <nav class="site-nav" aria-label="Site">
+        <a href="#verdict">How it works</a>
+        <a href="#places">Places</a>
+        <a href="#sources">Sources and method</a>
+      </nav>
     </header>
 
     <main>
       <section class="hero">
-        <h1>See if a place fits your monthly budget and cash.</h1>
-        <p>
-          Enter a place, what you can afford each month, and cash saved. Culdei
-          shows the verdict, monthly breakdown, cash gap, and nearby places that
-          cost less.
-        </p>
-      </section>
+        <div class="hero-copy">
+          <h1>Can you <em>actually afford</em> to live there?</h1>
+          <p class="lede">
+            Choose a place. Enter your monthly budget and the cash you have.
+            Culdei estimates the total cost to own a home there each month and
+            the cash you need before you move in.
+          </p>
+          <ul class="trust-chips">
+            <li>
+              <PhLockSimple :size="16" aria-hidden="true" />
+              Saved on this device
+            </li>
+            <li>
+              <PhHouseLine :size="16" aria-hidden="true" />
+              No home listings
+            </li>
+            <li>
+              <PhChartBar :size="16" aria-hidden="true" />
+              No place scores
+            </li>
+            <li>
+              <PhCheckCircle :size="16" aria-hidden="true" />
+              Free to use
+            </li>
+          </ul>
+          <p class="source-note">
+            Estimates use public data for the area. Each number shows its source
+            and date.
+          </p>
+        </div>
 
-      <div class="tool-grid">
-        <form class="card tool-form" novalidate @submit.prevent="submit">
-          <h2>Check a place</h2>
+        <form class="tool-card" novalidate @submit.prevent="submit">
+          <h2 class="tool-title">Check a place</h2>
+          <p class="tool-sub">Takes about 30 seconds.</p>
 
-          <div class="field">
-            <label for="place">Place</label>
-            <span id="place-description" class="field-description">
-              ZIP or city and state
-            </span>
-            <div class="input-wrap">
-              <PhMapPin :size="20" aria-hidden="true" />
-              <input
-                id="place"
-                v-model="placeInput"
-                aria-describedby="place-description place-message"
-                :aria-invalid="errors.place ? 'true' : undefined"
-                autocomplete="postal-code"
-                list="place-options"
-              />
-              <datalist id="place-options">
-                <option value="Hamburg, NJ" />
-                <option value="07419" />
-              </datalist>
-            </div>
-            <p id="place-message" class="field-message" aria-live="polite">
-              {{ errors.place }}
-            </p>
+          <MoneyField
+            id="place"
+            v-model="placeInput"
+            label="Place"
+            description="ZIP code, or city and state"
+            inputmode="text"
+            autocomplete="postal-code"
+            list="place-options"
+            :error="errors.place"
+            :success="placeSuccess"
+          />
+          <datalist id="place-options">
+            <option value="Hamburg, NJ" />
+            <option value="07419" />
+          </datalist>
+
+          <div class="money-row">
+            <MoneyField
+              id="budget"
+              v-model="budgetInput"
+              label="Monthly budget"
+              description="Total housing cost"
+              prefix="$"
+              :error="errors.budget"
+            />
+            <MoneyField
+              id="cash"
+              v-model="cashInput"
+              label="Cash available"
+              description="Down payment and closing"
+              prefix="$"
+              :error="errors.cash"
+            />
           </div>
 
-          <MoneyField
-            id="budget"
-            v-model="budgetInput"
-            label="Monthly budget"
-            description="What owning can cost each month"
-            :error="errors.budget"
-          />
-          <MoneyField
-            id="cash"
-            v-model="cashInput"
-            label="Cash available"
-            description="Down payment, closing, buffer, and reserve"
-            :error="errors.cash"
-          />
-
-          <details>
-            <summary>Assumptions you can edit</summary>
-            <div class="field">
-              <label for="rate">Mortgage rate estimate</label>
-              <span id="rate-description" class="field-description">
-                Editable estimate, not a quote
-              </span>
-              <div class="input-wrap">
-                <input
-                  id="rate"
-                  v-model="rateInput"
-                  aria-describedby="rate-description rate-message"
-                  :aria-invalid="errors.rate ? 'true' : undefined"
-                  inputmode="decimal"
-                />
-                <span aria-hidden="true">%</span>
-              </div>
-              <p id="rate-message" class="field-message" aria-live="polite">
-                {{ errors.rate }}
-              </p>
-            </div>
-            <MoneyField
-              id="utilities"
-              v-model="utilitiesInput"
-              label="Utilities estimate"
-              description="Monthly estimate you can change"
-              :error="errors.utilities"
-            />
-            <MoneyField
-              id="hoa"
-              v-model="hoaInput"
-              label="HOA dues"
-              description="Leave blank if unknown or none"
-              :error="errors.hoa"
-            />
-          </details>
+          <p class="privacy-box">
+            <PhLockSimple :size="24" aria-hidden="true" />
+            <span>
+              Your budget and cash are sent to Culdei only to calculate your
+              answer. They are never stored or logged. They are saved on this
+              device so you do not retype them.
+            </span>
+          </p>
 
           <button class="primary-button" type="submit" :disabled="pending">
-            {{ pending ? "Checking" : "Check fit" }}
+            {{ pending ? "Checking the numbers" : ctaLabel }}
           </button>
           <p class="status-line" aria-live="polite">{{ status }}</p>
         </form>
+      </section>
 
-        <VerdictResult v-if="result" :result="result" />
-        <section v-else class="card result-region" aria-live="polite">
-          <h2>Result unavailable</h2>
-          <p class="lede">Try checking the numbers again.</p>
-        </section>
-      </div>
+      <VerdictResult
+        v-if="result"
+        :result="result"
+        @save="saveInputs"
+        @clear="clearSaved"
+      >
+        <template #assumptions>
+          <AssumptionDrawer
+            :rate="rateInput"
+            :utilities="utilitiesInput"
+            :hoa="hoaInput"
+            @done="applyAssumptions"
+          />
+        </template>
+      </VerdictResult>
+      <section v-else class="card" aria-live="polite">
+        <h2 class="card-title">Result unavailable</h2>
+        <p class="card-sub">Try checking the numbers again.</p>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <p>
+        culdei estimates are education only, not financial advice, a quote, or
+        loan approval.
+      </p>
+      <AppearanceSegmented v-model="appearance" />
+    </footer>
   </div>
 </template>
