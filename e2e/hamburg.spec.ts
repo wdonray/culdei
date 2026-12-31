@@ -310,6 +310,9 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
   ).toBeVisible();
   await expect(page.getByText(/Your numbers changed/).first()).toBeVisible();
   await expect(page.getByText("2 · Previous result")).toBeVisible();
+  await page.getByRole("link", { name: "Cash needed" }).click();
+  await expect(page.locator("#cash-heading")).toBeFocused();
+  await expect(page.locator("#cash-heading")).toBeInViewport();
 });
 
 test("never lost: result nav opens nearby detail with three places first", async ({

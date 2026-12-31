@@ -336,7 +336,9 @@ function clearSaved(): void {
         @click="focusTarget('breakdown-heading')"
         >Monthly cost</a
       >
-      <a href="#cash" @click="focusTarget('cash-heading')">Cash needed</a>
+      <a href="#cash-needed" @click="focusTarget('cash-heading')"
+        >Cash needed</a
+      >
       <a href="#places" @click="goToDetail('places', 'nearby-heading')"
         >Nearby places</a
       >
@@ -555,7 +557,7 @@ function clearSaved(): void {
       </div>
 
       <div class="verdict-side">
-        <section id="cash" class="card" aria-labelledby="cash-heading">
+        <section id="cash-needed" class="card" aria-labelledby="cash-heading">
           <h3 id="cash-heading" class="card-title" tabindex="-1">
             Cash needed before you move in
           </h3>
