@@ -361,14 +361,16 @@ a {
 
 .place-line {
   margin: 0;
-  color: var(--color-teal-dark);
-  font-size: var(--text-place-line);
-  font-weight: var(--weight-bold);
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-place-line);
 }
 
 .verdict-headline {
-  margin: var(--space-12) 0 0;
+  max-width: 22ch;
+  margin: var(--space-8) 0 0;
+  text-wrap: balance;
   font-family: var(--font-display);
   font-size: var(--text-verdict);
   font-weight: var(--weight-semibold);
@@ -384,8 +386,8 @@ a {
 }
 
 .say {
-  max-width: 640px;
-  margin: var(--space-16) 0 0;
+  max-width: 68ch;
+  margin: var(--space-12) 0 0;
   color: var(--color-body-copy);
   font-size: var(--text-say);
   line-height: var(--leading-say);
@@ -2453,11 +2455,19 @@ a {
    Result content spans the full page container (1200px) like the hero
    and the pre-tabs verdict grid. Never cap it to a narrow column:
    that left a dead right rail and mushed every panel (Dec 31, 2026). */
+.why-label {
+  margin: var(--space-28) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-extrabold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
 .summary-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--verdict-gap);
-  margin-top: var(--space-20);
+  gap: var(--space-12);
+  margin-top: var(--space-8);
 }
 .summary-tile {
   display: grid;
@@ -2465,7 +2475,7 @@ a {
   min-height: var(--target);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-panel);
-  background: var(--color-card);
+  background: transparent;
   padding: var(--space-16);
   color: var(--color-ink);
   font: inherit;
@@ -2487,11 +2497,15 @@ a {
 }
 .summary-tile strong {
   font-size: var(--text-h3);
+  font-variant-numeric: tabular-nums;
   line-height: var(--leading-h3);
+}
+.tile-verdict {
+  font-weight: var(--weight-semibold);
 }
 .summary-tile-label svg {
   flex: none;
-  color: var(--color-teal);
+  color: var(--color-muted);
 }
 .summary-tile > span:last-child {
   color: var(--color-body-copy);
@@ -2504,11 +2518,19 @@ a {
   z-index: 20;
   display: flex;
   gap: var(--space-8);
-  margin-top: var(--space-12);
-  border-bottom: 1px solid var(--color-line);
+  margin-top: var(--space-16);
   background: var(--color-paper);
   padding-block: var(--space-8);
   scroll-margin-top: var(--space-8);
+}
+.tab-sentinel {
+  height: 1px;
+  margin-bottom: -1px;
+}
+/* No border under the tabs. Separation is shadow only while the bar
+   is stuck over panel content; at rest there is no line. */
+.result-tabs.is-stuck {
+  box-shadow: var(--shadow-tabs-stuck);
 }
 .result-tabs button {
   position: relative;
@@ -2587,7 +2609,7 @@ a {
    detail reads at approved scale instead of one stretched column. */
 @media (min-width: 901px) {
   .summary-tile {
-    padding: var(--space-24);
+    padding: var(--space-16);
   }
   .result-tabs button {
     min-height: var(--cta-h);
@@ -2754,8 +2776,8 @@ a {
   opacity: 0.72;
 }
 .next-step {
-  max-width: 640px;
-  margin: var(--space-20) 0 0;
+  max-width: 68ch;
+  margin: var(--space-12) 0 0;
   color: var(--color-body-copy);
   font-size: var(--text-meta);
   line-height: var(--leading-meta);

@@ -15,7 +15,7 @@ test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
     }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "A stretch, not out of reach." }),
+    page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
   ).toBeVisible();
   await expect(page.getByText(/Hamburg, NJ · 07419/)).toBeVisible();
   await expect(page.getByText("Monthly fit")).toBeVisible();
@@ -63,7 +63,7 @@ test("invalid budget shows one-line error without layout shift or losing result"
     .click();
   await expect(page.getByText("Enter a monthly budget.")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "A stretch, not out of reach." }),
+    page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
   ).toBeVisible();
   expect(await documentY(cta)).toBe(before);
 });
@@ -331,7 +331,7 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();
   const heading = page.getByRole("heading", {
-    name: "A stretch, not out of reach.",
+    name: "A stretch monthly. Cash is ready.",
   });
   await expect(heading).toBeFocused();
   await expect(page.getByText(/Result ready below/)).toBeVisible();
@@ -427,4 +427,120 @@ test("result tabs print every panel", async ({ page }) => {
     await expect(page.locator(id)).toBeVisible();
   }
   await expect(page.getByText(/education only/)).toBeVisible();
+});
+
+test("tab click reveals panel only when it is out of view", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const tabs = page.getByRole("tablist", { name: "Result details" });
+  // No border under the tabs, at rest or stuck.
+  const border = await tabs.evaluate(
+    (el) => getComputedStyle(el).borderBottomWidth,
+  );
+  expect(border).toBe("0px");
+
+  // With the panel already meaningfully visible, clicking a tab
+  // swaps the panel without yanking the page.
+  await page.evaluate(() => {
+    const tabsEl = document.querySelector(".result-tabs")!;
+    const y = tabsEl.getBoundingClientRect().top + window.scrollY - 200;
+    window.scrollTo({ top: y, behavior: "instant" });
+  });
+  await page.waitForFunction(() => {
+    const tabsEl = document.querySelector(".result-tabs")!;
+    return Math.abs(tabsEl.getBoundingClientRect().top - 200) <= 2;
+  });
+  const beforeY = await page.evaluate(() => window.scrollY);
+  await page.getByRole("tab", { name: "Cash needed" }).click();
+  await expect(page.locator("#panel-cash-needed")).toBeVisible();
+  await page.waitForTimeout(600);
+  const afterY = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(afterY - beforeY)).toBeLessThanOrEqual(2);
+
+  // Deep in a long panel with the bar stuck, clicking another tab
+  // smooth-scrolls back so the revealed panel top is in view.
+  await page.getByRole("tab", { name: "Monthly cost" }).click();
+  await expect(page.locator("#panel-breakdown")).toBeVisible();
+  await page.evaluate(() => window.scrollBy(0, 900));
+  await page.waitForTimeout(100);
+  await page.getByRole("tab", { name: "Nearby places" }).click();
+  await expect(page.locator("#panel-places")).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const bar = document.querySelector(".result-tabs")!;
+          const panel = document.querySelector("#panel-places")!;
+          return {
+            barTop: Math.round(bar.getBoundingClientRect().top),
+            panelDelta: Math.round(
+              Math.abs(
+                panel.getBoundingClientRect().top -
+                  bar.getBoundingClientRect().height,
+              ),
+            ),
+            stuck: bar.classList.contains("is-stuck"),
+          };
+        }),
+      { timeout: 5000 },
+    )
+    .toMatchObject({ barTop: 0, panelDelta: 0, stuck: true });
+  const landed = await page.evaluate(() => {
+    const bar = document.querySelector(".result-tabs")!;
+    const panel = document.querySelector("#panel-places")!;
+    return {
+      panelTop: panel.getBoundingClientRect().top,
+      barHeight: bar.getBoundingClientRect().height,
+      shadow: getComputedStyle(bar).boxShadow,
+    };
+  });
+  expect(Math.abs(landed.panelTop - landed.barHeight)).toBeLessThanOrEqual(2);
+  expect(landed.shadow).not.toBe("none");
+
+  // Keyboard arrows activate without smooth-scrolling the page.
+  await page
+    .getByRole("tab", { name: "Nearby places" })
+    .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+  await page.waitForTimeout(100);
+  const yBeforeArrows = await page.evaluate(() => window.scrollY);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByRole("tab", { name: "Cash needed" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.waitForTimeout(600);
+  const yAfterArrows = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(yAfterArrows - yBeforeArrows)).toBeLessThanOrEqual(2);
+});
+
+test("headline verdict leads, evidence tiles follow", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
+  const heading = page.getByRole("heading", {
+    name: "A stretch monthly. Cash is ready.",
+  });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(page.getByText("Why this result")).toBeVisible();
+  const order = await page.evaluate(() => {
+    const top = (selector: string) =>
+      document.querySelector(selector)!.getBoundingClientRect().top +
+      window.scrollY;
+    return {
+      headline: top("#verdict-heading"),
+      why: top(".why-label"),
+      tiles: top(".summary-tiles"),
+      tabs: top(".result-tabs"),
+      tileBackground: getComputedStyle(document.querySelector(".summary-tile")!)
+        .backgroundColor,
+    };
+  });
+  expect(order.headline).toBeLessThan(order.why);
+  expect(order.why).toBeLessThan(order.tiles);
+  expect(order.tiles).toBeLessThan(order.tabs);
+  // Evidence strip, not white answer cards.
+  expect(order.tileBackground).toBe("rgba(0, 0, 0, 0)");
 });

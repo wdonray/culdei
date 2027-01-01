@@ -142,6 +142,7 @@
   --radius-track: 8px;
   --radius-segment: 4px;
   --shadow-tool: 0 12px 32px rgb(23 32 28 / 9%);
+  --shadow-tabs-stuck: 0 12px 24px -16px rgb(23 32 28 / 18%);
   --shadow-drawer: 0 12px 32px rgb(23 32 28 / 9%);
   --logo-mark: 34px;
   --logo-gap: 11px;
@@ -304,6 +305,7 @@
   --color-cash-marker: #f4efe6;
   --color-scrim: rgb(0 0 0 / 62%);
   --shadow-tool: 0 12px 32px rgb(0 0 0 / 28%);
+  --shadow-tabs-stuck: 0 12px 24px -16px rgb(0 0 0 / 55%);
   --shadow-drawer: 0 12px 32px rgb(0 0 0 / 28%);
 }
 
@@ -351,6 +353,7 @@
     --color-hatch: #e8a084;
     --color-scrim: rgb(0 0 0 / 62%);
     --shadow-tool: 0 12px 32px rgb(0 0 0 / 28%);
+    --shadow-tabs-stuck: 0 12px 24px -16px rgb(0 0 0 / 55%);
     --shadow-drawer: 0 12px 32px rgb(0 0 0 / 28%);
   }
 }
