@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import {
-  PhArrowRight,
-  PhCalendarBlank,
-  PhCopy,
-  PhReceipt,
-  PhWarningCircle,
-} from "@phosphor-icons/vue";
+import { PhArrowRight, PhCopy } from "@phosphor-icons/vue";
 import { DEFAULT_REQUEST, type CalculateResponse } from "#shared/contracts";
 import {
   OUTBOUND_LINK_REL,
   renderableListingLinks,
 } from "#shared/trust-contracts";
 import { formatMoney, parseMoneyInput } from "~/composables/format";
+import {
+  budgetError as validateBudget,
+  cashError as validateCash,
+} from "~/composables/homepageTool";
 import { usePageSeo } from "~/composables/usePageSeo";
 import {
   findGatedPlace,
@@ -64,13 +62,10 @@ const taxShare = computed(() =>
       )
     : 0,
 );
-const nearbyRows = computed(() =>
-  result.value
-    ? [...result.value.nearby].sort(
-        (a, b) => a.monthlyOwningCents - b.monthlyOwningCents,
-      )
-    : [],
-);
+// Server order is the settled order: same-radius lowest first,
+// farther tier append-only under its own heading, never re-sorted.
+const nearbyRows = computed(() => result.value?.nearby ?? []);
+const fartherRows = computed(() => result.value?.farther ?? []);
 
 /*
  * Embedded check: two numbers, answered on this page. Place is page
@@ -96,20 +91,26 @@ const answerDirty = computed(() =>
     currentCheck.value !== lastChecked.value,
   ),
 );
+const budgetHint = computed(() => {
+  const cents = parseMoneyInput(budgetInput.value);
+  if (cents === null || cents < 1_000_000) return "";
+  return `${formatMoney(cents * 12)}/year. Extra zero?`;
+});
+const cashHint = computed(() => {
+  const cents = parseMoneyInput(cashInput.value);
+  if (cents === null || cents < 50_000_000) return "";
+  return "Check for an extra zero.";
+});
 watch([budgetInput, cashInput], () => {
-  const budget = parseMoneyInput(budgetInput.value);
-  if (budget !== null && budget >= 10_000) budgetError.value = "";
-  if (parseMoneyInput(cashInput.value) !== null) cashError.value = "";
+  if (!validateBudget(budgetInput.value)) budgetError.value = "";
+  if (!validateCash(cashInput.value)) cashError.value = "";
 });
 
 async function checkFit(): Promise<void> {
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
   const cashCents = parseMoneyInput(cashInput.value);
-  budgetError.value =
-    monthlyBudgetCents !== null && monthlyBudgetCents >= 10_000
-      ? ""
-      : "Enter at least $100 a month.";
-  cashError.value = cashCents !== null ? "" : "Enter cash available.";
+  budgetError.value = validateBudget(budgetInput.value);
+  cashError.value = validateCash(cashInput.value);
   if (budgetError.value || cashError.value) {
     document
       .getElementById(budgetError.value ? "place-budget" : "place-cash")
@@ -131,25 +132,36 @@ async function checkFit(): Promise<void> {
     });
     lastChecked.value = currentCheck.value;
     await nextTick();
-    document
-      .getElementById("place-answer-heading")
-      ?.focus({ preventScroll: true });
-    try {
-      localStorage.setItem(
-        "culdei-inputs",
-        JSON.stringify({
-          place: `${place.name}, ${place.state}`,
-          budget: budgetInput.value,
-          cash: cashInput.value,
-        }),
-      );
-    } catch {
-      // Saving is a convenience; the answer above still stands.
-    }
+    const heading = document.getElementById("place-answer-heading");
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    heading?.scrollIntoView({
+      behavior: reduced ? "instant" : "smooth",
+      block: "nearest",
+    });
+    heading?.focus({ preventScroll: true });
   } catch {
     answerError.value = "We could not check that. Try again.";
   } finally {
     checking.value = false;
+  }
+}
+
+const saveStatus = ref("");
+function saveForBreakdown(): void {
+  try {
+    localStorage.setItem(
+      "culdei-inputs",
+      JSON.stringify({
+        place: `${place.name}, ${place.state}`,
+        budget: budgetInput.value,
+        cash: cashInput.value,
+      }),
+    );
+  } catch {
+    saveStatus.value =
+      "Saving did not work in this browser. Enter the numbers again on the home page.";
   }
 }
 
@@ -158,12 +170,16 @@ async function copyShareText(): Promise<void> {
   const text = placeShareText({
     name: place.name,
     state: place.state,
+    slug: place.slug,
     monthlyLabel: formatMoney(result.value.owningMonthlyCents),
+    minimumCashLabel: formatMoney(result.value.minimumCashCents),
+    dataMode: result.value.dataMode,
     sourceDate: result.value.assumptions.sourceDate,
   });
   try {
     await navigator.clipboard.writeText(text);
-    shareStatus.value = "Share text copied. It has no budget or cash amounts.";
+    shareStatus.value =
+      "Place summary copied. It has no budget or cash amounts.";
   } catch {
     shareStatus.value = "Copy did not work in this browser.";
   }
@@ -175,9 +191,8 @@ async function copyShareText(): Promise<void> {
     <div class="place-page">
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <ol>
-          <li><a href="/">Check Hamburg</a></li>
-          <li>{{ place.stateName }}</li>
-          <li aria-current="page">{{ place.name }}</li>
+          <li><a href="/">Check a place</a></li>
+          <li aria-current="page">{{ place.name }}, {{ place.state }}</li>
         </ol>
       </nav>
 
@@ -202,19 +217,35 @@ async function copyShareText(): Promise<void> {
 
       <template v-else>
         <p class="lede place-lede">
-          Typical cost:
+          Example cost:
           <strong>{{ formatMoney(result.owningMonthlyCents) }} a month</strong>
-          before utilities.
-          <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-          cash needed.
+          before utilities. Minimum cash to buy:
+          <strong>{{ formatMoney(result.minimumCashCents) }}</strong>.
+        </p>
+        <p class="place-scenario">
+          Example uses {{ formatMoney(result.cashCents) }} cash and a
+          {{ formatMoney(result.downPaymentCents) }} down payment on the modeled
+          median price of {{ formatMoney(result.priceCents) }}, at
+          {{ (result.assumptions.rateBps / 100).toFixed(2) }}% for
+          {{ result.assumptions.termMonths / 12 }} years, with no HOA. Cash
+          above the minimum goes to the down payment.
+        </p>
+        <p class="place-source">
+          <template v-if="result.dataMode === 'real'">
+            ACS 2020-2024 + FHFA HPI through 2025. Modeled estimate,
+            {{ result.assumptions.sourceDate }}, not a listing.
+          </template>
+          <template v-else>
+            Sample data, {{ result.assumptions.sourceDate }}. Modeled estimate,
+            not a listing.
+          </template>
         </p>
         <p class="content-cta">
-          <a class="primary-link" href="#place-check">Check your fit</a>
+          <a class="primary-link" href="#place-check">
+            Check your fit in {{ place.name }}
+          </a>
         </p>
 
-        <Callout v-if="!isIndexable(place)" variant="info" role="note">
-          <p><strong>Not in search results.</strong> {{ place.gateReason }}</p>
-        </Callout>
         <Callout v-if="stale" variant="warning" role="note">
           <p>
             <strong>Update pending.</strong> Using data from
@@ -224,11 +255,18 @@ async function copyShareText(): Promise<void> {
 
         <div class="stat-grid">
           <section class="stat-card" aria-labelledby="stat-price">
-            <h2 id="stat-price" class="stat-label">Typical price</h2>
+            <h2 id="stat-price" class="stat-label">
+              {{
+                result.dataMode === "real"
+                  ? "Modeled median price"
+                  : "Sample modeled price"
+              }}
+            </h2>
             <p class="stat-value">
               {{ formatMoney(result.place.modeledPriceCents) }}
             </p>
             <p class="stat-desc">
+              Median-priced owner home, all sizes and types. Not a listing.
               {{ result.place.qualityLabel }}
               <template
                 v-if="
@@ -242,124 +280,25 @@ async function copyShareText(): Promise<void> {
             </p>
           </section>
           <section class="stat-card" aria-labelledby="stat-monthly">
-            <h2 id="stat-monthly" class="stat-label">Monthly owning cost</h2>
+            <h2 id="stat-monthly" class="stat-label">Example monthly cost</h2>
             <p class="stat-value">
               {{ formatMoney(result.owningMonthlyCents) }}
             </p>
-            <p class="stat-desc">Before utilities.</p>
+            <p class="stat-desc">
+              With {{ formatMoney(result.cashCents) }} cash. Before utilities
+              and HOA.
+            </p>
           </section>
           <section class="stat-card" aria-labelledby="stat-cash">
-            <h2 id="stat-cash" class="stat-label">Cash needed</h2>
+            <h2 id="stat-cash" class="stat-label">Minimum cash to buy</h2>
             <p class="stat-value">
               {{ formatMoney(result.minimumCashCents) }}
             </p>
-            <p class="stat-desc">All cash before move-in.</p>
+            <p class="stat-desc">
+              Down payment + closing costs + moving and setup + reserve to keep.
+            </p>
           </section>
         </div>
-
-        <ul class="source-chips" aria-label="Sources">
-          <li class="chip-sand" :title="result.assumptions.sourceLabel">
-            <PhReceipt :size="16" aria-hidden="true" />
-            <span>
-              {{
-                result.dataMode === "real"
-                  ? "Source: ACS + FHFA"
-                  : "Source: sample data"
-              }}
-            </span>
-          </li>
-          <li class="chip-sand">
-            <PhCalendarBlank :size="16" aria-hidden="true" />
-            <span>
-              {{
-                result.dataMode === "real"
-                  ? "ACS 2020-2024, FHFA through 2025"
-                  : `Sample data, ${result.assumptions.sourceDate}`
-              }}
-            </span>
-          </li>
-          <li v-if="!isIndexable(place)" class="chip-clay">
-            <PhWarningCircle :size="16" aria-hidden="true" />
-            <span>Income margin of error: high</span>
-          </li>
-        </ul>
-
-        <section class="content-section" aria-labelledby="place-notes">
-          <h2 id="place-notes">About this estimate</h2>
-          <p v-for="note in place.notes" :key="note">{{ note }}</p>
-          <p>Property tax is {{ taxShare }}% of monthly cost.</p>
-          <p v-for="line in result.attribution" :key="line">{{ line }}</p>
-          <p>
-            <a class="method-link" href="/methodology">
-              How Culdei calculates
-              <PhArrowRight :size="20" aria-hidden="true" />
-            </a>
-          </p>
-        </section>
-
-        <section class="content-section" aria-labelledby="nearby-table">
-          <h2 id="nearby-table">
-            {{
-              result.nearbyRadiusMiles >= 75
-                ? "Places by monthly cost"
-                : "Nearby places by monthly cost"
-            }}
-          </h2>
-          <p>
-            At least {{ formatMoney(result.nearbyMinSavingCents) }} less a
-            month, within {{ result.nearbyRadiusMiles }} straight-line miles of
-            {{ place.name }}, lowest monthly cost first.
-          </p>
-          <div class="nearby-table-card">
-            <table class="data-table nearby-table">
-              <caption class="sr-only">
-                Monthly owning cost for
-                {{
-                  place.name
-                }}
-                and nearby places
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Place</th>
-                  <th scope="col" class="num-cell">Monthly cost</th>
-                  <th scope="col" class="num-cell">Versus {{ place.name }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="is-here">
-                  <th scope="row">{{ place.name }}, {{ place.state }}</th>
-                  <td class="num-cell">
-                    {{ formatMoney(result.owningMonthlyCents) }}
-                  </td>
-                  <td class="num-cell delta-base">This place</td>
-                </tr>
-                <tr v-for="nearby in nearbyRows" :key="nearby.place.id">
-                  <th scope="row">
-                    {{ nearby.place.name }}, {{ nearby.place.state }}
-                  </th>
-                  <td class="num-cell">
-                    {{ formatMoney(nearby.monthlyOwningCents) }}
-                  </td>
-                  <td
-                    class="num-cell"
-                    :class="
-                      nearby.monthlyDeltaCents < 0 ? 'delta-save' : 'delta-base'
-                    "
-                  >
-                    <template v-if="nearby.monthlyDeltaCents < 0">
-                      Save {{ formatMoney(-nearby.monthlyDeltaCents) }}
-                    </template>
-                    <template v-else-if="nearby.monthlyDeltaCents > 0">
-                      {{ formatMoney(nearby.monthlyDeltaCents) }} more
-                    </template>
-                    <template v-else>Same</template>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
 
         <form
           id="place-check"
@@ -380,6 +319,7 @@ async function copyShareText(): Promise<void> {
               placeholder="3,500"
               prefix="$"
               :error="budgetError"
+              :hint="budgetHint"
             />
             <MoneyField
               id="place-cash"
@@ -389,6 +329,7 @@ async function copyShareText(): Promise<void> {
               placeholder="50,000"
               prefix="$"
               :error="cashError"
+              :hint="cashHint"
             />
           </div>
           <p class="privacy-note">
@@ -444,12 +385,23 @@ async function copyShareText(): Promise<void> {
                   needed.
                 </template>
               </p>
+              <p class="place-scenario">
+                Modeled median price {{ formatMoney(answer.priceCents) }} ·
+                {{ (answer.assumptions.rateBps / 100).toFixed(2) }}% · before
+                utilities and HOA.
+              </p>
               <p>
-                <a class="method-link" href="/#verdict">
-                  See the full breakdown
+                <a
+                  class="method-link"
+                  href="/#verdict"
+                  @click="saveForBreakdown"
+                >
+                  See the full breakdown for {{ place.name }}
                   <PhArrowRight :size="20" aria-hidden="true" />
                 </a>
+                <span class="place-scenario"> Uses the numbers above.</span>
               </p>
+              <p v-if="saveStatus" role="status">{{ saveStatus }}</p>
             </template>
             <p v-else class="place-answer-empty">
               {{
@@ -459,14 +411,140 @@ async function copyShareText(): Promise<void> {
               }}
             </p>
           </div>
+        </form>
+
+        <div class="place-share-block">
+          <p class="place-scenario">
+            Example cost only. No budget or cash amounts.
+          </p>
           <p class="content-cta place-share">
             <button type="button" class="ghost-button" @click="copyShareText">
               <PhCopy :size="24" aria-hidden="true" />
-              Copy share text
+              Copy place summary
             </button>
           </p>
           <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
-        </form>
+        </div>
+
+        <section class="content-section" aria-labelledby="place-notes">
+          <h2 id="place-notes">About this estimate</h2>
+          <p v-for="note in place.notes" :key="note">{{ note }}</p>
+          <p>
+            In this example, property tax is {{ taxShare }}% of monthly cost.
+          </p>
+          <p v-if="!isIndexable(place)" class="place-gate-note">
+            <strong>Not in search results.</strong> {{ place.gateReason }}
+          </p>
+          <p
+            v-for="line in result.attribution"
+            :key="line"
+            class="place-attribution"
+          >
+            {{ line }}
+          </p>
+          <p>
+            <a class="method-link" href="/methodology">
+              How Culdei calculates
+              <PhArrowRight :size="20" aria-hidden="true" />
+            </a>
+          </p>
+        </section>
+
+        <section class="content-section" aria-labelledby="nearby-table">
+          <h2 id="nearby-table">
+            {{
+              result.nearbyRadiusMiles >= 75
+                ? "Places by monthly cost"
+                : "Nearby places by monthly cost"
+            }}
+          </h2>
+          <p>
+            Same example. {{ place.name }} first for comparison. Other places
+            cost at least {{ formatMoney(result.nearbyMinSavingCents) }} less a
+            month, within {{ result.nearbyRadiusMiles }} straight-line miles,
+            lowest monthly cost first.
+          </p>
+          <p v-if="nearbyRows.length === 0">
+            No place within {{ result.nearbyRadiusMiles }} straight-line miles
+            costs at least {{ formatMoney(result.nearbyMinSavingCents) }} less a
+            month in this example.
+          </p>
+          <div class="nearby-table-card">
+            <table class="data-table nearby-table">
+              <caption class="sr-only">
+                Monthly owning cost for
+                {{
+                  place.name
+                }}
+                and nearby places
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Place</th>
+                  <th scope="col" class="num-cell">Monthly cost</th>
+                  <th scope="col" class="num-cell">Versus {{ place.name }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="is-here">
+                  <th scope="row">{{ place.name }}, {{ place.state }}</th>
+                  <td class="num-cell">
+                    {{ formatMoney(result.owningMonthlyCents) }}
+                  </td>
+                  <td class="num-cell delta-base">This place</td>
+                </tr>
+                <tr v-for="nearby in nearbyRows" :key="nearby.place.id">
+                  <th scope="row">
+                    {{ nearby.place.name }}, {{ nearby.place.state }}
+                    <span class="nearby-distance">
+                      {{ nearby.distanceMiles }} mi from {{ place.name }}
+                    </span>
+                  </th>
+                  <td class="num-cell">
+                    {{ formatMoney(nearby.monthlyOwningCents) }}
+                  </td>
+                  <td
+                    class="num-cell"
+                    :class="
+                      nearby.monthlyDeltaCents < 0 ? 'delta-save' : 'delta-base'
+                    "
+                  >
+                    <template v-if="nearby.monthlyDeltaCents < 0">
+                      Save {{ formatMoney(-nearby.monthlyDeltaCents) }}
+                    </template>
+                    <template v-else-if="nearby.monthlyDeltaCents > 0">
+                      {{ formatMoney(nearby.monthlyDeltaCents) }} more
+                    </template>
+                    <template v-else>Same</template>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <template v-if="fartherRows.length > 0">
+            <h3>Farther places that cost less</h3>
+            <p>
+              Beyond {{ result.nearbyRadiusMiles }} and within
+              {{ result.fartherRadiusMiles }} straight-line miles, at least
+              {{ formatMoney(result.nearbyMinSavingCents) }} less a month,
+              lowest monthly cost first.
+            </p>
+            <ul class="farther-list">
+              <li v-for="farther in fartherRows" :key="farther.place.id">
+                <span>
+                  {{ farther.place.name }}, {{ farther.place.state }}
+                  <span class="nearby-distance">
+                    {{ farther.distanceMiles }} mi from {{ place.name }}
+                  </span>
+                </span>
+                <span>
+                  {{ formatMoney(farther.monthlyOwningCents) }} a month, save
+                  {{ formatMoney(-farther.monthlyDeltaCents) }}
+                </span>
+              </li>
+            </ul>
+          </template>
+        </section>
 
         <p v-if="listingLink" class="share-note place-outbound">
           Culdei does not list homes.
