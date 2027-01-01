@@ -106,7 +106,7 @@ a {
 /* Hero */
 .hero {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: var(--hero-gap);
   align-items: start;
   padding: var(--hero-pad-top) var(--hero-pad-x) var(--hero-pad-bottom);
@@ -171,6 +171,7 @@ a {
 
 /* Tool card and fields */
 .tool-card {
+  min-width: 0;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-tool);
   background: var(--color-card);
@@ -320,7 +321,14 @@ a {
 
 .privacy-box svg {
   flex: none;
+  width: 24px;
+  height: 24px;
   color: var(--color-teal-dark);
+}
+
+.privacy-box span {
+  flex: 1;
+  min-width: 0;
 }
 
 .primary-button {

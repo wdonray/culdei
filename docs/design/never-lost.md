@@ -131,3 +131,15 @@ Element guardrails from the December 31, 2026 regression:
   (instant under reduced motion); validation focuses the first error
   field. Dirty, pending, scroll, and focus behavior ship together, never
   as separate optional polish.
+
+## Copy duplication guardrail (Dec 31, 2026)
+
+Donray flagged too much unnecessary copy. Audit verdict: homepage
+duplication, not volume everywhere; guides/trust keep substance.
+Say each trust fact once per surface at the decision point. Panel
+headings do not get narrating intro sentences. Privacy short form at
+number entry: "Sent to calculate. Not stored or logged. Saved only
+on this device." Disclaimer once below the result plus footer.
+Context-never-changes-order once in Context, not Nearby. Do not cut
+legal/source/sample labels, step/status/Next/escape copy, or guide
+and methodology substance for word count alone.

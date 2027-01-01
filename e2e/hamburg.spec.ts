@@ -32,7 +32,7 @@ test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
   await expect(page.getByText("Cash readiness")).toBeVisible();
   await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
   await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
-  await expect(page.getByText(/do not store or log them there/)).toBeVisible();
+  await expect(page.getByText(/Not stored or logged/)).toBeVisible();
 
   const rootSize = await page.evaluate(
     () => getComputedStyle(document.documentElement).fontSize,
@@ -70,14 +70,14 @@ test("invalid budget shows one-line error without layout shift or losing result"
 
 test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Sample place", { exact: true }).fill("Nowhere, ZZ");
+  await page.getByLabel("Place", { exact: true }).fill("Nowhere, ZZ");
   await page.getByRole("button", { name: "See the Hamburg sample" }).click();
   await expect(page.getByText("Enter Hamburg, NJ or 07419.")).toBeVisible();
 
   await page.route("**/api/calculate", (route) =>
     route.fulfill({ status: 500, body: "failed" }),
   );
-  await page.getByLabel("Sample place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
   await page
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();

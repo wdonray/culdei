@@ -180,7 +180,7 @@ async function copyShareText(): Promise<void> {
         v-if="pending"
         kind="loading"
         :title="`Checking ${place.name} against the sample`"
-        message="Loading the modeled estimate for this place."
+        message="Loading the estimate."
       />
       <ResultState
         v-else-if="error || !result"
@@ -193,12 +193,11 @@ async function copyShareText(): Promise<void> {
 
       <template v-else>
         <p class="lede place-lede">
-          A typical home here costs about
+          Typical cost:
           <strong>{{ formatMoney(result.owningMonthlyCents) }} a month</strong>
-          to own before utilities, with about
+          before utilities.
           <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-          cash needed before you move in. Enter your budget and cash below to
-          see your own answer.
+          cash needed.
         </p>
         <p class="content-cta">
           <a class="primary-link" href="#place-check">Check your fit</a>
@@ -211,10 +210,8 @@ async function copyShareText(): Promise<void> {
         <div v-if="stale" class="sample-banner" role="note">
           <PhWarningCircle :size="20" aria-hidden="true" />
           <p>
-            <strong>Update pending.</strong> This answer uses the last good data
-            release from {{ result.assumptions.sourceDate }}. A newer release is
-            being checked, so treat the figures as a guide until the date
-            updates.
+            <strong>Update pending.</strong> Using data from
+            {{ result.assumptions.sourceDate }}.
           </p>
         </div>
 
@@ -231,14 +228,14 @@ async function copyShareText(): Promise<void> {
             <p class="stat-value">
               {{ formatMoney(result.owningMonthlyCents) }}
             </p>
-            <p class="stat-desc">Loan, tax, insurance, and upkeep.</p>
+            <p class="stat-desc">Before utilities.</p>
           </section>
           <section class="stat-card" aria-labelledby="stat-cash">
             <h2 id="stat-cash" class="stat-label">Cash needed</h2>
             <p class="stat-value">
               {{ formatMoney(result.minimumCashCents) }}
             </p>
-            <p class="stat-desc">Down payment and closing costs.</p>
+            <p class="stat-desc">All cash before move-in.</p>
           </section>
         </div>
 
@@ -260,13 +257,10 @@ async function copyShareText(): Promise<void> {
         <section class="content-section" aria-labelledby="place-notes">
           <h2 id="place-notes">About this estimate</h2>
           <p v-for="note in place.notes" :key="note">{{ note }}</p>
-          <p>
-            Property tax is about {{ taxShare }}% of the monthly cost in this
-            sample.
-          </p>
+          <p>Property tax is {{ taxShare }}% of monthly cost.</p>
           <p>
             <a class="method-link" href="/methodology">
-              How these numbers are made
+              How Culdei calculates
               <PhArrowRight :size="20" aria-hidden="true" />
             </a>
           </p>
@@ -274,10 +268,7 @@ async function copyShareText(): Promise<void> {
 
         <section class="content-section" aria-labelledby="nearby-table">
           <h2 id="nearby-table">Nearby places by monthly cost</h2>
-          <p>
-            Ordered by estimated monthly cost, lowest first. Nearby means lower
-            cost in this sample. It never labels a place better or worse.
-          </p>
+          <p>Lowest monthly cost first.</p>
           <div class="nearby-table-card">
             <table class="data-table nearby-table">
               <caption class="sr-only">
@@ -338,16 +329,13 @@ async function copyShareText(): Promise<void> {
         >
           <p class="step-eyebrow">Next step</p>
           <h2 id="place-next" class="tool-title">Check your fit</h2>
-          <p class="tool-sub">
-            Prefilled with the sample above. Change either number to see your
-            own answer.
-          </p>
+          <p class="tool-sub">Change either number.</p>
           <div class="money-row">
             <MoneyField
               id="place-budget"
               v-model="budgetInput"
               label="Monthly budget"
-              description="The most you want to pay each month"
+              description="Total housing cost"
               prefix="$"
               :error="budgetError"
             />
@@ -355,7 +343,7 @@ async function copyShareText(): Promise<void> {
               id="place-cash"
               v-model="cashInput"
               label="Cash available"
-              description="For the down payment and closing costs"
+              description="For down payment and closing"
               prefix="$"
               :error="cashError"
             />
@@ -363,8 +351,8 @@ async function copyShareText(): Promise<void> {
           <p class="privacy-box">
             <PhLockSimple :size="20" aria-hidden="true" />
             <span>
-              Your budget and cash are sent to calculate and are not stored or
-              logged on the server. They never appear in share text.
+              Sent to calculate. Not stored or logged. Saved only on this
+              device.
             </span>
           </p>
           <button
@@ -385,13 +373,12 @@ async function copyShareText(): Promise<void> {
           <div class="place-answer" aria-live="polite">
             <h3 id="place-answer-heading" tabindex="-1">Your answer</h3>
             <p v-if="answerDirty" class="stale-banner">
-              <strong>Your numbers changed.</strong> This answer is from your
-              previous numbers.
+              <strong>Your numbers changed.</strong> Previous answer.
             </p>
             <template v-if="answer">
               <p>
                 <strong>{{ answer.verdictLabel }}.</strong>
-                Typical cost is
+                Cost is
                 <strong
                   >{{ formatMoney(answer.owningMonthlyCents) }} a month</strong
                 >
@@ -400,16 +387,16 @@ async function copyShareText(): Promise<void> {
                   >{{ formatMoney(answer.monthlyBudgetCents) }} budget</strong
                 >.
                 <template v-if="answer.cashGapCents > 0">
-                  Cash needed is
+                  Cash needed:
                   <strong>{{ formatMoney(answer.minimumCashCents) }}</strong>,
                   which is
                   <strong>{{ formatMoney(answer.cashGapCents) }} more</strong>
                   than your cash.
                 </template>
                 <template v-else>
-                  Your cash covers the
+                  Cash covers
                   <strong>{{ formatMoney(answer.minimumCashCents) }}</strong>
-                  needed before you move in.
+                  needed.
                 </template>
               </p>
               <p>
@@ -423,8 +410,7 @@ async function copyShareText(): Promise<void> {
               {{ answerError }}
             </p>
             <p v-else class="place-answer-empty">
-              Your answer will appear here. Then see the full breakdown or
-              change either number.
+              Your answer will appear here.
             </p>
           </div>
           <p class="content-cta place-share">

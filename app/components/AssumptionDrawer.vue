@@ -144,14 +144,13 @@ function onKeydown(event: KeyboardEvent): void {
               </button>
             </div>
             <p class="assumptions-note">
-              Estimates, not quotes. Done recalculates. Cancel keeps your
-              current numbers.
+              Estimates, not quotes. Done recalculates.
             </p>
             <MoneyField
               id="rate"
               v-model="draftRate"
               label="Mortgage rate estimate"
-              description="Editable estimate, not a quote"
+              description="Not a quote"
               suffix="%"
               :error="errors.rate"
             />
@@ -159,7 +158,7 @@ function onKeydown(event: KeyboardEvent): void {
               id="utilities"
               v-model="draftUtilities"
               label="Utilities estimate"
-              description="Monthly estimate you can change"
+              description="Per month"
               prefix="$"
               :error="errors.utilities"
             />
@@ -167,7 +166,7 @@ function onKeydown(event: KeyboardEvent): void {
               id="hoa"
               v-model="draftHoa"
               label="HOA fees"
-              description="Homeowners association fees. Leave blank if unknown"
+              description="Leave blank if unknown"
               prefix="$"
               :error="errors.hoa"
             />

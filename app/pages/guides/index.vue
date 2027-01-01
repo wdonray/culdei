@@ -26,8 +26,7 @@ const GUIDE_ICONS: Record<string, typeof PhWallet> = {
       <p class="doc-eyebrow">Guides</p>
       <h1 class="content-title">Understand the cost before you tour</h1>
       <p class="lede">
-        Short guides that teach the method in plain language and link back to
-        the tool.
+        Monthly cost, cash needed, and place pages, in plain language.
       </p>
       <ul class="guide-list">
         <li v-for="guide in GUIDES" :key="guide.slug">
@@ -42,7 +41,7 @@ const GUIDE_ICONS: Record<string, typeof PhWallet> = {
               <span class="guide-card-title">{{ guide.title }}</span>
               <span class="guide-card-desc">{{ guide.description }}</span>
               <span class="guide-card-meta">
-                Guide / {{ guide.readMinutes }} min read
+                {{ guide.readMinutes }} min read
               </span>
             </span>
           </a>

@@ -3,7 +3,6 @@ import {
   PhArrowDown,
   PhChartBar,
   PhCheckCircle,
-  PhHouseLine,
   PhLockSimple,
   PhWarningCircle,
 } from "@phosphor-icons/vue";
@@ -38,9 +37,7 @@ const utilitiesInput = ref("285");
 const hoaInput = ref("");
 const errors = reactive({ place: "", budget: "", cash: "" });
 const placeSuccess = ref("");
-const status = ref(
-  "These are sample numbers. Change any number to see your cost.",
-);
+const status = ref("Sample numbers. Change any number.");
 const pending = ref(false);
 const resultUpdated = ref(false);
 const lastSubmitted = ref("");
@@ -63,11 +60,11 @@ watch(currentInputs, () => {
   if (pending.value) return;
   if (inputsDirty.value) {
     resultUpdated.value = false;
-    status.value = "Your numbers changed. See the updated result.";
+    status.value = "Your numbers changed. Update the result.";
   } else if (status.value.startsWith("Your numbers changed")) {
     status.value = hasSubmitted.value
-      ? "Result ready below. Your numbers are saved on this device only."
-      : "These are sample numbers. Change any number to see your cost.";
+      ? "Result ready below."
+      : "Sample numbers. Change any number.";
   }
 });
 
@@ -231,8 +228,7 @@ async function submit(scrollToResult = true): Promise<void> {
     saveInputs();
     lastSubmitted.value = currentInputs.value;
     hasSubmitted.value = true;
-    status.value =
-      "Result ready below. Your numbers are saved on this device only.";
+    status.value = "Result ready below.";
     resultUpdated.value = true;
     if (scrollToResult) {
       await nextTick();
@@ -271,19 +267,8 @@ function applyAssumptions(values: {
     <section class="hero">
       <div class="hero-copy">
         <h1>Can you <em>actually afford</em> to live there?</h1>
-        <p class="lede">
-          Preview with Hamburg, NJ. See what owning there costs each month and
-          the cash needed to move in.
-        </p>
+        <p class="lede">Monthly cost and cash needed to own in Hamburg, NJ.</p>
         <ul class="trust-chips">
-          <li>
-            <PhLockSimple :size="16" aria-hidden="true" />
-            Saved on device
-          </li>
-          <li>
-            <PhHouseLine :size="16" aria-hidden="true" />
-            No home listings
-          </li>
           <li>
             <PhChartBar :size="16" aria-hidden="true" />
             No place scores
@@ -302,16 +287,14 @@ function applyAssumptions(values: {
         @submit.prevent="submit()"
       >
         <p class="step-eyebrow">1 · Check a place</p>
-        <h2 class="tool-title">Start with your numbers</h2>
-        <p class="tool-sub">
-          Hamburg is the only place in this preview. More places are coming.
-        </p>
+        <h2 class="tool-title">Your numbers</h2>
+        <p class="tool-sub">Hamburg, NJ only in this preview.</p>
 
         <MoneyField
           id="place"
           v-model="placeInput"
-          label="Sample place"
-          description="Hamburg, NJ or 07419 in this preview"
+          label="Place"
+          description="Hamburg, NJ or 07419"
           inputmode="text"
           autocomplete="off"
           :error="errors.place"
@@ -341,8 +324,7 @@ function applyAssumptions(values: {
         <p class="privacy-box">
           <PhLockSimple :size="24" aria-hidden="true" />
           <span>
-            Your numbers stay saved on this device. We send them to our server
-            to calculate, and do not store or log them there.
+            Sent to calculate. Not stored or logged. Saved only on this device.
           </span>
         </p>
 
@@ -370,9 +352,8 @@ function applyAssumptions(values: {
     <div v-if="result && resultStale" class="sample-banner" role="note">
       <PhWarningCircle :size="20" aria-hidden="true" />
       <p>
-        <strong>Update pending.</strong> This answer uses the last good data
-        release from {{ result.assumptions.sourceDate }}. A newer release is
-        being checked, so treat the figures as a guide until the date updates.
+        <strong>Update pending.</strong> Using data from
+        {{ result.assumptions.sourceDate }}.
       </p>
     </div>
     <VerdictResult
@@ -398,7 +379,7 @@ function applyAssumptions(values: {
       v-else
       kind="error"
       title="We could not load place data"
-      message="Your entries are still here. Check your connection, then try again."
+      message="Your entries are still here. Try again."
       action-label="Try again"
       @action="submit()"
     />

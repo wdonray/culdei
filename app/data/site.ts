@@ -36,10 +36,10 @@ export const GATED_PLACES: readonly GatedPlace[] = [
     zip: "07419",
     status: "tool-only",
     gateReason:
-      "Hamburg income data has a wide margin of error, so this page stays out of search results for now. Figures below are modeled sample values.",
+      "Income margin of error is wide, so this sample stays out of search results.",
     notes: [
-      "Property taxes are a large share of the monthly cost in this New Jersey sample, so the actual tax bill matters more here than a small rate change.",
-      "The modeled price range is wider for Hamburg than for larger places. Treat the typical price as a starting point, not a listing price.",
+      "Property tax is a large share here. Check the actual tax bill.",
+      "The modeled price range is wide. Typical price is not a listing price.",
     ],
   },
 ];
@@ -125,7 +125,7 @@ export interface ContentPage {
   updated: string;
   /** Short facts shown as chips under a trust page. */
   meta?: string[];
-  /** Guides only: minutes to read, shown as "Guide / 4 min read". */
+  /** Guides only: minutes to read, shown as "4 min read". */
   readMinutes?: number;
   sections: ContentSection[];
 }
@@ -136,51 +136,49 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     path: "/methodology",
     eyebrow: "How it works",
     title: "How Culdei estimates cost",
-    description:
-      "How Culdei models a typical home, where the numbers come from, and what the monthly cost and cash needed include.",
+    description: "Sources, monthly cost, and cash needed, explained.",
     updated: "Updated with each data release",
-    meta: ["Assumptions shown in the result"],
     sections: [
       {
         heading: "Where the numbers come from",
         paragraphs: [
-          "Culdei models a typical home in a place, then compares its full monthly cost and the cash needed before you move in with the budget and cash you enter.",
-          "Home values and incomes come from the American Community Survey. Price movement comes from the FHFA house price index. Every estimate shows its source and data date next to the number.",
+          "Culdei compares a typical home’s monthly cost and cash needed with your budget and cash.",
+          "Home values and income: American Community Survey. Price movement: FHFA house price index. Source and date sit next to each estimate.",
         ],
       },
       {
         heading: "What monthly cost includes",
-        paragraphs: ["The total is split so each part stays visible."],
+        paragraphs: [],
         bullets: [
-          "Loan payment, shown apart from the rest of owning cost.",
-          "Property tax, home insurance, and a monthly upkeep allowance.",
+          "Loan payment, shown separately.",
+          "Property tax, insurance, and upkeep.",
           "Mortgage insurance while the down payment is under 20%.",
-          "Homeowners association fees only when you enter them.",
-          "Utilities as a separate estimate, included in the total only when you choose to include them.",
+          "HOA fees only when entered.",
+          "Utilities separately, included only when you choose.",
         ],
       },
       {
         heading: "What cash needed includes",
         paragraphs: [
-          "Cash needed before you move in covers the down payment, closing costs, moving and setup, and a reserve to keep after closing. The result shows each part and the remaining gap.",
+          "Down payment, closing costs, moving and setup, and a reserve. The result shows each part and the gap.",
         ],
       },
       {
         heading: "Which places get a page",
         paragraphs: [
-          "A place gets a page in search results only when its price and income figures are solid enough to trust. A place with a wide margin of error, like Hamburg, is labeled as a sample and stays out of search results for now. Every place page carries facts about that place, not just a new name on the same page.",
+          "Search pages require solid price and income data plus place-specific facts. Wide-margin places, like Hamburg, stay labeled samples outside search results.",
         ],
       },
       {
         heading: "What Culdei never does",
         paragraphs: [
-          "No scores, grades, or rankings of places. No approval language. Culdei is not a lender and does not decide what you can borrow. Context facts never change the verdict, the nearby order, or any recommendation.",
+          "No place scores or rankings. No approval language. Culdei is not a lender. Context never changes the verdict or nearby order.",
         ],
       },
       {
         heading: "Outbound links",
         paragraphs: [
-          "Culdei does not list homes. Where a page links out for listings, the link is plain text to the Homes.com homepage. Culdei earns nothing from outbound links and does not imply a partnership with any listing site.",
+          "Culdei does not list homes. Listing links are plain text to the Homes.com homepage and earn nothing. No partnership is implied.",
         ],
       },
     ],
@@ -193,24 +191,21 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Corrections to Culdei numbers and methods, listed with dates and reasons. Nothing changes quietly.",
     updated: "December 2026",
-    meta: ["Report an error from any result page"],
     sections: [
       {
         heading: "How corrections work",
         paragraphs: [
-          "When a number or a method changes, the change is listed here with its date and reason. Place pages show the method date that produced their figures.",
+          "Number and method changes are listed with date and reason.",
         ],
       },
       {
         heading: "Published corrections",
-        paragraphs: [
-          "No corrections have been published yet. Hamburg is a labeled sample place because its income margin of error is wide. That label is part of the design, not a correction.",
-        ],
+        paragraphs: ["None yet. Hamburg’s sample label is not a correction."],
       },
       {
         heading: "Report an error",
         paragraphs: [
-          "If a figure looks wrong, check the source and data date shown next to it first. A modeled estimate for a typical home can differ from one real home, one real tax bill, or one real loan quote.",
+          "Check the source and date next to the figure. A typical-home estimate can differ from a real home, tax bill, or loan quote.",
         ],
       },
     ],
@@ -223,18 +218,17 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Culdei is free to use. No ads, no affiliate links, and no paid placement.",
     updated: "December 2026",
-    meta: ["The core answer is free to use"],
     sections: [
       {
         heading: "Free to use",
         paragraphs: [
-          "The verdict, the breakdown, the guides, and the place pages are free to use. Culdei does not sell your budget, cash, or result.",
+          "The verdict, breakdown, guides, and place pages are free. Culdei does not sell your budget, cash, or result.",
         ],
       },
       {
         heading: "No paid placement",
         paragraphs: [
-          "There are no ads, no affiliate links, and no paid placement. Outbound listing links are plain text, name the action, and earn nothing. Nearby places are ordered by estimated monthly cost, lowest first, and nothing else.",
+          "No ads, affiliate links, or paid placement. Listing links earn nothing. Nearby order is monthly cost only.",
         ],
       },
     ],
@@ -245,26 +239,25 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     eyebrow: "Privacy",
     title: "Your money numbers stay yours",
     description:
-      "How Culdei handles your budget and cash: sent to calculate, not stored or logged on the server, saved only on your device.",
+      "Budget and cash: sent to calculate, not stored or logged, saved only on your device.",
     updated: "December 2026",
-    meta: ["No accounts", "Budget and cash are not stored"],
     sections: [
       {
         heading: "Budget and cash",
         paragraphs: [
-          "Your budget and cash are sent to our server to calculate your answer. We do not store or log them there. They never appear in a share link, a page title, or search metadata.",
+          "Sent to calculate. Not stored or logged. Never in share links or metadata.",
         ],
       },
       {
         heading: "Saved numbers",
         paragraphs: [
-          "Saving keeps your numbers in your browser on this device. Clearing browser data removes them. On a shared device, clear saved numbers when you are done.",
+          "Saved numbers stay in this browser. Clear them on a shared device.",
         ],
       },
       {
         heading: "Accounts and tracking",
         paragraphs: [
-          "There are no accounts. Culdei does not ask for your name or email to show a result, and it does not sell personal data.",
+          "No accounts. No name or email for a result. No personal-data sale.",
         ],
       },
     ],
@@ -277,7 +270,6 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Use Culdei to plan and compare. Estimates are for planning, not a loan offer, appraisal, or financial advice.",
     updated: "December 2026",
-    meta: ["Effective December 2026"],
     sections: [
       {
         heading: "Planning use",
@@ -285,9 +277,9 @@ export const TRUST_PAGES: readonly ContentPage[] = [
           "Use Culdei to plan and compare places. Estimates are for planning, not a loan offer, an appraisal, or financial advice.",
         ],
         bullets: [
-          "Figures are modeled estimates and can differ from any real home or loan.",
-          "Do not scrape place data at scale or present estimates as Culdei endorsements.",
-          "Culdei may update data and methods. Changes are logged on the corrections page.",
+          "Estimates can differ from a real home or loan.",
+          "Do not scrape place data or present estimates as endorsements.",
+          "Data and method changes are logged under Corrections.",
         ],
       },
     ],
@@ -300,13 +292,12 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     description:
       "Culdei shows modeled estimates for a typical home. Your real cost depends on the home, your loan, taxes, and insurance.",
     updated: "December 2026",
-    meta: ["A short version sits under every result"],
     sections: [
       {
         heading: "What an estimate means",
         paragraphs: [
           "Culdei shows modeled estimates for a typical home in a place. Your real cost depends on the home, your loan, taxes, and insurance.",
-          "Talk to a lender for a loan decision and to a licensed professional for tax or legal advice. A Stretch or Tight result is a planning signal, not a judgment about you or a place.",
+          "Ask a lender for a loan decision. Ask a licensed professional for tax or legal advice.",
         ],
       },
     ],

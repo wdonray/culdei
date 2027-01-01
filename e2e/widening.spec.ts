@@ -8,9 +8,7 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   await expect(
     page.getByRole("heading", { name: "Can I afford Hamburg, NJ?" }),
   ).toBeVisible();
-  await expect(
-    page.getByText(/stays out of search results for now/),
-  ).toBeVisible();
+  await expect(page.getByText(/stays out of search results/)).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Typical price" }),
   ).toBeVisible();
@@ -30,7 +28,7 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
   await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
   await page.getByRole("button", { name: "See my answer" }).click();
-  await expect(page.getByText(/against your/)).toBeVisible();
+  await expect(page.locator(".place-answer")).toContainText("budget");
   await expect(page.locator(".place-answer")).toContainText(headlineMonthly);
   await expect(
     page.getByRole("link", { name: /See the full breakdown/ }),
@@ -68,7 +66,7 @@ test("unknown place and guide return a helpful 404", async ({ page }) => {
   expect(placeResponse?.status()).toBe(404);
   await expect(page.getByText("We do not recognize that place")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Try Hamburg, NJ or 07419" }),
+    page.getByRole("link", { name: "Hamburg place page" }),
   ).toBeVisible();
 
   const guideResponse = await page.goto("/guides/nope");
@@ -105,9 +103,7 @@ test("trust and guide pages render with canonical metadata and axe clean", async
   }
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
-  await expect(
-    page.getByText(/not stored or logged on the server/).first(),
-  ).toBeVisible();
+  await expect(page.getByText("Try it with your numbers.")).toBeVisible();
   // Trust pill tabs and guide cards carry their design meta.
   await page.goto("/methodology");
   await expect(page.locator(".trust-tab.is-active")).toHaveText(/Methodology/);
@@ -124,9 +120,9 @@ test("trust and guide pages render with canonical metadata and axe clean", async
   expect(Math.min(...tabRows)).toBeGreaterThanOrEqual(2);
   expect(Math.max(...tabRows) - Math.min(...tabRows)).toBeLessThanOrEqual(1);
   await page.goto("/guides");
-  await expect(page.getByText("Guide / 4 min read")).toBeVisible();
-  await expect(page.getByText("Guide / 5 min read")).toBeVisible();
-  await expect(page.getByText("Guide / 3 min read")).toBeVisible();
+  await expect(page.getByText("4 min read")).toBeVisible();
+  await expect(page.getByText("5 min read")).toBeVisible();
+  await expect(page.getByText("3 min read")).toBeVisible();
 });
 
 test("sitemap excludes the sample place and robots shields the API", async ({

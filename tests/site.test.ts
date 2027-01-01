@@ -115,7 +115,7 @@ describe("trust and guide content", () => {
         ...page.sections.flatMap((section) => section.paragraphs),
       ])
       .join("\n");
-    expect(all).toContain("not stored or logged on the server");
+    expect(all).toContain("Not stored or logged");
     expect(all).toContain("free to use");
     expect(all.toLowerCase()).not.toContain("always free");
     expect(all.toLowerCase()).not.toContain("never leave this device");

@@ -7,11 +7,11 @@ defineProps<{ error: { statusCode?: number; statusMessage?: string } }>();
     <ResultState
       kind="error"
       :title="error.statusMessage || 'We could not load that page'"
-      message="Check the spelling. This preview covers Hamburg, NJ (07419); more places are coming."
+      message="This preview covers Hamburg, NJ (07419)."
     />
     <p class="content-cta">
       <a class="primary-link" href="/">Check Hamburg</a>
-      <a href="/places/hamburg-nj">Try Hamburg, NJ or 07419</a>
+      <a href="/places/hamburg-nj">Hamburg place page</a>
       <a href="/guides">Read the guides</a>
     </p>
   </PageShell>
