@@ -140,3 +140,44 @@ Hamburg is 2-3 bedrooms and the median covers all owner homes, not
 - FTC substantiation/disclosures: https://www.ftc.gov/business-guidance/resources/advertising-faqs-guide-small-business
 - Census citation/API terms: https://www.census.gov/about/policies/citation.html , https://www.census.gov/data/developers/about/terms-of-service.html
 - Form/calculator UX: https://developer.apple.com/design/human-interface-guidelines/entering-data , https://www.nngroup.com/articles/recommendations-calculator/ , https://service-manual.nhs.uk/design-system/components/hint-text
+
+## Add-on: why the site loads with default data (Jan 1, 2027)
+
+Donray asked why Culdei loads prefilled (Hamburg, NJ, $3,500 budget,
+$50,000 cash, compact sample preview). That was a settled design
+decision: immediate value, format/magnitude teaching, SSR content,
+full verdict hidden until submit. Research verdict: the confusion
+is real and structural. "Your numbers" heading plus plausible
+figures plus his actual town plus "Saved only in this browser"
+reads as his saved data; the sample label is a small preview
+eyebrow, separated from the form, and drops to bare "Preview" in
+real-data mode. The preview also shows verdict bands before input,
+and $3,500/$50,000 anchor what a budget "should" be. NN/g: filled
+fields are mistaken for autofill and skipped. Apple HIG supports
+defaults likely correct for this user (rate, utilities), not a
+stranger's budget and cash. GOV.UK/NHS: examples in hint text,
+empty personal fields. Competitors mostly prefill (Zillow,
+NerdWallet, Bankrate, SmartAsset; Redfin empty), but their defaults
+are generic income/down payment, while a specific real town reads
+as geolocation or saved data.
+
+Key point: monthly cost and cash needed depend on place and
+assumptions, not budget/cash. Budget and cash only judge fit. So
+the preview's informational value survives without inventing a
+household.
+
+| Option | Verdict |
+| --- | --- |
+| Empty form | Reject: loses instant proof of value, blank hero |
+| Labeled example separate from form | Viable fallback: clean trust, most UI, duplicate numbers |
+| Defaults with example framing | Interim minimum if defaults stay: structural Example framing on form, fields marked sample until edit, preview labeled not your result. Anchoring and untouched-submit verdict remain |
+| Location-only defaults | **Recommended, pending Donray approval** because it reverses the settled homepage state: Hamburg labeled example place, budget/cash empty, preview shows monthly cost and cash needed with no verdict bands, "Enter your budget and cash to see if it fits." Saved returning numbers labeled "Saved numbers" so sample/saved/entered are distinguishable. Place pages keep real place from URL |
+
+Designer recommended location-only; PM/marketing recommended
+example-framed defaults to preserve settled design and competitor
+conversion pattern. Coordinator call: never-lost and the owner's
+own confusion outweigh convention, because location-only keeps
+the informative preview. Escalated to Donray as a settled-decision
+reversal; artifact-first either way.
+
+Sources: https://developer.apple.com/design/human-interface-guidelines/entering-data , https://design-system.service.gov.uk/components/text-input/ , https://www.nngroup.com/articles/form-design-placeholders/ , https://www.nngroup.com/articles/anchoring-principle/ , https://www.zillow.com/mortgage/calculator/affordability/ , https://www.redfin.com/how-much-house-can-i-afford
