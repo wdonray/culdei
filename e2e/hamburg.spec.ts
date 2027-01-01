@@ -674,7 +674,8 @@ test("cleared inputs pause preview and keep copy truthful", async ({
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
-  await expect(page.getByText("Your preview")).toBeAttached();
+  await expect(page.getByText("Your preview", { exact: true })).toBeAttached();
+  await expect(page.locator("#verdict-heading")).toBeVisible();
   await page.getByLabel("Monthly budget").fill("");
   await expect(
     page.getByText("Numbers changed", { exact: true }),
