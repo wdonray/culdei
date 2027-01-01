@@ -106,10 +106,11 @@ prerendering place HTML). Do not revert to those instructions.
 - Real-data display (#140/#141, Jan 1, 2027): runtime reads the
   published DynamoDB snapshot (45 evidence places, hybrid modelled
   price with range, tax/insurance anchors, PMI matrix, utilities
-  basket, nearby recomputed per user inputs) only when
-  `CULDEI_DYNAMODB_TABLE` and Lambda role credentials are configured;
-  otherwise, and on unreachable/unpublished/stale data, it serves
-  labeled sample seeds. The source label always matches what is
+  basket, nearby recomputed per user inputs) when Lambda role
+  credentials are present (table defaults to `culdei` us-east-1;
+  Amplify env vars are build-time only and never reach SSR;
+  `CULDEI_DYNAMODB_TABLE=off` forces sample); otherwise, and on
+  unreachable/unpublished/stale data, it serves labeled sample seeds. The source label always matches what is
   shown, with Census/FHFA attribution next to real figures. Remaining
   AWS steps (seed load, runtime policy on the Amplify Lambda role,
   env vars, budget-alert confirmation) are in
