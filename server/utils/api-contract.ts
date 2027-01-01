@@ -160,7 +160,8 @@ export class TokenBucketLimiter {
         capacity,
         bucket.tokens + elapsedSeconds * refillPerSecond,
       );
-      bucket.updatedAtMs = nowMs;
+      // A rewound clock must not re-earn the interval later.
+      bucket.updatedAtMs = Math.max(bucket.updatedAtMs, nowMs);
       // Refresh insertion order so eviction drops the stalest key.
       this.buckets.delete(key);
     }
@@ -214,7 +215,25 @@ export function clientKey(
 }
 
 function isIpLike(value: string): boolean {
-  return value.length <= 45 && /^[0-9a-fA-F.:]+$/.test(value);
+  if (value.length > 45) return false;
+  // IPv4: four octets, each 0-255, no ports or extra segments.
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(value)) {
+    return value.split(".").every((octet) => Number(octet) <= 255);
+  }
+  // IPv6: hex groups separated by colons, optional :: compression,
+  // optional embedded IPv4 tail. Bare hex words are not addresses.
+  if (!value.includes(":")) return false;
+  const tail = value.split(":").pop() ?? "";
+  const head = tail.includes(".")
+    ? value.slice(0, value.length - tail.length - 1)
+    : value;
+  if (tail.includes(".") && !isIpLike(tail)) return false;
+  const groups = head.split(":");
+  if (groups.length > 8) return false;
+  if (groups.filter((group) => group === "").length > 2) return false;
+  return groups.every(
+    (group) => group === "" || /^[0-9a-fA-F]{1,4}$/.test(group),
+  );
 }
 
 /** Strong validator over the exact response bytes (public data). */
@@ -234,7 +253,10 @@ export function ifNoneMatchMatches(
     .some((candidate) => candidate === "*" || candidate === etag);
 }
 
-const SENSITIVE_KEY = /budget|cash/i;
+const SENSITIVE_KEY =
+  /budget|cash|amount|money|price|income|salary|email|phone|token|secret|password/i;
+const FORMATTED_MONEY =
+  /\$\s?\d[\d,]*(?:\.\d+)?|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\d{5,}/g;
 
 /**
  * Defense in depth for any future logging: strip money fields by
@@ -243,13 +265,16 @@ const SENSITIVE_KEY = /budget|cash/i;
  */
 export function redactForLog(value: unknown, depth = 0): unknown {
   if (depth > 6) return "[truncated]";
+  if (typeof value === "string") {
+    return value.replace(FORMATTED_MONEY, "[redacted-number]");
+  }
   if (Array.isArray(value)) {
     return value.slice(0, 20).map((item) => redactForLog(item, depth + 1));
   }
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
       Object.entries(value).map(([key, entry]) => [
-        key,
+        key.replace(FORMATTED_MONEY, "[redacted-number]"),
         SENSITIVE_KEY.test(key) ? "[redacted]" : redactForLog(entry, depth + 1),
       ]),
     );

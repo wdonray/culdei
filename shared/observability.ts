@@ -85,7 +85,8 @@ export interface AnalyticsEvent {
 export function buildAnalyticsEvent(input: unknown): AnalyticsEvent | null {
   if (typeof input !== "object" || input === null) return null;
   const { event, props } = input as { event?: unknown; props?: unknown };
-  if (typeof event !== "string" || !(event in ANALYTICS_EVENTS)) return null;
+  if (typeof event !== "string" || !Object.hasOwn(ANALYTICS_EVENTS, event))
+    return null;
   const name = event as AnalyticsEventName;
   const allowed = ANALYTICS_EVENTS[name] as Record<string, readonly string[]>;
   const source =
@@ -166,7 +167,13 @@ const SENSITIVE_KEY =
   /budget|cash|amount|money|price|income|salary|place|query|search|email|name|phone|address|zip|token|secret|password|authorization|cookie|dsn|api[-_]?key/i;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/g;
 const LONG_DIGITS = /\d{5,}/g;
-const URL_LIKE = /https?:\/\/[^\s"']+/g;
+// Formatted money ("$3,500.00") and comma-grouped numbers must not
+// survive scrubbing just because commas break the digit run.
+const FORMATTED_MONEY = /\$\s?\d[\d,]*(?:\.\d+)?/g;
+const GROUPED_NUMBER = /\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b/g;
+const URL_LIKE = /https?:\/\/[^\s"']+/gi;
+// Bare paths carrying a query string or a place/guide slug.
+const PATH_LIKE = /\/(?:places|guides)\/[^\s"']+|\/[^\s"'?]+\?[^\s"']+/g;
 
 /** Scrub one string: URLs lose query/hash, emails and long digit runs go. */
 export function scrubString(value: string): string {
@@ -179,7 +186,13 @@ export function scrubString(value: string): string {
         return "[redacted-url]";
       }
     })
+    .replace(PATH_LIKE, (path) => {
+      const pathname = path.split(/[?#]/)[0] ?? path;
+      return `${pathname.replace(/\/places\/[^/]+/, "/places/[slug]").replace(/\/guides\/[^/]+/, "/guides/[slug]")}${path.includes("?") ? "?[redacted]" : ""}`;
+    })
     .replace(EMAIL, "[redacted-email]")
+    .replace(FORMATTED_MONEY, "[redacted-number]")
+    .replace(GROUPED_NUMBER, "[redacted-number]")
     .replace(LONG_DIGITS, "[redacted-number]")
     .slice(0, 500);
 }
@@ -201,7 +214,7 @@ export function scrubValue(value: unknown, depth = 0): unknown {
       Object.entries(value)
         .slice(0, 20)
         .map(([key, entry]) => [
-          key,
+          scrubString(key),
           SENSITIVE_KEY.test(key) ? "[redacted]" : scrubValue(entry, depth + 1),
         ]),
     );
@@ -240,11 +253,17 @@ export function buildErrorReport(input: ErrorReportInput) {
     level: "error",
     timestamp: new Date().toISOString(),
     ...(input.release ? { release: scrubString(input.release) } : {}),
-    environment: input.environment ?? "production",
+    environment: ["production", "preview", "development", "test"].includes(
+      input.environment ?? "",
+    )
+      ? (input.environment as string)
+      : "production",
     exception: {
       values: [
         {
-          type: error.name.slice(0, 100),
+          type: /^[A-Za-z][A-Za-z0-9_.-]{0,99}$/.test(error.name)
+            ? error.name
+            : "Error",
           value: scrubString(error.message),
         },
       ],
@@ -253,7 +272,9 @@ export function buildErrorReport(input: ErrorReportInput) {
       ? {
           request: {
             url: requestUrl,
-            ...(input.method ? { method: input.method.slice(0, 10) } : {}),
+            ...(input.method
+              ? { method: scrubString(input.method).slice(0, 10) }
+              : {}),
           },
         }
       : {}),

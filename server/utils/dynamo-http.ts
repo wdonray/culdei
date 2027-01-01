@@ -166,13 +166,27 @@ export class DynamoHttpTransport implements DynamoTransport {
       signal: AbortSignal.timeout(this.config.timeoutMs ?? 10_000),
     });
     const text = await response.text();
-    const parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
-    if (!response.ok) {
-      const type = String(parsed.__type ?? "");
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    } catch {
       const error = new Error(
-        `DynamoDB ${operation} failed (${response.status}): ${String(parsed.message ?? text)}`,
+        `DynamoDB ${operation} failed (${response.status}): non-JSON response.`,
       );
-      error.name = type.split("#").pop() ?? "DynamoError";
+      error.name = "DynamoError";
+      throw error;
+    }
+    if (!response.ok) {
+      const type = String(parsed.__type ?? parsed.code ?? "");
+      const message = String(parsed.message ?? parsed.Message ?? text);
+      const error = new Error(
+        `DynamoDB ${operation} failed (${response.status}): ${message}`,
+      );
+      error.name =
+        type.split("#").pop() ||
+        (/ConditionalCheckFailed/.test(message)
+          ? "ConditionalCheckFailedException"
+          : "DynamoError");
       throw error;
     }
     return parsed;
@@ -222,6 +236,7 @@ export class DynamoHttpTransport implements DynamoTransport {
   ): Promise<DynamoItem[]> {
     const items: DynamoItem[] = [];
     let startKey: unknown;
+    const seenKeys = new Set<string>();
     do {
       const result = await this.call("Query", {
         ...payload,
@@ -232,6 +247,13 @@ export class DynamoHttpTransport implements DynamoTransport {
         items.push(unmarshalItem(raw));
       }
       startKey = result.LastEvaluatedKey;
+      if (startKey) {
+        const fingerprint = JSON.stringify(startKey);
+        if (seenKeys.has(fingerprint)) {
+          throw new Error("DynamoDB Query pagination did not advance.");
+        }
+        seenKeys.add(fingerprint);
+      }
     } while (startKey);
     return items;
   }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { routeClass, scrubValue } from "#shared/observability";
+import { routeClass, scrubString, scrubValue } from "#shared/observability";
 
 /**
  * Structured server logging, request ids, health contract, and cost
@@ -38,8 +38,12 @@ export function buildLogLine(input: LogInput): string {
   return JSON.stringify({
     ts: (input.now ?? new Date()).toISOString(),
     level: input.level,
-    event: input.event.slice(0, 80),
-    requestId: input.requestId,
+    event: /^[a-z0-9][a-z0-9_.-]{0,79}$/i.test(input.event)
+      ? input.event
+      : "event",
+    requestId: /^[A-Za-z0-9-]{8,64}$/.test(input.requestId)
+      ? input.requestId
+      : "invalid",
     ...(input.url ? { route: routeClass(input.url) } : {}),
     ...(input.status !== undefined ? { status: input.status } : {}),
     ...(input.durationMs !== undefined

@@ -272,11 +272,20 @@ export function validateSnapshot(
         "is not the supported version 1.",
     );
   }
-  if (!asString(snapshot.status).includes("non-displayed")) {
+  if (!asString(snapshot.status).startsWith("non-displayed")) {
     push(
       "schema-drift",
       `${kind}: status "${asString(snapshot.status)}" does not record ` +
         "the snapshot as non-displayed.",
+    );
+  }
+  if (
+    snapshot.runtimeDisplay !== undefined &&
+    !/sample/.test(asString(snapshot.runtimeDisplay))
+  ) {
+    push(
+      "schema-drift",
+      `${kind}: runtimeDisplay must record labeled sample serving.`,
     );
   }
   issues.push(
@@ -343,9 +352,22 @@ export function validateSnapshot(
           `${results.length} backtest results.`,
       );
     }
-    const placeIds = new Set(
-      places.map((place) => (isRecord(place) ? asString(place.placeId) : "")),
+    const placeIdList = places.map((place) =>
+      isRecord(place) ? asString(place.placeId) : "",
     );
+    const placeIds = new Set(placeIdList);
+    if (placeIds.size !== placeIdList.length || placeIds.has("")) {
+      push("schema-drift", "launch-evidence: duplicate or missing placeId.");
+    }
+    const resultIdList = results.map((result) =>
+      isRecord(result) ? asString(result.placeId) : "",
+    );
+    if (new Set(resultIdList).size !== resultIdList.length) {
+      push(
+        "schema-drift",
+        "launch-evidence: duplicate backtest result placeId.",
+      );
+    }
     for (const result of results) {
       if (isRecord(result) && !placeIds.has(asString(result.placeId))) {
         push(
@@ -512,8 +534,12 @@ function diffRows(
       const afterValue = after[spec.field];
       if (sameValue(beforeValue, afterValue)) continue;
       const delta = spec.numeric ? deltaBps(beforeValue, afterValue) : null;
+      // A numeric field changing from zero, null, or a formatted
+      // string to a real value has no delta; that is exactly the
+      // unreviewed jump the gate exists to catch.
       const valueAnomaly =
-        delta !== null && Math.abs(delta) > ANOMALY_VALUE_DELTA_BPS;
+        (delta !== null && Math.abs(delta) > ANOMALY_VALUE_DELTA_BPS) ||
+        (spec.numeric === true && delta === null);
       changes.push({
         kind,
         id,
@@ -523,7 +549,9 @@ function diffRows(
         deltaBps: delta,
         anomaly: valueAnomaly || spec.anomalyOnChange === true,
         reason: valueAnomaly
-          ? `move over ${ANOMALY_VALUE_DELTA_BPS / 100}%`
+          ? delta === null
+            ? "numeric value appeared or changed type"
+            : `move over ${ANOMALY_VALUE_DELTA_BPS / 100}%`
           : spec.anomalyOnChange
             ? "gate, band, or blocker change"
             : null,

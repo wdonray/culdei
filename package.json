@@ -11,6 +11,7 @@
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@vitejs/plugin-vue": "6.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "2.6.0",
     "dynalite": "^4.0.0",
     "happy-dom": "21.0.4",
@@ -28,7 +29,7 @@
   "private": true,
   "scripts": {
     "build": "nuxt build",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run perf:budget && npm run test:e2e",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run perf:budget && npm run test:e2e",
     "data:refresh": "tsc scripts/refresh-evidence.ts --outDir $HOME/.cache/culdei-refresh-build --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck && node $HOME/.cache/culdei-refresh-build/scripts/refresh-evidence.js --write",
     "data:verify": "tsc scripts/refresh-evidence.ts --outDir $HOME/.cache/culdei-refresh-build --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck && node $HOME/.cache/culdei-refresh-build/scripts/refresh-evidence.js",
     "dev": "nuxt dev",
@@ -42,7 +43,8 @@
     "typecheck": "nuxt typecheck",
     "perf:budget": "node scripts/perf-budget.mjs",
     "data:seed-local": "tsc -p tsconfig.scripts.json && sed -i 's|require(\"#shared/|require(\"../../shared/|g' $HOME/.cache/culdei-seed-build/server/utils/*.js && sed -i 's|require(\"#shared/|require(\"../shared/|g' $HOME/.cache/culdei-seed-build/scripts/*.js && node $HOME/.cache/culdei-seed-build/scripts/seed-dynamo-local.js",
-    "data:export-seed": "tsc -p tsconfig.scripts.json && sed -i 's|require(\"#shared/|require(\"../../shared/|g' $HOME/.cache/culdei-seed-build/server/utils/*.js && sed -i 's|require(\"#shared/|require(\"../shared/|g' $HOME/.cache/culdei-seed-build/scripts/*.js && node $HOME/.cache/culdei-seed-build/scripts/export-seed.js"
+    "data:export-seed": "tsc -p tsconfig.scripts.json && sed -i 's|require(\"#shared/|require(\"../../shared/|g' $HOME/.cache/culdei-seed-build/server/utils/*.js && sed -i 's|require(\"#shared/|require(\"../shared/|g' $HOME/.cache/culdei-seed-build/scripts/*.js && node $HOME/.cache/culdei-seed-build/scripts/export-seed.js",
+    "test:coverage": "vitest run --coverage"
   },
   "type": "module"
 }

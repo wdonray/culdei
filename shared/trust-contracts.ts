@@ -121,7 +121,14 @@ export function validateListingLink(
   if (!renderableListingLinks(matrix).includes(rule)) {
     return { ok: false, issue: "gated-domain" };
   }
-  if (parsed.pathname !== "/" || parsed.search || parsed.hash) {
+  if (
+    parsed.pathname !== "/" ||
+    parsed.search ||
+    parsed.hash ||
+    parsed.port ||
+    parsed.username ||
+    parsed.password
+  ) {
     return { ok: false, issue: "deep-link" };
   }
   return { ok: true, rule };
@@ -272,8 +279,8 @@ export function attributionIssues(
     }
     if (
       contract.attributionRequired &&
-      contract.attributionText &&
-      !renderedText.includes(contract.attributionText)
+      (!contract.attributionText ||
+        !renderedText.includes(contract.attributionText))
     ) {
       issues.push(`${sourceId}: attribution missing`);
     }
@@ -332,7 +339,7 @@ export const CORRECTION_TTL_DAYS = 180;
 const PLACE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const PHONE_PATTERN =
-  /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]\d{3}[\s.-]\d{4}/;
+  /(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}/;
 const ALLOWED_KEYS = new Set(["placeId", "category", "field", "message"]);
 
 export type CorrectionParseResult =
@@ -364,7 +371,11 @@ export function parseCorrectionReport(input: unknown): CorrectionParseResult {
     }
   }
   const { placeId, category, field, message } = record;
-  if (typeof placeId !== "string" || !PLACE_ID.test(placeId)) {
+  if (
+    typeof placeId !== "string" ||
+    placeId.length > 64 ||
+    !PLACE_ID.test(placeId)
+  ) {
     return correctionFailure("invalid-place", "Choose a place and try again.");
   }
   if (

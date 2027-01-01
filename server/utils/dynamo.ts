@@ -307,6 +307,27 @@ function optionalInteger(item: DynamoItem, field: string): number | undefined {
   return value;
 }
 
+function validatedDataMode(item: DynamoItem): "real" | "sample" {
+  // Missing means a pre-dataMode seed item (real snapshot); any
+  // other value is corruption and must not label data as real.
+  if (item.dataMode === undefined || item.dataMode === "real") return "real";
+  if (item.dataMode === "sample") return "sample";
+  throw new Error(`Stored item ${item.pk} field dataMode is invalid.`);
+}
+
+function requireRange(
+  item: DynamoItem,
+  field: string,
+  min: number,
+  max: number,
+): number {
+  const value = requireInteger(item, field);
+  if (value < min || value > max) {
+    throw new Error(`Stored item ${item.pk} field ${field} is out of range.`);
+  }
+  return value;
+}
+
 export function itemToPlace(item: DynamoItem): StoredPlace {
   if (item.itemType !== "place") {
     throw new Error(`Item ${item.pk} is not a place item.`);
@@ -318,6 +339,14 @@ export function itemToPlace(item: DynamoItem): StoredPlace {
   ) {
     throw new Error(
       `Stored item ${item.pk} field relativeMoeBps must be an integer or null.`,
+    );
+  }
+  if (
+    typeof relativeMoeBps === "number" &&
+    (relativeMoeBps < 0 || relativeMoeBps > 100_000)
+  ) {
+    throw new Error(
+      `Stored item ${item.pk} field relativeMoeBps is out of range.`,
     );
   }
   const annualUtilitiesCents = item.annualUtilitiesCents;
@@ -336,11 +365,21 @@ export function itemToPlace(item: DynamoItem): StoredPlace {
     name: requireString(item, "name"),
     state: requireString(item, "state"),
     ...(typeof item.zip === "string" ? { zip: item.zip } : {}),
-    modeledPriceCents: requireInteger(item, "modeledPriceCents"),
-    annualTaxCents: requireInteger(item, "annualTaxCents"),
-    annualInsuranceCents: requireInteger(item, "annualInsuranceCents"),
-    closingBps: requireInteger(item, "closingBps"),
-    distanceMiles: requireInteger(item, "distanceMiles"),
+    modeledPriceCents: requireRange(
+      item,
+      "modeledPriceCents",
+      1,
+      1_000_000_000_00,
+    ),
+    annualTaxCents: requireRange(item, "annualTaxCents", 0, 100_000_000_00),
+    annualInsuranceCents: requireRange(
+      item,
+      "annualInsuranceCents",
+      0,
+      100_000_000_00,
+    ),
+    closingBps: requireRange(item, "closingBps", 0, 2_000),
+    distanceMiles: requireRange(item, "distanceMiles", 0, 10_000),
     sourceLabel: requireString(item, "sourceLabel"),
     sourceDate: requireString(item, "sourceDate"),
     qualityLabel: requireString(item, "qualityLabel"),
@@ -362,7 +401,7 @@ export function itemToPlace(item: DynamoItem): StoredPlace {
       optionalInteger(item, "monthlyUtilitiesCents") ?? null,
     priceRangeLowCents: optionalInteger(item, "priceRangeLowCents") ?? null,
     priceRangeHighCents: optionalInteger(item, "priceRangeHighCents") ?? null,
-    dataMode: item.dataMode === "sample" ? "sample" : "real",
+    dataMode: validatedDataMode(item),
   };
 }
 
@@ -450,10 +489,13 @@ export function itemToPublishState(item: DynamoItem): PublishState {
   ) {
     throw new Error(`Stored item ${item.pk} has invalid snapshot ids.`);
   }
+  if (current === "" || previous === "") {
+    throw new Error(`Stored item ${item.pk} has invalid snapshot ids.`);
+  }
   return {
     currentSnapshotId: current as string | null,
     previousSnapshotId: previous as string | null,
-    version: requireInteger(item, "version"),
+    version: requireRange(item, "version", 0, Number.MAX_SAFE_INTEGER),
   };
 }
 
@@ -606,6 +648,65 @@ export class InMemoryTransport implements DynamoTransport {
   }
 }
 
+function validatedNearbyRows(item: DynamoItem): NearbyRow[] {
+  if (!Array.isArray(item.rows)) {
+    throw new Error(`Stored item ${item.pk} field rows must be an array.`);
+  }
+  const intFields = [
+    "distanceTenthsMile",
+    "monthlyOwningCents",
+    "monthlyDeltaCents",
+    "priceDriverCents",
+    "taxDriverCents",
+    "insuranceDriverCents",
+    "maintenanceDriverCents",
+    "modeledPriceCents",
+    "relativeMoeBps",
+  ] as const;
+  for (const row of item.rows as unknown[]) {
+    if (typeof row !== "object" || row === null) {
+      throw new Error(`Stored item ${item.pk} has a corrupt nearby row.`);
+    }
+    const record = row as Record<string, unknown>;
+    for (const field of ["geoid", "name", "state"]) {
+      if (typeof record[field] !== "string" || !record[field]) {
+        throw new Error(`Stored item ${item.pk} has a corrupt nearby row.`);
+      }
+    }
+    for (const field of intFields) {
+      const value = record[field];
+      if (typeof value !== "number" || !Number.isInteger(value)) {
+        throw new Error(`Stored item ${item.pk} has a corrupt nearby row.`);
+      }
+    }
+    if (
+      (record.modeledPriceCents as number) <= 0 ||
+      (record.distanceTenthsMile as number) < 0 ||
+      (record.relativeMoeBps as number) < 0 ||
+      (record.monthlyOwningCents as number) < 0
+    ) {
+      throw new Error(`Stored item ${item.pk} has a corrupt nearby row.`);
+    }
+    for (const field of [
+      "annualTaxCents",
+      "annualInsuranceCents",
+      "monthlyUtilitiesCents",
+      "priceRangeLowCents",
+      "priceRangeHighCents",
+    ]) {
+      const value = record[field];
+      if (
+        value !== undefined &&
+        value !== null &&
+        (typeof value !== "number" || !Number.isInteger(value) || value < 0)
+      ) {
+        throw new Error(`Stored item ${item.pk} has a corrupt nearby row.`);
+      }
+    }
+  }
+  return item.rows as NearbyRow[];
+}
+
 export interface CurrentSnapshot {
   state: PublishState;
   manifests: DynamoItem[];
@@ -673,8 +774,8 @@ export class CuldeiRepository {
     return {
       snapshotId,
       originPlaceId,
-      radiusMiles: requireInteger(item, "radiusMiles"),
-      rows: item.rows as NearbyRow[],
+      radiusMiles: requireRange(item, "radiusMiles", 0, 1_000),
+      rows: validatedNearbyRows(item),
     };
   }
 
@@ -758,7 +859,11 @@ export class CuldeiRepository {
     const stale = manifests.some((manifest) => {
       const retrievedAt = Date.parse(String(manifest.retrievedAt));
       return (
-        Number.isNaN(retrievedAt) || now.getTime() - retrievedAt > staleAfterMs
+        Number.isNaN(retrievedAt) ||
+        now.getTime() - retrievedAt > staleAfterMs ||
+        // A future-dated manifest (bad seed date) must not pin
+        // "real" data forever; allow one day of clock skew.
+        retrievedAt - now.getTime() > 24 * 3600 * 1000
       );
     });
     return { state, manifests, stale, missing: manifests.length === 0 };
