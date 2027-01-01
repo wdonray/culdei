@@ -47,12 +47,44 @@ describe("place launch gate", () => {
     expect(findGatedPlace("")).toBeUndefined();
   });
 
-  it("requires place specific notes before a page can index", () => {
+  it("a status flip alone never publishes a place", () => {
     const hamburg = findGatedPlace("hamburg-nj")!;
-    expect(isIndexable({ ...hamburg, status: "indexable" })).toBe(true);
-    expect(isIndexable({ ...hamburg, status: "indexable", notes: [] })).toBe(
-      false,
-    );
+    expect(isIndexable({ ...hamburg, status: "indexable" })).toBe(false);
+    expect(
+      isIndexable({ ...hamburg, status: "indexable", launchReady: true }),
+    ).toBe(false);
+  });
+
+  it("indexable needs launchReady, all gates, notes, and a unique intro", () => {
+    const hamburg = findGatedPlace("hamburg-nj")!;
+    const intro =
+      "Hamburg is modeled from the Census ACS 2020-2024 median home value trended with FHFA county prices, giving a current range near $307,000 to $366,000 before any listing is considered. The median property tax anchor is about $8,553 a year and the utilities basket about $409 a month, so the monthly question here is mostly tax and loan together. Enter your budget and cash to see both totals.";
+    const ready = {
+      ...hamburg,
+      status: "indexable" as const,
+      launchReady: true,
+      gates: {
+        dataQuality: true,
+        nearbyCoverage: true,
+        sourceAndDate: true,
+        uniqueIntro: true,
+        serpReview: true,
+        legalCopy: true,
+      },
+      intro,
+    };
+    expect(isIndexable(ready, [ready])).toBe(true);
+    expect(isIndexable({ ...ready, notes: [] }, [ready])).toBe(false);
+    expect(isIndexable({ ...ready, intro: "" }, [ready])).toBe(false);
+    for (const gate of Object.keys(ready.gates) as Array<
+      keyof typeof ready.gates
+    >) {
+      expect(
+        isIndexable({ ...ready, gates: { ...ready.gates, [gate]: false } }, [
+          ready,
+        ]),
+      ).toBe(false);
+    }
   });
 });
 
@@ -75,7 +107,10 @@ describe("SEO and share privacy", () => {
     const share = placeShareText({
       name: "Hamburg",
       state: "NJ",
+      slug: "hamburg-nj",
       monthlyLabel: "$3,730",
+      minimumCashLabel: "$35,108",
+      dataMode: "sample",
       sourceDate: "December 2026",
     });
     for (const text of [seo.title, seo.description, seo.canonical, share]) {
@@ -86,6 +121,19 @@ describe("SEO and share privacy", () => {
     }
     expect(share).toContain("Hamburg, NJ");
     expect(share).toContain("$3,730");
+    expect(share).toContain("Sample data");
+    expect(share).toContain("https://culdei.com/places/hamburg-nj");
+    const realShare = placeShareText({
+      name: "Hamburg",
+      state: "NJ",
+      slug: "hamburg-nj",
+      monthlyLabel: "$3,483",
+      minimumCashLabel: "$33,249",
+      dataMode: "real",
+      sourceDate: "2027-01-01",
+    });
+    expect(realShare).toContain("ACS 2020-2024 + FHFA");
+    expect(realShare).not.toContain("Sample data");
   });
 });
 
@@ -145,21 +193,39 @@ describe("trust and guide content", () => {
     expect(GUIDES.map((guide) => guide.readMinutes)).toEqual([4, 5, 3]);
   });
 
-  it("keeps the static sitemap in sync with the registry", () => {
+  it("keeps the static sitemap exactly in sync with the registry", () => {
     const sitemap = readFileSync(
       join(process.cwd(), "public/sitemap.xml"),
       "utf8",
     );
-    for (const path of sitemapPaths()) {
-      expect(sitemap).toContain(`https://culdei.com${path}<`);
-    }
-    expect(sitemap).not.toContain("/places/");
+    const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (match) => match[1],
+    );
+    expect(locs).toEqual(
+      sitemapPaths().map((path) => `https://culdei.com${path}`),
+    );
     const robots = readFileSync(
       join(process.cwd(), "public/robots.txt"),
       "utf8",
     );
     expect(robots).toContain("Disallow: /api/");
     expect(robots).toContain("Sitemap: https://culdei.com/sitemap.xml");
+    // Preview stays noindex at the header layer until launch (#142).
+    const headers = readFileSync(join(process.cwd(), "customHttp.yml"), "utf8");
+    expect(headers).toContain("X-Robots-Tag");
+    expect(headers).toContain("noindex, nofollow");
+  });
+
+  it("ships a PNG Open Graph image at the declared size", () => {
+    const png = readFileSync(join(process.cwd(), "public/og-default.png"));
+    expect(png.subarray(0, 8)).toEqual(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    );
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+    const seo = placeSeo(findGatedPlace("hamburg-nj")!);
+    expect(seo.ogImage).toBe("https://culdei.com/og-default.png");
+    expect(seo.ogImageAlt.length).toBeGreaterThan(10);
   });
 });
 

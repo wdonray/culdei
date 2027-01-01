@@ -9,9 +9,21 @@
  * results until real place data is solid enough.
  */
 
+import { introGateFailures } from "#shared/launch-set";
+
 export const SITE_ORIGIN = "https://culdei.com";
 
 export type PlaceGateStatus = "indexable" | "tool-only";
+
+/** The six launch gates from docs/evidence/launch-places.md. */
+export interface PlaceLaunchGates {
+  dataQuality: boolean;
+  nearbyCoverage: boolean;
+  sourceAndDate: boolean;
+  uniqueIntro: boolean;
+  serpReview: boolean;
+  legalCopy: boolean;
+}
 
 export interface GatedPlace {
   slug: string;
@@ -24,6 +36,15 @@ export interface GatedPlace {
   gateReason: string;
   /** Place specific facts. A page without these does not ship. */
   notes: string[];
+  /**
+   * Launch state mirrors data/launch-places.json. Indexation needs
+   * every gate passed, launchReady, and a unique intro passing the
+   * intro gate; a status flip alone never publishes a place (#135).
+   */
+  launchReady: boolean;
+  gates: PlaceLaunchGates;
+  /** Reviewed unique intro; empty until written and reviewed. */
+  intro: string;
 }
 
 export const GATED_PLACES: readonly GatedPlace[] = [
@@ -41,6 +62,16 @@ export const GATED_PLACES: readonly GatedPlace[] = [
       "Property tax is a large share here. Check the actual tax bill.",
       "The modeled price range is wide. Typical price is not a listing price.",
     ],
+    launchReady: false,
+    gates: {
+      dataQuality: false,
+      nearbyCoverage: false,
+      sourceAndDate: false,
+      uniqueIntro: false,
+      serpReview: false,
+      legalCopy: false,
+    },
+    intro: "",
   },
 ];
 
@@ -48,8 +79,17 @@ export function findGatedPlace(slug: string): GatedPlace | undefined {
   return GATED_PLACES.find((place) => place.slug === slug);
 }
 
-export function isIndexable(place: GatedPlace): boolean {
-  return place.status === "indexable" && place.notes.length > 0;
+export function isIndexable(
+  place: GatedPlace,
+  others: readonly GatedPlace[] = GATED_PLACES,
+): boolean {
+  if (place.status !== "indexable" || !place.launchReady) return false;
+  if (place.notes.length === 0) return false;
+  if (!Object.values(place.gates).every(Boolean)) return false;
+  const otherIntros = others
+    .filter((other) => other.slug !== place.slug && other.intro)
+    .map((other) => other.intro);
+  return introGateFailures(place.intro, otherIntros).length === 0;
 }
 
 export interface SeoFields {
@@ -61,6 +101,8 @@ export interface SeoFields {
   ogDescription: string;
   ogUrl: string;
   ogImage: string;
+  ogImageAlt: string;
+  ogSiteName: string;
 }
 
 /**
@@ -83,7 +125,9 @@ export function buildSeo(input: {
     ogTitle: input.title,
     ogDescription: input.description,
     ogUrl: canonical,
-    ogImage: `${SITE_ORIGIN}/og-default.svg`,
+    ogImage: `${SITE_ORIGIN}/og-default.png`,
+    ogImageAlt: "Culdei. Can you actually afford to live there?",
+    ogSiteName: "Culdei",
   };
 }
 
@@ -96,16 +140,29 @@ export function placeSeo(place: GatedPlace): SeoFields {
   });
 }
 
-/** Share text carries the place and typical cost, never entered money. */
+/**
+ * Share text carries the place example and minimum cash, never
+ * entered budget or cash. Sample mode says so; real mode names the
+ * ACS/FHFA vintage. The place canonical URL rides along so the
+ * summary can drive a visit without any personal amounts (#135).
+ */
 export function placeShareText(input: {
   name: string;
   state: string;
+  slug: string;
   monthlyLabel: string;
+  minimumCashLabel: string;
+  dataMode: "real" | "sample";
   sourceDate: string;
 }): string {
+  const source =
+    input.dataMode === "real"
+      ? `ACS 2020-2024 + FHFA through 2025, modeled estimate, ${input.sourceDate}, not a listing.`
+      : `Sample data, ${input.sourceDate}; modeled estimate, not a listing.`;
   return [
-    `${input.name}, ${input.state}: typical owning cost is about ${input.monthlyLabel} a month before utilities.`,
-    `Modeled estimate, ${input.sourceDate}. See if it fits your budget and cash on Culdei.`,
+    `${input.name}, ${input.state} example: ${input.monthlyLabel} a month before utilities. Minimum cash to buy: ${input.minimumCashLabel}.`,
+    source,
+    `See if it fits your budget and cash: ${SITE_ORIGIN}/places/${input.slug}`,
     "Education only, not financial advice or loan approval.",
   ].join("\n");
 }
@@ -401,7 +458,9 @@ export function sitemapPaths(): string[] {
     "/guides",
     ...GUIDES.map((guide) => guide.path),
     ...TRUST_PAGES.map((page) => page.path),
-    ...GATED_PLACES.filter(isIndexable).map((place) => `/places/${place.slug}`),
+    ...GATED_PLACES.filter((place) => isIndexable(place)).map(
+      (place) => `/places/${place.slug}`,
+    ),
   ];
 }
 

@@ -582,3 +582,49 @@ and footer hold approved geometry and tokens. No sideways
 overflow at 390px in any tab, light or dark; focus ring lands on
 "Show fewer places" after keyboard expansion. Sample Hamburg
 result unchanged ($3,727 a month, $35,108 cash needed).
+
+## Place pages audit (Jan 1, 2027, #135)
+
+Designer/PM/marketing/legal justification, recorded before frontend
+changes. No launch, domain, indexation, sitemap submission, or
+launchReady change. Hamburg stays tool-only and noindex; the audit
+hardens the gate so a status flip alone can never publish a place:
+indexable requires launchReady, all six launch gates passed, and a
+unique intro passing the intro gate against the other intros.
+
+Order: breadcrumb, title, example answer, scenario and source,
+stat evidence, embedded check, notes, nearby, share, outbound.
+The place-page figures are an example scenario (default cash, down
+payment, modeled median price, rate, term, no HOA), named next to
+the figures, never as an intrinsic typical cost. One wrapping
+source line replaces the chips; the unsupported income margin chip
+is deleted; the not-in-search note moves under About this estimate.
+Breadcrumb is Check a place, then the current place. Stat labels
+name modeled median price (all sizes and types, not a listing),
+example monthly cost, and minimum cash to buy with its composition.
+Embedded check reuses homepage validation wording, bounds, and
+extra-zero hints; answer scrolls into view and takes focus.
+Nearby table names the same example, distance from the place under
+each name, empty state, and the farther tier under its own heading,
+never called nearby and never re-sorted. Share sits below the form
+as Copy place summary: example cost and minimum cash, sample or
+ACS/FHFA source named, place canonical URL, no entered budget or
+cash. Open Graph image is a 1200x630 PNG with dimensions and alt.
+
+Traceability: PRD place pages and launch set, marketing quality
+gate, legal no-score and outbound rules, launch-places evidence
+gates, never-lost source-before-figure and one-next-action rules.
+Hamburg golden values and empty budget/cash are unchanged.
+
+Design review: full-page desktop and 390px screenshots of the
+Hamburg place page, light and dark, compared element by element
+before merge.
+
+Designer critic pass (Jan 1, #135): PASS. Full-page desktop and
+390px screenshots, light and dark, compared element by element:
+breadcrumb, example lede with scenario and source lines, stat
+cards, embedded check, share below the form, notes with the
+not-in-search note, nearby table with distance under each name,
+outbound disclosure, and footer hold approved geometry and
+tokens. No sideways overflow at 390px in either theme; Hamburg
+golden unchanged ($3,727 a month, $35,108 minimum cash).

@@ -16,13 +16,24 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   ).toBeVisible();
   await expect(page.getByText(/stays out of search results/)).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Typical price" }),
+    page.getByRole("heading", { name: /modeled (median )?price/i }),
+  ).toBeVisible();
+  await expect(page.getByText(/Example cost:/)).toBeVisible();
+  await expect(page.getByText(/Example uses \$50,000 cash/)).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Breadcrumb" })
+      .getByRole("link", { name: "Check a place" }),
   ).toBeVisible();
   await expect(page.getByText("Nearby places by monthly cost")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "See current listings on Homes.com" }),
   ).toHaveAttribute("href", "https://www.homes.com/");
-  await expect(page.getByText("Income margin of error: high")).toBeVisible();
+  await expect(page.getByText("Income margin of error: high")).toHaveCount(0);
+  await expect(page.getByText(/mi from Hamburg/).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copy place summary" }),
+  ).toBeVisible();
   await expect(page.getByText(/Save \$/).first()).toBeVisible();
   // Embedded check answers on the place page itself. Budget and cash
   // start empty (#187); entering the golden numbers repeats the

@@ -2394,6 +2394,55 @@ a {
   margin-top: var(--space-16);
 }
 
+/* Place audit: scenario and source sit with the figures. */
+.place-scenario,
+.place-source,
+.place-gate-note,
+.place-attribution {
+  max-width: 68ch;
+  color: var(--color-secondary);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+
+.place-source {
+  font-weight: var(--weight-semibold);
+}
+
+.place-share-block {
+  margin-top: var(--space-20);
+}
+
+.nearby-distance {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--text-meta);
+  font-weight: var(--weight-semibold);
+  white-space: normal;
+}
+
+.nearby-table tbody th {
+  white-space: normal;
+}
+
+.farther-list {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.farther-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--space-8);
+  color: var(--color-body-copy);
+}
+
 .place-outbound {
   margin-top: var(--space-20);
 }
@@ -2441,6 +2490,7 @@ a {
   .trust-tabs,
   .callout-action,
   .place-check,
+  .place-share-block,
   .site-footer,
   .hero,
   .sticky-summary,
