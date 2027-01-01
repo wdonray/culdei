@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  PhArrowRight,
   PhBookmarkSimple,
   PhBuildings,
   PhCar,
@@ -378,7 +379,9 @@ function clearSaved(): void {
         class="summary-tile"
         @click="selectTab('breakdown', { push: true, scrollToTabs: true })"
       >
-        <span class="summary-tile-label">Monthly fit</span>
+        <span class="summary-tile-label"
+          >Monthly fit <PhArrowRight :size="20" aria-hidden="true"
+        /></span>
         <strong>{{ MONTHLY_LABELS[monthly] }}</strong>
         <span>
           {{ formatMoney(result.owningMonthlyCents) }} per month vs
@@ -390,7 +393,9 @@ function clearSaved(): void {
         class="summary-tile"
         @click="selectTab('cash-needed', { push: true, scrollToTabs: true })"
       >
-        <span class="summary-tile-label">Cash readiness</span>
+        <span class="summary-tile-label"
+          >Cash readiness <PhArrowRight :size="20" aria-hidden="true"
+        /></span>
         <strong>{{ CASH_LABELS[cash] }}</strong>
         <span v-if="result.cashGapCents > 0">
           {{ formatMoney(result.cashGapCents) }} gap of
