@@ -130,3 +130,8 @@ content-sized height, first-line icon alignment, no one-off banners.
 Homepage initial state: prefilled sample numbers plus compact Sample
 preview in hero; full result hidden until explicit submit (saved
 numbers/hash may reveal). Do not pre-reveal full verdict below CTA.
+
+Cleared-input guardrail: stale preview amounts/verdict words must not
+show against edited or blank fields. Preview paused, truthful CTA/status/
+placeholder per docs/design/never-lost.md; previous result only after a
+real submit/hash reveal.

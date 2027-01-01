@@ -41,36 +41,91 @@ const utilitiesInput = ref("285");
 const hoaInput = ref("");
 const errors = reactive({ place: "", budget: "", cash: "" });
 const placeSuccess = ref("");
-const status = ref("Sample numbers. Change any number.");
+const statusOverride = ref("");
 const pending = ref(false);
 const resultUpdated = ref(false);
-const lastSubmitted = ref("");
+const lastSubmitted = ref<CalculateRequest | null>(null);
 const hasSubmitted = ref(false);
 const resultRevealed = ref(false);
-const currentInputs = computed(() =>
-  [
-    placeInput.value,
-    budgetInput.value,
-    cashInput.value,
-    rateInput.value,
-    utilitiesInput.value,
-    hoaInput.value,
-  ].join("|"),
+const currentRequest = computed<CalculateRequest | null>(() => {
+  const place = placeInput.value.trim().toLowerCase();
+  const placeId = ["hamburg, nj", "hamburg", "07419"].includes(place)
+    ? "hamburg-nj"
+    : "";
+  const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
+  const cashCents = parseMoneyInput(cashInput.value);
+  const rateBps = parseRateInput(rateInput.value);
+  const utilitiesCents = parseMoneyInput(utilitiesInput.value);
+  const hoaCents = hoaInput.value.trim()
+    ? parseMoneyInput(hoaInput.value)
+    : null;
+  if (
+    !placeId ||
+    monthlyBudgetCents === null ||
+    monthlyBudgetCents < 10_000 ||
+    cashCents === null ||
+    rateBps === null ||
+    utilitiesCents === null ||
+    (hoaInput.value.trim() && hoaCents === null)
+  ) {
+    return null;
+  }
+  return {
+    placeId,
+    monthlyBudgetCents,
+    cashCents,
+    rateBps,
+    utilitiesCents,
+    hoaCents,
+  };
+});
+function sameRequest(
+  a: CalculateRequest | null,
+  b: CalculateRequest | null,
+): boolean {
+  return Boolean(a && b && JSON.stringify(a) === JSON.stringify(b));
+}
+const isSample = computed(() =>
+  sameRequest(currentRequest.value, DEFAULT_REQUEST),
 );
 const inputsDirty = computed(
   () =>
-    Boolean(lastSubmitted.value) && currentInputs.value !== lastSubmitted.value,
+    Boolean(lastSubmitted.value) &&
+    !sameRequest(currentRequest.value, lastSubmitted.value),
 );
-watch(currentInputs, () => {
-  if (pending.value) return;
-  if (inputsDirty.value) {
-    resultUpdated.value = false;
-    status.value = "Your numbers changed. Update the result.";
-  } else if (status.value.startsWith("Your numbers changed")) {
-    status.value = hasSubmitted.value
-      ? "Result ready below."
-      : "Sample numbers. Change any number.";
-  }
+const previewPaused = computed(
+  () => inputsDirty.value || (!hasSubmitted.value && !isSample.value),
+);
+const status = computed(() => {
+  if (statusOverride.value) return statusOverride.value;
+  if (pending.value) return "Calculating your cost.";
+  if (inputsDirty.value) return "Your numbers changed. Update the result.";
+  if (hasSubmitted.value) return "Result ready below.";
+  if (isSample.value) return "Sample numbers. Change any number.";
+  return currentRequest.value
+    ? "Your numbers are ready. See the result."
+    : "Finish your numbers to see the result.";
+});
+watch([placeInput, budgetInput, cashInput], () => {
+  statusOverride.value = "";
+  resultUpdated.value = false;
+  // Errors clear live once the field is fixed; empty stays guidance, not red,
+  // until a submit attempt.
+  if (errors.place && currentRequest.value) errors.place = "";
+  if (
+    errors.budget &&
+    parseMoneyInput(budgetInput.value) !== null &&
+    (parseMoneyInput(budgetInput.value) ?? 0) >= 10_000
+  )
+    errors.budget = "";
+  if (errors.cash && parseMoneyInput(cashInput.value) !== null)
+    errors.cash = "";
+  if (
+    ["hamburg, nj", "hamburg", "07419"].includes(
+      placeInput.value.trim().toLowerCase(),
+    )
+  )
+    errors.place = "";
 });
 
 const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
@@ -85,25 +140,27 @@ const resultStale = computed(() =>
     : false,
 );
 
-const supportedPlace = computed(() =>
-  ["hamburg, nj", "hamburg", "07419"].includes(
-    placeInput.value.trim().toLowerCase(),
-  ),
-);
 const ctaLabel = computed(() => {
-  if (!supportedPlace.value) return "See the Hamburg sample";
-  return inputsDirty.value
-    ? "Update the result for Hamburg"
-    : "See the result for Hamburg";
+  if (inputsDirty.value) return "Update the result for Hamburg";
+  if (!hasSubmitted.value && !isSample.value) return "See the result";
+  return "See the result for Hamburg";
+});
+const placeholderCopy = computed(() => {
+  if (isSample.value)
+    return "Check the sample numbers, change any number, then press the button.";
+  return currentRequest.value
+    ? "Press the button to see your result."
+    : "Enter your numbers above, then press the button.";
 });
 
 onMounted(() => {
-  if (window.location.hash) resultRevealed.value = true;
-  const saved = readSavedInputs();
-  if (!saved) {
-    lastSubmitted.value = currentInputs.value;
-    return;
+  if (window.location.hash) {
+    resultRevealed.value = true;
+    hasSubmitted.value = true;
+    lastSubmitted.value = { ...DEFAULT_REQUEST };
   }
+  const saved = readSavedInputs();
+  if (!saved) return;
   placeInput.value = saved.place;
   budgetInput.value = saved.budget;
   cashInput.value = saved.cash;
@@ -152,7 +209,7 @@ function saveInputs(): void {
       }),
     );
   } catch {
-    status.value = "This browser could not save your numbers.";
+    statusOverride.value = "This browser could not save your numbers.";
   }
 }
 
@@ -198,7 +255,7 @@ function validate(): CalculateRequest | null {
     utilitiesCents === null ||
     errors.budget
   ) {
-    status.value = "Check the highlighted fields.";
+    statusOverride.value = "Check the highlighted fields.";
     return null;
   }
   return {
@@ -225,17 +282,16 @@ async function submit(scrollToResult = true): Promise<void> {
   }
   pending.value = true;
   resultUpdated.value = false;
-  status.value = "Calculating your cost.";
+  statusOverride.value = "";
   try {
     result.value = await $fetch<CalculateResponse>("/api/calculate", {
       method: "POST",
       body: request,
     });
     saveInputs();
-    lastSubmitted.value = currentInputs.value;
+    lastSubmitted.value = request;
     hasSubmitted.value = true;
     resultRevealed.value = true;
-    status.value = "Result ready below.";
     resultUpdated.value = true;
     if (scrollToResult) {
       await nextTick();
@@ -251,7 +307,7 @@ async function submit(scrollToResult = true): Promise<void> {
       heading?.focus({ preventScroll: true });
     }
   } catch {
-    status.value = "We could not calculate your cost. Try again.";
+    statusOverride.value = "We could not calculate your cost. Try again.";
   } finally {
     pending.value = false;
   }
@@ -285,11 +341,44 @@ function applyAssumptions(values: {
             Free to use
           </li>
         </ul>
-        <aside v-if="result" class="sample-preview" aria-label="Sample preview">
+        <aside
+          v-if="result"
+          class="sample-preview"
+          :aria-label="
+            previewPaused
+              ? 'Preview paused'
+              : hasSubmitted
+                ? 'Your preview'
+                : 'Sample preview'
+          "
+        >
           <p class="sample-preview-eyebrow">
-            {{ hasSubmitted ? "Your preview" : "Sample preview" }}
+            {{
+              previewPaused
+                ? "Preview paused"
+                : hasSubmitted
+                  ? "Your preview"
+                  : "Sample preview"
+            }}
           </p>
-          <dl>
+          <template v-if="previewPaused">
+            <dl aria-hidden="true">
+              <div>
+                <dt>Monthly cost</dt>
+                <dd><strong>Not yet</strong></dd>
+              </div>
+              <div>
+                <dt>Cash needed</dt>
+                <dd><strong>Not yet</strong></dd>
+              </div>
+              <div>
+                <dt>Nearby</dt>
+                <dd><span>Not yet</span></dd>
+              </div>
+            </dl>
+            <p>Enter your numbers to see a preview.</p>
+          </template>
+          <dl v-else>
             <div>
               <dt>Monthly cost</dt>
               <dd>
@@ -317,10 +406,22 @@ function applyAssumptions(values: {
             </div>
             <div>
               <dt>Nearby</dt>
-              <dd><span>Lower-cost places included</span></dd>
+              <dd>
+                <span>{{
+                  result.nearby.some((n) => n.monthlyDeltaCents < 0)
+                    ? "Lower-cost places included"
+                    : "Nearby places included"
+                }}</span>
+              </dd>
             </div>
           </dl>
-          <p>Full result opens when you press the button.</p>
+          <p v-if="!previewPaused">
+            {{
+              hasSubmitted
+                ? "Matches your result below."
+                : "Full result opens when you press the button."
+            }}
+          </p>
         </aside>
       </div>
 
@@ -419,7 +520,7 @@ function applyAssumptions(values: {
     <section v-else-if="result" class="result-placeholder">
       <p class="step-eyebrow">2 · Your result</p>
       <h2>Your full result will appear here.</h2>
-      <p>Check the sample numbers, change any number, then press the button.</p>
+      <p>{{ placeholderCopy }}</p>
     </section>
     <ResultState
       v-else

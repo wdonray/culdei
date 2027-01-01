@@ -85,8 +85,12 @@ test("invalid budget shows one-line error without layout shift or losing result"
 test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Place", { exact: true }).fill("Nowhere, ZZ");
-  await page.getByRole("button", { name: "See the Hamburg sample" }).click();
+  await expect(page.getByText("Preview paused")).toBeAttached();
+  await page
+    .getByRole("button", { name: "See the result", exact: true })
+    .click();
   await expect(page.getByText("Enter Hamburg, NJ or 07419.")).toBeVisible();
+  await expect(page.getByLabel("Place", { exact: true })).toBeFocused();
 
   await page.route("**/api/calculate", (route) =>
     route.fulfill({ status: 500, body: "failed" }),
@@ -558,4 +562,46 @@ test("headline verdict leads, evidence tiles follow", async ({ page }) => {
   expect(order.tiles).toBeLessThan(order.tabs);
   // Evidence strip, not white answer cards.
   expect(order.tileBackground).toBe("rgba(0, 0, 0, 0)");
+});
+
+test("cleared inputs pause preview and keep copy truthful", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByText("Sample preview")).toBeAttached();
+  await page.getByLabel("Monthly budget").fill("");
+  await page.getByLabel("Cash available").fill("");
+  await page.getByLabel("Place", { exact: true }).fill("");
+  await expect(page.getByText("Preview paused")).toBeAttached();
+  await expect(page.getByText("$3,727/mo")).toHaveCount(0);
+  await expect(
+    page.getByText("Finish your numbers to see the result."),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Enter your numbers above, then press the button."),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "See the result", exact: true })
+    .click();
+  await expect(page.getByText("Check the highlighted fields.")).toBeVisible();
+  await expect(page.getByLabel("Place", { exact: true })).toBeFocused();
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Monthly budget").fill("4000");
+  await page.getByLabel("Cash available").fill("50000");
+  await expect(
+    page.getByText("Your numbers are ready. See the result."),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Press the button to see your result."),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "See the result", exact: true })
+    .click();
+  await expect(page.getByText("Your preview")).toBeAttached();
+  await page.getByLabel("Monthly budget").fill("");
+  await expect(page.getByText("Preview paused")).toBeAttached();
+  await expect(
+    page.getByRole("button", { name: "Update the result for Hamburg" }),
+  ).toBeVisible();
+  await expect(page.getByText("2 · Previous result")).toBeVisible();
 });
