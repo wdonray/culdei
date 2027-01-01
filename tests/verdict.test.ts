@@ -119,7 +119,8 @@ describe("copy guardrails", () => {
     expect(all).toContain("kul-DAY. Can you afford to live there?");
     expect(all).toContain("Can you");
     expect(all).toContain("actually afford");
-    expect(all).toContain("Total cost · sample data");
+    expect(all).toContain("Cash readiness");
+    expect(all).toContain("education only");
     expect(all.toLowerCase()).not.toContain("modelled");
     expect(all.toLowerCase()).not.toContain("for this slice");
   });

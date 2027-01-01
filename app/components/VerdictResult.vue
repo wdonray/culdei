@@ -8,7 +8,14 @@ import {
   PhShieldCheck,
 } from "@phosphor-icons/vue";
 import type { CalculateResponse } from "#shared/contracts";
+import AxisBand from "~/components/AxisBand.vue";
 import { formatMoney } from "~/composables/format";
+import {
+  RESULT_SECTIONS,
+  nextSection,
+  sectionFromHash,
+  type ResultSectionId,
+} from "~/composables/resultTabs";
 import {
   CASH_LABELS,
   MONTHLY_LABELS,
@@ -37,39 +44,81 @@ const cashView = ref<"chart" | "table">("chart");
 const shareStatus = ref("");
 const showAllNearby = ref(false);
 const verdictHeading = ref<HTMLElement | null>(null);
-const stickyVisible = ref(false);
 
-function updateStickyVisibility(): void {
-  if (!verdictHeading.value) return;
-  stickyVisible.value = verdictHeading.value.getBoundingClientRect().top < 0;
+// Summary plus in-page tabs: both verdict axes stay visible above the tab
+// bar, and one detail panel shows at a time so the reader always knows
+// where to look. Panels stay in the DOM (hidden, never unmounted) for
+// print, find-in-page, and crawling.
+const activeTab = ref<ResultSectionId>("breakdown");
+const tablist = ref<HTMLElement | null>(null);
+const tabRefs = ref<(HTMLElement | null)[]>([]);
+
+function selectTab(
+  id: ResultSectionId,
+  options: { push?: boolean; focusTab?: boolean; scrollToTabs?: boolean } = {},
+): void {
+  const focusWasInPanel =
+    document.activeElement instanceof HTMLElement &&
+    document.activeElement.closest('[role="tabpanel"]') !== null;
+  activeTab.value = id;
+  if (options.push && window.location.hash !== `#${id}`) {
+    window.history.pushState(null, "", `#${id}`);
+  }
+  if (options.scrollToTabs) {
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    tablist.value?.scrollIntoView({
+      behavior: reduceMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  }
+  if (options.focusTab || focusWasInPanel) {
+    const index = RESULT_SECTIONS.findIndex((section) => section.id === id);
+    requestAnimationFrame(() => tabRefs.value[index]?.focus());
+  }
 }
 
-let stickyFrame = 0;
-function scheduleStickyUpdate(): void {
-  if (stickyFrame) return;
-  stickyFrame = window.requestAnimationFrame(() => {
-    stickyFrame = 0;
-    updateStickyVisibility();
-  });
+function onTabKeydown(event: KeyboardEvent, index: number): void {
+  let nextIndex: number | null = null;
+  if (event.key === "ArrowRight") {
+    nextIndex = (index + 1) % RESULT_SECTIONS.length;
+  } else if (event.key === "ArrowLeft") {
+    nextIndex = (index - 1 + RESULT_SECTIONS.length) % RESULT_SECTIONS.length;
+  } else if (event.key === "Home") {
+    nextIndex = 0;
+  } else if (event.key === "End") {
+    nextIndex = RESULT_SECTIONS.length - 1;
+  }
+  if (nextIndex === null) return;
+  event.preventDefault();
+  const section = RESULT_SECTIONS[nextIndex];
+  if (!section) return;
+  // Automatic activation: panels are local and cheap. Replace, not push,
+  // so arrow browsing does not flood history; Back still restores tabs
+  // chosen by click.
+  selectTab(section.id, { focusTab: true });
+  window.history.replaceState(null, "", `#${section.id}`);
+}
+
+function onHashChange(): void {
+  // Back to no hash restores the default Monthly panel.
+  selectTab(sectionFromHash(window.location.hash) ?? "breakdown");
 }
 
 onMounted(() => {
-  // The mobile summary appears only once the verdict heading has been
-  // reached, and hides again when the reader scrolls back above it, so it
-  // never covers the form on load. A scroll check (not only an
-  // IntersectionObserver) keeps it correct on anchor jumps that skip
-  // straight past the heading without intersecting it.
-  updateStickyVisibility();
-  window.addEventListener("scroll", scheduleStickyUpdate, {
-    passive: true,
-  });
-  window.addEventListener("resize", scheduleStickyUpdate);
+  const id = sectionFromHash(window.location.hash);
+  if (id) {
+    activeTab.value = id;
+    requestAnimationFrame(() =>
+      tablist.value?.scrollIntoView({ block: "start" }),
+    );
+  }
+  window.addEventListener("hashchange", onHashChange);
 });
 
 onBeforeUnmount(() => {
-  window.removeEventListener("scroll", scheduleStickyUpdate);
-  window.removeEventListener("resize", scheduleStickyUpdate);
-  if (stickyFrame) window.cancelAnimationFrame(stickyFrame);
+  window.removeEventListener("hashchange", onHashChange);
 });
 
 const monthly = computed<MonthlyBand>(() =>
@@ -86,16 +135,7 @@ const percentOver = computed(() => {
   return `${Math.abs(ratio * 100).toFixed(1)}% ${ratio >= 0 ? "over" : "under"}`;
 });
 
-interface Axis {
-  id: string;
-  title: string;
-  value: string;
-  bands: { id: string; label: string; tone: string }[];
-  activeIndex: number;
-  marker: string;
-}
-
-const axes = computed<Axis[]>(() => [
+const axes = computed(() => [
   {
     id: "monthly",
     title: "Monthly fit",
@@ -242,19 +282,20 @@ async function copySummary(): Promise<void> {
   }
 }
 
-function openDetail(id: string): void {
-  const detail = document.getElementById(id);
-  if (detail instanceof HTMLDetailsElement) detail.open = true;
-}
 function focusTarget(id: string): void {
   requestAnimationFrame(() => {
     document.getElementById(id)?.focus({ preventScroll: true });
   });
 }
-function goToDetail(id: string, headingId: string): void {
-  openDetail(id);
-  focusTarget(headingId);
-}
+const directive = computed(() => {
+  if (props.result.cashGapCents > 0) {
+    return "Cash needed first. That is the gap to close.";
+  }
+  if (props.result.monthlyDeltaCents > 0) {
+    return "Monthly cost first. That is the amount over budget.";
+  }
+  return "Monthly cost first, then Cash needed.";
+});
 function save(): void {
   emit("save");
   shareStatus.value = "Saved on this device.";
@@ -331,626 +372,683 @@ function clearSaved(): void {
       <a href="#check-place" @click="focusTarget('place')">Update it above</a>
       to see the new answer.
     </p>
-    <p class="next-step">
-      <strong>Next:</strong> read the monthly cost, then cash needed. Change
-      your numbers any time to update this answer.
-    </p>
-    <nav class="result-nav" aria-label="Result details">
-      <a
-        class="is-primary"
-        href="#breakdown"
-        @click="focusTarget('breakdown-heading')"
-        >Monthly cost</a
+    <div class="summary-tiles">
+      <button
+        type="button"
+        class="summary-tile"
+        @click="selectTab('breakdown', { push: true, scrollToTabs: true })"
       >
-      <a href="#cash-needed" @click="focusTarget('cash-heading')"
-        >Cash needed</a
-      >
-      <a href="#places" @click="goToDetail('places', 'nearby-heading')"
-        >Nearby places</a
-      >
-      <a href="#sources" @click="goToDetail('sources', 'move-heading')"
-        >Move context</a
-      >
-      <a class="is-escape" href="#check-place" @click="focusTarget('place')"
-        >Change numbers</a
-      >
-    </nav>
-
-    <div v-for="axis in axes" :key="axis.id" class="axis">
-      <div class="axis-head">
-        <h3>{{ axis.title }}</h3>
-        <span class="axis-value">{{ axis.value }}</span>
-      </div>
-      <div
-        class="bands"
-        role="img"
-        :aria-label="`${axis.title}: ${axis.bands[axis.activeIndex]?.label}. ${axis.value}`"
-      >
-        <span
-          v-for="(band, index) in axis.bands"
-          :key="band.id"
-          class="band"
-          :class="[
-            `band-${band.tone}`,
-            { 'is-active': index === axis.activeIndex },
-          ]"
-        >
-          {{ band.label }}
+        <span class="summary-tile-label">Monthly fit</span>
+        <strong>{{ MONTHLY_LABELS[monthly] }}</strong>
+        <span>
+          {{ formatMoney(result.owningMonthlyCents) }} per month vs
+          {{ formatMoney(result.monthlyBudgetCents) }} budget
         </span>
-      </div>
-      <div class="band-marker" aria-hidden="true">
-        <span
-          v-for="(band, index) in axis.bands"
-          :key="band.id"
-          class="marker-cell"
-        >
-          <span v-if="index === axis.activeIndex" class="marker">
-            <span class="marker-tick" />
-            {{ axis.marker }}
-          </span>
+      </button>
+      <button
+        type="button"
+        class="summary-tile"
+        @click="selectTab('cash-needed', { push: true, scrollToTabs: true })"
+      >
+        <span class="summary-tile-label">Cash readiness</span>
+        <strong>{{ CASH_LABELS[cash] }}</strong>
+        <span v-if="result.cashGapCents > 0">
+          {{ formatMoney(result.cashGapCents) }} gap of
+          {{ formatMoney(result.minimumCashCents) }} needed
         </span>
-      </div>
+        <span v-else>
+          Covers the {{ formatMoney(result.minimumCashCents) }} needed
+        </span>
+      </button>
     </div>
-
-    <p class="source-line">
-      Sources: ACS, FHFA · Sample data, {{ result.assumptions.sourceDate }} ·
-      {{ result.place.qualityLabel }}
+    <p class="next-step">
+      <strong>Next:</strong> {{ directive }}
+      <a href="#check-place" @click="focusTarget('place')">Change numbers</a>
+      any time to update this answer.
     </p>
 
-    <div class="verdict-grid">
-      <div class="verdict-main">
-        <section
-          id="breakdown"
-          class="card"
-          aria-labelledby="breakdown-heading"
-        >
-          <h3 id="breakdown-heading" class="card-title" tabindex="-1">
-            Monthly cost breakdown
-          </h3>
-          <p class="card-sub">
-            A lender payment is only part of the cost of owning a home. Culdei
-            labels each part.
-          </p>
-          <div
-            class="segmented view-toggle"
-            role="group"
-            aria-label="Breakdown view"
-          >
-            <button
-              type="button"
-              :aria-pressed="breakdownView === 'chart'"
-              :class="{ 'is-active': breakdownView === 'chart' }"
-              @click="breakdownView = 'chart'"
-            >
-              Chart
-            </button>
-            <button
-              type="button"
-              :aria-pressed="breakdownView === 'table'"
-              :class="{ 'is-active': breakdownView === 'table' }"
-              @click="breakdownView = 'table'"
-            >
-              Table
-            </button>
-          </div>
-          <div v-if="breakdownView === 'table'" class="table-wrap">
-            <table class="data-table">
-              <caption class="sr-only">
-                Monthly cost breakdown amounts
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Part</th>
-                  <th scope="col">Per month</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="row in [...lenderRows, ...otherRows]"
-                  :key="row.name"
-                >
-                  <th scope="row">{{ row.name }}</th>
-                  <td>{{ formatMoney(row.cents) }}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Total monthly cost</th>
-                  <td>{{ formatMoney(result.owningMonthlyCents) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div v-if="breakdownView === 'chart'" class="breakdown-group">
-            <div class="group-head">
-              <h4>Paid through the lender</h4>
-              <span>{{ formatMoney(result.lenderMonthlyCents) }}</span>
-            </div>
-            <div
-              v-for="row in lenderRows"
-              :key="row.name"
-              class="breakdown-row"
-            >
-              <div class="row-line">
-                <span class="row-name">{{ row.name }}</span>
-                <span class="row-amount">{{ formatMoney(row.cents) }}</span>
-              </div>
-              <p class="row-note">{{ row.note }}</p>
-              <div class="bar" aria-hidden="true">
-                <span
-                  class="bar-fill"
-                  :class="`fill-${row.tone}`"
-                  :style="{ width: barWidth(row.cents) }"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div v-if="breakdownView === 'chart'" class="breakdown-group">
-            <div class="group-head">
-              <h4>Other costs of owning</h4>
-              <span>{{ formatMoney(otherTotal) }}</span>
-            </div>
-            <div v-for="row in otherRows" :key="row.name" class="breakdown-row">
-              <div class="row-line">
-                <span class="row-name">{{ row.name }}</span>
-                <span class="row-amount">{{ formatMoney(row.cents) }}</span>
-              </div>
-              <p class="row-note">{{ row.note }}</p>
-              <div class="bar" aria-hidden="true">
-                <span
-                  class="bar-fill"
-                  :class="`fill-${row.tone}`"
-                  :style="{ width: barWidth(row.cents) }"
-                />
-              </div>
-            </div>
-          </div>
-
-          <p
-            v-if="result.breakdown.hoaCents === null"
-            class="row-note hoa-note"
-          >
-            Add HOA fees if this home has them. They are not in the total below.
-          </p>
-
-          <div class="total-bar">
-            <span>Total monthly cost</span>
-            <span>{{ formatMoney(totalCents) }} a month</span>
-          </div>
-
-          <div class="utilities-row">
-            <div class="row-line">
-              <span class="row-name">Utilities · estimate</span>
-              <span class="row-amount">
-                {{ formatMoney(result.utilitiesCents) }}
-              </span>
-            </div>
-            <p class="row-note">
-              Heating, water, and other household utilities. Not counted in the
-              total above unless you include it. Change it in Change
-              assumptions.
-            </p>
-            <label class="utilities-toggle">
-              <input v-model="includeUtilities" type="checkbox" />
-              Include utilities in the total
-            </label>
-          </div>
-        </section>
-
-        <slot name="assumptions" />
-
-        <div class="share-save">
-          <div class="share-buttons">
-            <button type="button" class="ghost-button" @click="copySummary">
-              <PhCopy :size="24" aria-hidden="true" />
-              Copy summary
-            </button>
-            <button type="button" class="ghost-button" @click="save">
-              <PhBookmarkSimple :size="24" aria-hidden="true" />
-              Save on this device
-            </button>
-          </div>
-          <p class="share-note">
-            Copy creates text only, with no budget or cash amounts. Saving keeps
-            your numbers on this device. On a shared device, clear them when you
-            are done.
-            <button type="button" class="text-button" @click="clearSaved">
-              Clear saved numbers
-            </button>
-          </p>
-          <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
-        </div>
-      </div>
-
-      <div class="verdict-side">
-        <section id="cash-needed" class="card" aria-labelledby="cash-heading">
-          <h3 id="cash-heading" class="card-title" tabindex="-1">
-            Cash needed before you move in
-          </h3>
-          <p class="card-sub">
-            See the parts of the total, what you have, and what is left or
-            missing.
-          </p>
-          <div
-            class="segmented view-toggle"
-            role="group"
-            aria-label="Cash view"
-          >
-            <button
-              type="button"
-              :aria-pressed="cashView === 'chart'"
-              :class="{ 'is-active': cashView === 'chart' }"
-              @click="cashView = 'chart'"
-            >
-              Chart
-            </button>
-            <button
-              type="button"
-              :aria-pressed="cashView === 'table'"
-              :class="{ 'is-active': cashView === 'table' }"
-              @click="cashView = 'table'"
-            >
-              Table
-            </button>
-          </div>
-          <div v-if="cashView === 'table'" class="table-wrap">
-            <table class="data-table">
-              <caption class="sr-only">
-                Cash needed amounts and shares of the total
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Part</th>
-                  <th scope="col">Share</th>
-                  <th scope="col">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="row in cashChart.parts" :key="row.label">
-                  <th scope="row">{{ row.label }}</th>
-                  <td>{{ cashPercent(row.percentOfTotal) }}</td>
-                  <td>{{ formatMoney(row.cents) }}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Total needed</th>
-                  <td>100%</td>
-                  <td>{{ formatMoney(result.minimumCashCents) }}</td>
-                </tr>
-                <tr>
-                  <th scope="row">You have</th>
-                  <td aria-label="Not part of the total" />
-                  <td>{{ formatMoney(result.cashCents) }}</td>
-                </tr>
-                <tr v-if="result.cashGapCents > 0">
-                  <th scope="row">Gap</th>
-                  <td aria-label="Not part of the total" />
-                  <td>{{ formatMoney(result.cashGapCents) }}</td>
-                </tr>
-                <tr v-else>
-                  <th scope="row">To spare</th>
-                  <td aria-label="Not part of the total" />
-                  <td>{{ formatMoney(cashChart.spareCents) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <figure v-if="cashView === 'chart'" class="cash-chart">
-            <figcaption class="sr-only">
-              One stacked bar shows the parts of the
-              {{ formatMoney(result.minimumCashCents) }} total needed. A second
-              bar on the same scale shows the
-              {{ formatMoney(result.cashCents) }} you have.
-              <template v-if="result.cashGapCents > 0">
-                The gap is {{ formatMoney(result.cashGapCents) }}.
-              </template>
-              <template v-else>
-                You have {{ formatMoney(cashChart.spareCents) }} to spare.
-              </template>
-            </figcaption>
-            <div class="cash-bar-head">
-              <span>Total needed</span>
-              <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-            </div>
-            <div class="cash-stacked-track" aria-hidden="true">
-              <div class="cash-stacked-bar" data-cash-stacked>
-                <span
-                  v-for="row in cashChart.parts"
-                  :key="row.label"
-                  class="cash-segment"
-                  :class="`segment-${row.tone}`"
-                  :data-cash-segment="row.label"
-                  :style="{ width: `${row.widthPercent}%` }"
-                />
-                <span
-                  v-if="cashChart.spareCents > 0"
-                  class="cash-segment cash-spare-segment"
-                  data-cash-spare
-                  :style="{ width: `${cashChart.spareWidthPercent}%` }"
-                />
-                <span
-                  v-if="result.cashGapCents > 0"
-                  class="cash-gap-overlay"
-                  data-cash-gap
-                  :style="{
-                    left: `${cashChart.cashWidthPercent}%`,
-                    width: `${cashChart.gapWidthPercent}%`,
-                  }"
-                />
-              </div>
-              <span
-                class="cash-needed-marker"
-                data-cash-marker
-                :style="{ left: `${cashChart.markerPercent}%` }"
-              />
-              <span
-                class="cash-marker-label"
-                :style="{ left: `${cashChart.markerPercent}%` }"
-              >
-                {{ result.cashGapCents > 0 ? "You have" : "Needed" }}
-              </span>
-            </div>
-            <p class="cash-scale-note" aria-hidden="true">
-              <span>$0</span>
-              <span v-if="result.cashGapCents > 0">
-                {{ formatMoney(result.minimumCashCents) }} needed
-              </span>
-              <span v-else> {{ formatMoney(result.cashCents) }} you have </span>
-            </p>
-            <ul class="cash-legend">
-              <li v-for="row in cashChart.parts" :key="row.label">
-                <span
-                  class="cash-swatch"
-                  :class="`segment-${row.tone}`"
-                  aria-hidden="true"
-                />
-                <span class="cash-legend-label">{{ row.label }}</span>
-                <span class="cash-legend-percent">
-                  {{ cashPercent(row.percentOfTotal) }}
-                </span>
-                <strong>{{ formatMoney(row.cents) }}</strong>
-              </li>
-              <li class="cash-legend-total">
-                <span aria-hidden="true" />
-                <span class="cash-legend-label">Total needed</span>
-                <span class="cash-legend-percent">100%</span>
-                <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-              </li>
-              <li>
-                <span aria-hidden="true" />
-                <span class="cash-legend-label">You have</span>
-                <span class="cash-legend-percent" aria-hidden="true" />
-                <strong>{{ formatMoney(result.cashCents) }}</strong>
-              </li>
-              <li class="cash-legend-result">
-                <span
-                  class="cash-swatch"
-                  :class="
-                    result.cashGapCents > 0
-                      ? 'cash-gap-swatch'
-                      : 'cash-spare-segment'
-                  "
-                  aria-hidden="true"
-                />
-                <span class="cash-legend-label">
-                  {{ result.cashGapCents > 0 ? "Gap" : "To spare" }}
-                </span>
-                <span class="cash-legend-percent" aria-hidden="true" />
-                <strong>
-                  {{
-                    formatMoney(
-                      result.cashGapCents > 0
-                        ? result.cashGapCents
-                        : cashChart.spareCents,
-                    )
-                  }}
-                </strong>
-              </li>
-            </ul>
-            <p class="cash-compare-note">Percents are shares of cash needed.</p>
-          </figure>
-          <p
-            class="cash-callout"
-            :class="{ 'is-covered': result.cashGapCents === 0 }"
-          >
-            <template v-if="result.cashGapCents > 0">
-              You need
-              <strong>{{ formatMoney(result.cashGapCents) }} more</strong>
-              to reach the estimated
-              {{ formatMoney(result.minimumCashCents) }} total.
-            </template>
-            <template v-else>
-              Your cash covers the estimated
-              <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-              total, with
-              <strong>
-                {{ formatMoney(cashChart.spareCents) }}
-              </strong>
-              to spare.
-            </template>
-          </p>
-          <ul class="source-chips" aria-label="Cash sources">
-            <li>Closing costs · sample</li>
-            <li>Reserve: 3 months</li>
-          </ul>
-        </section>
-
-        <details id="places" class="detail-disclosure">
-          <summary>
-            <span>Nearby places that cost less</span>
-            <small>{{ cheaperNearby.length }} sample places</small>
-          </summary>
-          <section class="card" aria-labelledby="nearby-heading">
-            <h3 id="nearby-heading" class="card-title" tabindex="-1">
-              Sample nearby totals
-            </h3>
-            <p class="card-sub">
-              These nearby places cost less with the same budget. Ordered by
-              estimated monthly cost, lowest first. You decide which tradeoffs
-              matter.
-            </p>
-            <ul v-if="cheaperNearby.length" class="nearby-list">
-              <li
-                v-for="nearby in showAllNearby
-                  ? cheaperNearby
-                  : cheaperNearby.slice(0, 3)"
-                :key="nearby.place.id"
-                class="nearby-card"
-              >
-                <div class="row-line">
-                  <span class="town">
-                    {{ nearby.place.name }}, {{ nearby.place.state }}
-                  </span>
-                  <span class="nearby-cost">
-                    {{ formatMoney(nearby.monthlyOwningCents) }}
-                    <small>Sample total</small>
-                  </span>
-                </div>
-                <p class="nearby-delta">
-                  {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
-                </p>
-                <p class="nearby-meta">
-                  {{ nearby.distanceMiles }} miles away.
-                  <template
-                    v-if="
-                      nearby.monthlyOwningCents <= result.monthlyBudgetCents
-                    "
-                  >
-                    Within your budget in this sample.
-                  </template>
-                  <template v-else>
-                    Still over your budget in this sample.
-                  </template>
-                </p>
-              </li>
-            </ul>
-            <button
-              v-if="cheaperNearby.length > 3"
-              type="button"
-              class="ghost-button nearby-more"
-              :aria-expanded="showAllNearby"
-              @click="showAllNearby = !showAllNearby"
-            >
-              {{
-                showAllNearby
-                  ? "Show fewer places"
-                  : `Show ${cheaperNearby.length - 3} more places`
-              }}
-            </button>
-            <p v-else-if="!cheaperNearby.length" class="card-sub">
-              No nearby sample place costs less with these numbers.
-            </p>
-            <p class="share-note">
-              Culdei does not list homes.
-              <a href="https://www.homes.com/" target="_blank" rel="noopener"
-                >See current listings on Homes.com</a
-              >. Culdei earns nothing from this link.
-            </p>
-          </section>
-        </details>
-
-        <details id="sources" class="detail-disclosure">
-          <summary>
-            <span>Move context</span>
-            <small>Official sources</small>
-          </summary>
-          <section class="card" aria-labelledby="move-heading">
-            <h3 id="move-heading" class="card-title" tabindex="-1">
-              Official context sources
-            </h3>
-            <p class="card-sub">
-              Facts about living there, with sources. Culdei does not grade
-              places, and context never changes the verdict or the order above.
-            </p>
-            <ul class="move-list">
-              <li>
-                <PhReceipt :size="24" aria-hidden="true" />
-                <div>
-                  <h4>Property taxes</h4>
-                  <p>
-                    Property tax is about {{ taxShare }}% of the monthly cost in
-                    this sample.
-                    <a
-                      href="https://www.nj.gov/treasury/taxation/"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      Official New Jersey tax information
-                    </a>
-                  </p>
-                </div>
-              </li>
-              <li>
-                <PhCar :size="24" aria-hidden="true" />
-                <div>
-                  <h4>Commute</h4>
-                  <p>
-                    Check driving and transit times from official schedules.
-                    <a
-                      href="https://www.njtransit.com"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      NJ Transit schedules
-                    </a>
-                  </p>
-                </div>
-              </li>
-              <li>
-                <PhShieldCheck :size="24" aria-hidden="true" />
-                <div>
-                  <h4>Reported crime data</h4>
-                  <p>
-                    Culdei links to official reported-crime data. It does not
-                    score or rank places by safety.
-                    <a
-                      href="https://cde.ucr.cjis.gov"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      FBI Crime Data Explorer
-                    </a>
-                  </p>
-                </div>
-              </li>
-              <li>
-                <PhBuildings :size="24" aria-hidden="true" />
-                <div>
-                  <h4>Housing stock</h4>
-                  <p>
-                    Census data describes the typical home age and size, so the
-                    estimate has a clear basis.
-                    <a
-                      href="https://www.census.gov/programs-surveys/acs"
-                      target="_blank"
-                      rel="noopener"
-                    >
-                      American Community Survey
-                    </a>
-                  </p>
-                </div>
-              </li>
-            </ul>
-            <p class="share-note">
-              Rate {{ (result.assumptions.rateBps / 100).toFixed(2) }}% over
-              {{ result.assumptions.termMonths / 12 }} years is an editable
-              estimate, not a quote. This is education, not financial advice or
-              loan approval.
-            </p>
-          </section>
-        </details>
-      </div>
+    <div
+      ref="tablist"
+      class="result-tabs"
+      role="tablist"
+      aria-label="Result details"
+    >
+      <button
+        v-for="(section, index) in RESULT_SECTIONS"
+        :id="`tab-${section.id}`"
+        :key="section.id"
+        :ref="(el) => (tabRefs[index] = el as HTMLElement | null)"
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === section.id"
+        :aria-controls="`panel-${section.id}`"
+        :aria-label="
+          section.id === 'cash-needed' && result.cashGapCents > 0
+            ? `Cash needed, ${formatMoney(result.cashGapCents)} gap`
+            : section.label
+        "
+        :tabindex="activeTab === section.id ? 0 : -1"
+        :class="{ 'is-selected': activeTab === section.id }"
+        @click="selectTab(section.id, { push: true })"
+        @keydown="onTabKeydown($event, index)"
+      >
+        {{ section.shortLabel }}
+        <span
+          v-if="section.id === 'cash-needed' && result.cashGapCents > 0"
+          class="tab-dot"
+          aria-hidden="true"
+        ></span>
+      </button>
     </div>
 
     <div
-      class="sticky-summary"
-      :class="{ 'is-visible': stickyVisible }"
-      data-testid="sticky-summary"
+      id="panel-breakdown"
+      class="result-panel"
+      role="tabpanel"
+      aria-labelledby="tab-breakdown"
+      tabindex="0"
+      :hidden="activeTab !== 'breakdown'"
+      @beforematch="selectTab('breakdown')"
     >
-      <span class="sticky-copy">
-        <strong>{{ formatMoney(result.owningMonthlyCents) }} per month</strong>
-        <small>Total cost · sample data</small>
-      </span>
-      <a href="#breakdown">See breakdown</a>
+      <AxisBand v-if="axes[0]" :axis="axes[0]" />
+      <section id="breakdown" class="card" aria-labelledby="breakdown-heading">
+        <h3 id="breakdown-heading" class="card-title" tabindex="-1">
+          Monthly cost breakdown
+        </h3>
+        <p class="card-sub">
+          A lender payment is only part of the cost of owning a home. Culdei
+          labels each part.
+        </p>
+        <div
+          class="segmented view-toggle"
+          role="group"
+          aria-label="Breakdown view"
+        >
+          <button
+            type="button"
+            :aria-pressed="breakdownView === 'chart'"
+            :class="{ 'is-active': breakdownView === 'chart' }"
+            @click="breakdownView = 'chart'"
+          >
+            Chart
+          </button>
+          <button
+            type="button"
+            :aria-pressed="breakdownView === 'table'"
+            :class="{ 'is-active': breakdownView === 'table' }"
+            @click="breakdownView = 'table'"
+          >
+            Table
+          </button>
+        </div>
+        <div v-if="breakdownView === 'table'" class="table-wrap">
+          <table class="data-table">
+            <caption class="sr-only">
+              Monthly cost breakdown amounts
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Part</th>
+                <th scope="col">Per month</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in [...lenderRows, ...otherRows]" :key="row.name">
+                <th scope="row">{{ row.name }}</th>
+                <td>{{ formatMoney(row.cents) }}</td>
+              </tr>
+              <tr>
+                <th scope="row">Total monthly cost</th>
+                <td>{{ formatMoney(result.owningMonthlyCents) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div v-if="breakdownView === 'chart'" class="breakdown-group">
+          <div class="group-head">
+            <h4>Paid through the lender</h4>
+            <span>{{ formatMoney(result.lenderMonthlyCents) }}</span>
+          </div>
+          <div v-for="row in lenderRows" :key="row.name" class="breakdown-row">
+            <div class="row-line">
+              <span class="row-name">{{ row.name }}</span>
+              <span class="row-amount">{{ formatMoney(row.cents) }}</span>
+            </div>
+            <p class="row-note">{{ row.note }}</p>
+            <div class="bar" aria-hidden="true">
+              <span
+                class="bar-fill"
+                :class="`fill-${row.tone}`"
+                :style="{ width: barWidth(row.cents) }"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div v-if="breakdownView === 'chart'" class="breakdown-group">
+          <div class="group-head">
+            <h4>Other costs of owning</h4>
+            <span>{{ formatMoney(otherTotal) }}</span>
+          </div>
+          <div v-for="row in otherRows" :key="row.name" class="breakdown-row">
+            <div class="row-line">
+              <span class="row-name">{{ row.name }}</span>
+              <span class="row-amount">{{ formatMoney(row.cents) }}</span>
+            </div>
+            <p class="row-note">{{ row.note }}</p>
+            <div class="bar" aria-hidden="true">
+              <span
+                class="bar-fill"
+                :class="`fill-${row.tone}`"
+                :style="{ width: barWidth(row.cents) }"
+              />
+            </div>
+          </div>
+        </div>
+
+        <p v-if="result.breakdown.hoaCents === null" class="row-note hoa-note">
+          Add HOA fees if this home has them. They are not in the total below.
+        </p>
+
+        <div class="total-bar">
+          <span>Total monthly cost</span>
+          <span>{{ formatMoney(totalCents) }} a month</span>
+        </div>
+
+        <div class="utilities-row">
+          <div class="row-line">
+            <span class="row-name">Utilities · estimate</span>
+            <span class="row-amount">
+              {{ formatMoney(result.utilitiesCents) }}
+            </span>
+          </div>
+          <p class="row-note">
+            Heating, water, and other household utilities. Not counted in the
+            total above unless you include it. Change it in Change assumptions.
+          </p>
+          <label class="utilities-toggle">
+            <input v-model="includeUtilities" type="checkbox" />
+            Include utilities in the total
+          </label>
+        </div>
+      </section>
+      <p class="panel-next">
+        <button
+          type="button"
+          class="ghost-button"
+          @click="
+            selectTab('cash-needed', {
+              push: true,
+              scrollToTabs: true,
+              focusTab: true,
+            })
+          "
+        >
+          Next: Cash needed
+        </button>
+      </p>
+    </div>
+
+    <div
+      id="panel-cash-needed"
+      class="result-panel"
+      role="tabpanel"
+      aria-labelledby="tab-cash-needed"
+      tabindex="0"
+      :hidden="activeTab !== 'cash-needed'"
+      @beforematch="selectTab('cash-needed')"
+    >
+      <AxisBand v-if="axes[1]" :axis="axes[1]" />
+      <section id="cash-needed" class="card" aria-labelledby="cash-heading">
+        <h3 id="cash-heading" class="card-title" tabindex="-1">
+          Cash needed before you move in
+        </h3>
+        <p class="card-sub">
+          See the parts of the total, what you have, and what is left or
+          missing.
+        </p>
+        <div class="segmented view-toggle" role="group" aria-label="Cash view">
+          <button
+            type="button"
+            :aria-pressed="cashView === 'chart'"
+            :class="{ 'is-active': cashView === 'chart' }"
+            @click="cashView = 'chart'"
+          >
+            Chart
+          </button>
+          <button
+            type="button"
+            :aria-pressed="cashView === 'table'"
+            :class="{ 'is-active': cashView === 'table' }"
+            @click="cashView = 'table'"
+          >
+            Table
+          </button>
+        </div>
+        <div v-if="cashView === 'table'" class="table-wrap">
+          <table class="data-table">
+            <caption class="sr-only">
+              Cash needed amounts and shares of the total
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Part</th>
+                <th scope="col">Share</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in cashChart.parts" :key="row.label">
+                <th scope="row">{{ row.label }}</th>
+                <td>{{ cashPercent(row.percentOfTotal) }}</td>
+                <td>{{ formatMoney(row.cents) }}</td>
+              </tr>
+              <tr>
+                <th scope="row">Total needed</th>
+                <td>100%</td>
+                <td>{{ formatMoney(result.minimumCashCents) }}</td>
+              </tr>
+              <tr>
+                <th scope="row">You have</th>
+                <td aria-label="Not part of the total" />
+                <td>{{ formatMoney(result.cashCents) }}</td>
+              </tr>
+              <tr v-if="result.cashGapCents > 0">
+                <th scope="row">Gap</th>
+                <td aria-label="Not part of the total" />
+                <td>{{ formatMoney(result.cashGapCents) }}</td>
+              </tr>
+              <tr v-else>
+                <th scope="row">To spare</th>
+                <td aria-label="Not part of the total" />
+                <td>{{ formatMoney(cashChart.spareCents) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <figure v-if="cashView === 'chart'" class="cash-chart">
+          <figcaption class="sr-only">
+            One stacked bar shows the parts of the
+            {{ formatMoney(result.minimumCashCents) }} total needed. A second
+            bar on the same scale shows the
+            {{ formatMoney(result.cashCents) }} you have.
+            <template v-if="result.cashGapCents > 0">
+              The gap is {{ formatMoney(result.cashGapCents) }}.
+            </template>
+            <template v-else>
+              You have {{ formatMoney(cashChart.spareCents) }} to spare.
+            </template>
+          </figcaption>
+          <div class="cash-bar-head">
+            <span>Total needed</span>
+            <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+          </div>
+          <div class="cash-stacked-track" aria-hidden="true">
+            <div class="cash-stacked-bar" data-cash-stacked>
+              <span
+                v-for="row in cashChart.parts"
+                :key="row.label"
+                class="cash-segment"
+                :class="`segment-${row.tone}`"
+                :data-cash-segment="row.label"
+                :style="{ width: `${row.widthPercent}%` }"
+              />
+              <span
+                v-if="cashChart.spareCents > 0"
+                class="cash-segment cash-spare-segment"
+                data-cash-spare
+                :style="{ width: `${cashChart.spareWidthPercent}%` }"
+              />
+              <span
+                v-if="result.cashGapCents > 0"
+                class="cash-gap-overlay"
+                data-cash-gap
+                :style="{
+                  left: `${cashChart.cashWidthPercent}%`,
+                  width: `${cashChart.gapWidthPercent}%`,
+                }"
+              />
+            </div>
+            <span
+              class="cash-needed-marker"
+              data-cash-marker
+              :style="{ left: `${cashChart.markerPercent}%` }"
+            />
+            <span
+              class="cash-marker-label"
+              :style="{ left: `${cashChart.markerPercent}%` }"
+            >
+              {{ result.cashGapCents > 0 ? "You have" : "Needed" }}
+            </span>
+          </div>
+          <p class="cash-scale-note" aria-hidden="true">
+            <span>$0</span>
+            <span v-if="result.cashGapCents > 0">
+              {{ formatMoney(result.minimumCashCents) }} needed
+            </span>
+            <span v-else> {{ formatMoney(result.cashCents) }} you have </span>
+          </p>
+          <ul class="cash-legend">
+            <li v-for="row in cashChart.parts" :key="row.label">
+              <span
+                class="cash-swatch"
+                :class="`segment-${row.tone}`"
+                aria-hidden="true"
+              />
+              <span class="cash-legend-label">{{ row.label }}</span>
+              <span class="cash-legend-percent">
+                {{ cashPercent(row.percentOfTotal) }}
+              </span>
+              <strong>{{ formatMoney(row.cents) }}</strong>
+            </li>
+            <li class="cash-legend-total">
+              <span aria-hidden="true" />
+              <span class="cash-legend-label">Total needed</span>
+              <span class="cash-legend-percent">100%</span>
+              <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+            </li>
+            <li>
+              <span aria-hidden="true" />
+              <span class="cash-legend-label">You have</span>
+              <span class="cash-legend-percent" aria-hidden="true" />
+              <strong>{{ formatMoney(result.cashCents) }}</strong>
+            </li>
+            <li class="cash-legend-result">
+              <span
+                class="cash-swatch"
+                :class="
+                  result.cashGapCents > 0
+                    ? 'cash-gap-swatch'
+                    : 'cash-spare-segment'
+                "
+                aria-hidden="true"
+              />
+              <span class="cash-legend-label">
+                {{ result.cashGapCents > 0 ? "Gap" : "To spare" }}
+              </span>
+              <span class="cash-legend-percent" aria-hidden="true" />
+              <strong>
+                {{
+                  formatMoney(
+                    result.cashGapCents > 0
+                      ? result.cashGapCents
+                      : cashChart.spareCents,
+                  )
+                }}
+              </strong>
+            </li>
+          </ul>
+          <p class="cash-compare-note">Percents are shares of cash needed.</p>
+        </figure>
+        <p
+          class="cash-callout"
+          :class="{ 'is-covered': result.cashGapCents === 0 }"
+        >
+          <template v-if="result.cashGapCents > 0">
+            You need
+            <strong>{{ formatMoney(result.cashGapCents) }} more</strong>
+            to reach the estimated
+            {{ formatMoney(result.minimumCashCents) }} total.
+          </template>
+          <template v-else>
+            Your cash covers the estimated
+            <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+            total, with
+            <strong>
+              {{ formatMoney(cashChart.spareCents) }}
+            </strong>
+            to spare.
+          </template>
+        </p>
+        <ul class="source-chips" aria-label="Cash sources">
+          <li>Closing costs · sample</li>
+          <li>Reserve: 3 months</li>
+        </ul>
+      </section>
+      <p class="panel-next">
+        <button
+          type="button"
+          class="ghost-button"
+          @click="
+            selectTab('places', {
+              push: true,
+              scrollToTabs: true,
+              focusTab: true,
+            })
+          "
+        >
+          Next: Nearby places
+        </button>
+      </p>
+    </div>
+
+    <div
+      id="panel-places"
+      class="result-panel"
+      role="tabpanel"
+      aria-labelledby="tab-places"
+      tabindex="0"
+      :hidden="activeTab !== 'places'"
+      @beforematch="selectTab('places')"
+    >
+      <section id="places" class="card" aria-labelledby="nearby-heading">
+        <h3 id="nearby-heading" class="card-title" tabindex="-1">
+          Nearby places that cost less
+        </h3>
+        <p class="card-sub">
+          Sample totals with the same budget, ordered by estimated monthly cost,
+          lowest first. Cash needed is not recalculated for these places.
+          Context never changes this order. You decide which tradeoffs matter.
+        </p>
+        <ul v-if="cheaperNearby.length" class="nearby-list">
+          <li
+            v-for="nearby in showAllNearby
+              ? cheaperNearby
+              : cheaperNearby.slice(0, 3)"
+            :key="nearby.place.id"
+            class="nearby-card"
+          >
+            <div class="row-line">
+              <span class="town">
+                {{ nearby.place.name }}, {{ nearby.place.state }}
+              </span>
+              <span class="nearby-cost">
+                {{ formatMoney(nearby.monthlyOwningCents) }}
+                <small>Sample total</small>
+              </span>
+            </div>
+            <p class="nearby-delta">
+              {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
+            </p>
+            <p class="nearby-meta">
+              {{ nearby.distanceMiles }} miles away.
+              <template
+                v-if="nearby.monthlyOwningCents <= result.monthlyBudgetCents"
+              >
+                Within your budget in this sample.
+              </template>
+              <template v-else>
+                Still over your budget in this sample.
+              </template>
+            </p>
+          </li>
+        </ul>
+        <button
+          v-if="cheaperNearby.length > 3"
+          type="button"
+          class="ghost-button nearby-more"
+          :aria-expanded="showAllNearby"
+          @click="showAllNearby = !showAllNearby"
+        >
+          {{
+            showAllNearby
+              ? "Show fewer places"
+              : `Show ${cheaperNearby.length - 3} more places`
+          }}
+        </button>
+        <p v-else-if="!cheaperNearby.length" class="card-sub">
+          No nearby sample place costs less with these numbers.
+        </p>
+        <p class="share-note">
+          Culdei does not list homes.
+          <a href="https://www.homes.com/" target="_blank" rel="noopener"
+            >See current listings on Homes.com</a
+          >. Culdei earns nothing from this link.
+        </p>
+      </section>
+      <p class="panel-next">
+        <button
+          type="button"
+          class="ghost-button"
+          @click="
+            selectTab('sources', {
+              push: true,
+              scrollToTabs: true,
+              focusTab: true,
+            })
+          "
+        >
+          Next: Move context
+        </button>
+      </p>
+    </div>
+
+    <div
+      id="panel-sources"
+      class="result-panel"
+      role="tabpanel"
+      aria-labelledby="tab-sources"
+      tabindex="0"
+      :hidden="activeTab !== 'sources'"
+      @beforematch="selectTab('sources')"
+    >
+      <section id="sources" class="card" aria-labelledby="move-heading">
+        <h3 id="move-heading" class="card-title" tabindex="-1">
+          Official context sources
+        </h3>
+        <p class="card-sub">
+          Facts about living there, with sources. Culdei does not grade places,
+          and context never changes the verdict or the nearby order.
+        </p>
+        <ul class="move-list">
+          <li>
+            <PhReceipt :size="24" aria-hidden="true" />
+            <div>
+              <h4>Property taxes</h4>
+              <p>
+                Property tax is about {{ taxShare }}% of the monthly cost in
+                this sample.
+                <a
+                  href="https://www.nj.gov/treasury/taxation/"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Official New Jersey tax information
+                </a>
+              </p>
+            </div>
+          </li>
+          <li>
+            <PhCar :size="24" aria-hidden="true" />
+            <div>
+              <h4>Commute</h4>
+              <p>
+                Check driving and transit times from official schedules.
+                <a
+                  href="https://www.njtransit.com"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  NJ Transit schedules
+                </a>
+              </p>
+            </div>
+          </li>
+          <li>
+            <PhShieldCheck :size="24" aria-hidden="true" />
+            <div>
+              <h4>Reported crime data</h4>
+              <p>
+                Culdei links to official reported-crime data. It does not score
+                or rank places by safety.
+                <a
+                  href="https://cde.ucr.cjis.gov"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  FBI Crime Data Explorer
+                </a>
+              </p>
+            </div>
+          </li>
+          <li>
+            <PhBuildings :size="24" aria-hidden="true" />
+            <div>
+              <h4>Housing stock</h4>
+              <p>
+                Census data describes the typical home age and size, so the
+                estimate has a clear basis.
+                <a
+                  href="https://www.census.gov/programs-surveys/acs"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  American Community Survey
+                </a>
+              </p>
+            </div>
+          </li>
+        </ul>
+        <p class="share-note">
+          Rate {{ (result.assumptions.rateBps / 100).toFixed(2) }}% over
+          {{ result.assumptions.termMonths / 12 }} years is an editable
+          estimate, not a quote. This is education, not financial advice or loan
+          approval.
+        </p>
+      </section>
+      <p class="panel-next">
+        <a
+          class="ghost-button"
+          href="#check-place"
+          @click="focusTarget('place')"
+        >
+          Change numbers
+        </a>
+      </p>
+    </div>
+
+    <div class="result-below">
+      <slot name="assumptions" />
+      <div class="share-save">
+        <div class="share-buttons">
+          <button type="button" class="ghost-button" @click="copySummary">
+            <PhCopy :size="24" aria-hidden="true" />
+            Copy summary
+          </button>
+          <button type="button" class="ghost-button" @click="save">
+            <PhBookmarkSimple :size="24" aria-hidden="true" />
+            Save on this device
+          </button>
+        </div>
+        <p class="share-note">
+          Copy creates text only, with no budget or cash amounts. Saving keeps
+          your numbers on this device. On a shared device, clear them when you
+          are done.
+          <button type="button" class="text-button" @click="clearSaved">
+            Clear saved numbers
+          </button>
+        </p>
+        <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
+      </div>
+      <p class="source-line">
+        Sources: ACS, FHFA · Sample data, {{ result.assumptions.sourceDate }} ·
+        {{ result.place.qualityLabel }}
+      </p>
+      <p class="source-line">
+        Estimates are education only, not financial advice, a quote, or loan
+        approval. <a href="/methodology">How Culdei calculates</a>
+      </p>
     </div>
   </section>
 </template>
