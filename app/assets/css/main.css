@@ -838,45 +838,172 @@ a {
   line-height: var(--leading-small);
 }
 
-/* Cash waterfall */
-.cash-rows {
-  display: grid;
-  gap: var(--cash-row-gap);
-  margin-top: var(--space-20);
+/* Cash composition: one stacked total bar, labeled legend rows, and an
+   aligned You have comparison bar on the same scale. */
+.cash-chart {
+  margin: var(--space-20) 0 0;
 }
 
-.cash-row {
-  display: grid;
-  grid-template-columns: var(--cash-label-w) 1fr var(--cash-amount-w);
-  align-items: center;
-  gap: var(--cash-gap);
+.cash-bar-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
   font-size: var(--text-cash-row);
 }
 
-.cash-label {
+.cash-bar-head span {
   font-weight: var(--weight-semibold);
 }
 
-/* Track is scaled to the cash-needed total. Each component fill is a
-   cumulative segment offset by the running total before it; "You have"
-   starts at zero on the same scale. */
-.cash-track {
-  position: relative;
-  height: var(--cash-track-h);
-  border-radius: var(--radius-track);
-  background: var(--color-track);
-  overflow: hidden;
+.cash-bar-head strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.cash-fill {
+.cash-stacked-track {
+  position: relative;
+  height: var(--cash-track-h);
+  margin-top: var(--space-28);
+  border-radius: var(--radius-track);
+  background: var(--color-track);
+}
+
+.cash-stacked-bar {
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-track);
+}
+
+.cash-spare-segment {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-teal-chip-border) 0,
+    var(--color-teal-chip-border) var(--space-4),
+    var(--color-teal-soft) var(--space-4),
+    var(--color-teal-soft) var(--space-8)
+  );
+  box-shadow: inset 0 0 0 1px var(--color-teal-chip-border);
+}
+
+.cash-gap-overlay {
   position: absolute;
   top: 0;
   bottom: 0;
   display: block;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent 0,
+    transparent var(--space-4),
+    var(--color-scrim) var(--space-4),
+    var(--color-scrim) var(--space-8)
+  );
+  opacity: 0.35;
+}
+
+.cash-scale-note {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin: var(--space-8) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+}
+
+.cash-scale-note span:last-child {
+  text-align: right;
+}
+
+.cash-segment {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+.cash-segment + .cash-segment {
+  box-shadow: inset var(--cash-separator-w) 0 0 var(--color-card);
+}
+
+.segment-down {
+  background: var(--color-cash-down);
+}
+
+.segment-closing {
+  background: var(--color-cash-closing);
+}
+
+.segment-moving {
+  background: var(--color-cash-moving);
+}
+
+.segment-reserve {
+  background: var(--color-cash-reserve);
+}
+
+.cash-legend {
+  display: grid;
+  gap: var(--cash-row-gap);
+  margin: var(--space-16) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-cash-row);
+}
+
+.cash-legend li {
+  display: grid;
+  grid-template-columns:
+    var(--cash-swatch) 1fr var(--cash-percent-w)
+    var(--cash-amount-w);
+  align-items: center;
+  gap: var(--cash-gap);
+}
+
+.cash-swatch {
+  width: var(--cash-swatch);
+  height: var(--cash-swatch);
   border-radius: var(--radius-segment);
 }
 
-.cash-fill.fill-gap {
+.cash-legend-label {
+  font-weight: var(--weight-semibold);
+}
+
+.cash-legend-percent {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cash-legend-result .cash-legend-label {
+  font-weight: var(--weight-bold);
+}
+
+.cash-legend-total {
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--cash-row-gap);
+}
+
+.cash-legend strong {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cash-marker-label {
+  position: absolute;
+  bottom: calc(100% + var(--space-8));
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-small);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.cash-gap-swatch {
   background: repeating-linear-gradient(
     45deg,
     var(--color-hatch) 0,
@@ -886,11 +1013,21 @@ a {
   );
 }
 
-.cash-amount {
-  font-weight: var(--weight-bold);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
+.cash-needed-marker {
+  position: absolute;
+  top: calc(-1 * var(--space-4));
+  bottom: calc(-1 * var(--space-4));
+  width: var(--cash-marker-w);
+  border-radius: var(--radius-bar);
+  background: var(--color-cash-marker);
+  transform: translateX(-50%);
+}
+
+.cash-compare-note {
+  margin: var(--space-12) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
 }
 
 .cash-callout {
@@ -902,6 +1039,10 @@ a {
   color: var(--color-body-copy);
   font-size: var(--text-callout);
   line-height: var(--leading-callout);
+}
+
+.cash-callout.is-covered {
+  background: var(--color-teal-soft);
 }
 
 /* Nearby and move context */
@@ -1091,6 +1232,12 @@ a {
 
   /* Reserve more than the sticky bar height so the footer, including
      the appearance control, scrolls fully clear of it and stays tappable. */
+  html {
+    scroll-padding-bottom: calc(
+      var(--sticky-h) + env(safe-area-inset-bottom) + var(--space-16)
+    );
+  }
+
   body {
     padding-bottom: calc(
       var(--sticky-h) + env(safe-area-inset-bottom) + var(--space-24)
@@ -1148,11 +1295,15 @@ a {
     padding: var(--space-20);
   }
 
-  .cash-row {
-    grid-template-columns: var(--cash-label-w-mobile) 1fr var(
-        --cash-amount-w-mobile
-      );
+  .cash-bar-head,
+  .cash-legend {
     font-size: var(--text-cash-row-mobile);
+  }
+
+  .cash-legend li {
+    grid-template-columns:
+      var(--cash-swatch) 1fr var(--cash-percent-w)
+      var(--cash-amount-w-mobile);
   }
 
   .share-buttons {

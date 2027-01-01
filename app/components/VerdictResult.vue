@@ -13,7 +13,7 @@ import {
   CASH_LABELS,
   MONTHLY_LABELS,
   cashBand,
-  cashWaterfall,
+  cashComposition,
   monthlyBand,
   verdictHeadline,
   type CashBand,
@@ -211,7 +211,10 @@ const totalCents = computed(() =>
     : props.result.owningMonthlyCents,
 );
 
-const cashRows = computed(() => cashWaterfall(props.result));
+const cashChart = computed(() => cashComposition(props.result));
+function cashPercent(percent: number): string {
+  return `${Math.round(percent)}%`;
+}
 
 const cheaperNearby = computed(() =>
   props.result.nearby.filter((n) => n.monthlyDeltaCents < 0),
@@ -565,8 +568,8 @@ function clearSaved(): void {
             Cash needed before you move in
           </h3>
           <p class="card-sub">
-            See how much cash you need, how much you have, and the remaining
-            gap.
+            See the parts of the total, what you have, and what is left or
+            missing.
           </p>
           <div
             class="segmented view-toggle"
@@ -593,45 +596,162 @@ function clearSaved(): void {
           <div v-if="cashView === 'table'" class="table-wrap">
             <table class="data-table">
               <caption class="sr-only">
-                Cash needed amounts
+                Cash needed amounts and shares of the total
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Cash to close</th>
+                  <th scope="col">Part</th>
+                  <th scope="col">Share</th>
                   <th scope="col">Amount</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="row in cashRows" :key="row.label">
+                <tr v-for="row in cashChart.parts" :key="row.label">
                   <th scope="row">{{ row.label }}</th>
+                  <td>{{ cashPercent(row.percentOfTotal) }}</td>
                   <td>{{ formatMoney(row.cents) }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Total needed</th>
+                  <td>100%</td>
+                  <td>{{ formatMoney(result.minimumCashCents) }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">You have</th>
+                  <td aria-label="Not part of the total" />
+                  <td>{{ formatMoney(result.cashCents) }}</td>
+                </tr>
+                <tr v-if="result.cashGapCents > 0">
+                  <th scope="row">Gap</th>
+                  <td aria-label="Not part of the total" />
+                  <td>{{ formatMoney(result.cashGapCents) }}</td>
+                </tr>
+                <tr v-else>
+                  <th scope="row">To spare</th>
+                  <td aria-label="Not part of the total" />
+                  <td>{{ formatMoney(cashChart.spareCents) }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div
-            v-if="cashView === 'chart'"
-            class="cash-rows"
-            role="img"
-            :aria-label="`Cash needed ${formatMoney(result.minimumCashCents)}. You have ${formatMoney(result.cashCents)}. Gap ${formatMoney(result.cashGapCents)}.`"
-          >
-            <div v-for="row in cashRows" :key="row.label" class="cash-row">
-              <span class="cash-label">{{ row.label }}</span>
-              <span class="cash-track" aria-hidden="true">
+          <figure v-if="cashView === 'chart'" class="cash-chart">
+            <figcaption class="sr-only">
+              One stacked bar shows the parts of the
+              {{ formatMoney(result.minimumCashCents) }} total needed. A second
+              bar on the same scale shows the
+              {{ formatMoney(result.cashCents) }} you have.
+              <template v-if="result.cashGapCents > 0">
+                The gap is {{ formatMoney(result.cashGapCents) }}.
+              </template>
+              <template v-else>
+                You have {{ formatMoney(cashChart.spareCents) }} to spare.
+              </template>
+            </figcaption>
+            <div class="cash-bar-head">
+              <span>Total needed</span>
+              <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+            </div>
+            <div class="cash-stacked-track" aria-hidden="true">
+              <div class="cash-stacked-bar" data-cash-stacked>
                 <span
-                  class="cash-fill"
-                  :class="`fill-${row.tone}`"
-                  :data-cash-fill="row.label"
+                  v-for="row in cashChart.parts"
+                  :key="row.label"
+                  class="cash-segment"
+                  :class="`segment-${row.tone}`"
+                  :data-cash-segment="row.label"
+                  :style="{ width: `${row.widthPercent}%` }"
+                />
+                <span
+                  v-if="cashChart.spareCents > 0"
+                  class="cash-segment cash-spare-segment"
+                  data-cash-spare
+                  :style="{ width: `${cashChart.spareWidthPercent}%` }"
+                />
+                <span
+                  v-if="result.cashGapCents > 0"
+                  class="cash-gap-overlay"
+                  data-cash-gap
                   :style="{
-                    left: `${row.offsetPercent}%`,
-                    width: `${row.widthPercent}%`,
+                    left: `${cashChart.cashWidthPercent}%`,
+                    width: `${cashChart.gapWidthPercent}%`,
                   }"
                 />
+              </div>
+              <span
+                class="cash-needed-marker"
+                data-cash-marker
+                :style="{ left: `${cashChart.markerPercent}%` }"
+              />
+              <span
+                class="cash-marker-label"
+                :style="{ left: `${cashChart.markerPercent}%` }"
+              >
+                {{ result.cashGapCents > 0 ? "You have" : "Needed" }}
               </span>
-              <span class="cash-amount">{{ formatMoney(row.cents) }}</span>
             </div>
-          </div>
-          <p class="cash-callout">
+            <p class="cash-scale-note" aria-hidden="true">
+              <span>$0</span>
+              <span v-if="result.cashGapCents > 0">
+                {{ formatMoney(result.minimumCashCents) }} needed
+              </span>
+              <span v-else> {{ formatMoney(result.cashCents) }} you have </span>
+            </p>
+            <ul class="cash-legend">
+              <li v-for="row in cashChart.parts" :key="row.label">
+                <span
+                  class="cash-swatch"
+                  :class="`segment-${row.tone}`"
+                  aria-hidden="true"
+                />
+                <span class="cash-legend-label">{{ row.label }}</span>
+                <span class="cash-legend-percent">
+                  {{ cashPercent(row.percentOfTotal) }}
+                </span>
+                <strong>{{ formatMoney(row.cents) }}</strong>
+              </li>
+              <li class="cash-legend-total">
+                <span aria-hidden="true" />
+                <span class="cash-legend-label">Total needed</span>
+                <span class="cash-legend-percent">100%</span>
+                <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+              </li>
+              <li>
+                <span aria-hidden="true" />
+                <span class="cash-legend-label">You have</span>
+                <span class="cash-legend-percent" aria-hidden="true" />
+                <strong>{{ formatMoney(result.cashCents) }}</strong>
+              </li>
+              <li class="cash-legend-result">
+                <span
+                  class="cash-swatch"
+                  :class="
+                    result.cashGapCents > 0
+                      ? 'cash-gap-swatch'
+                      : 'cash-spare-segment'
+                  "
+                  aria-hidden="true"
+                />
+                <span class="cash-legend-label">
+                  {{ result.cashGapCents > 0 ? "Gap" : "To spare" }}
+                </span>
+                <span class="cash-legend-percent" aria-hidden="true" />
+                <strong>
+                  {{
+                    formatMoney(
+                      result.cashGapCents > 0
+                        ? result.cashGapCents
+                        : cashChart.spareCents,
+                    )
+                  }}
+                </strong>
+              </li>
+            </ul>
+            <p class="cash-compare-note">Percents are shares of cash needed.</p>
+          </figure>
+          <p
+            class="cash-callout"
+            :class="{ 'is-covered': result.cashGapCents === 0 }"
+          >
             <template v-if="result.cashGapCents > 0">
               You need
               <strong>{{ formatMoney(result.cashGapCents) }} more</strong>
@@ -643,7 +763,7 @@ function clearSaved(): void {
               <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
               total, with
               <strong>
-                {{ formatMoney(result.cashCents - result.minimumCashCents) }}
+                {{ formatMoney(cashChart.spareCents) }}
               </strong>
               to spare.
             </template>
