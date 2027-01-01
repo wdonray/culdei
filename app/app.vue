@@ -5,6 +5,18 @@
 import newsreaderLatin from "@fontsource/newsreader/files/newsreader-latin-600-normal.woff2?url";
 import publicSansLatin from "@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2?url";
 
+import { routeClass } from "#shared/observability";
+import { track } from "~/composables/useAnalytics";
+
+// Page views carry the route class only, never the path, query, or
+// slug. Transport is disabled unless configured (see useAnalytics).
+const route = useRoute();
+watch(
+  () => route.path,
+  (path) => track("page_view", { route: routeClass(path) }),
+  { immediate: true },
+);
+
 useHead({
   link: [
     {

@@ -22,6 +22,7 @@ import {
   monthlyBand,
 } from "~/composables/verdict";
 import { usePageSeo } from "~/composables/usePageSeo";
+import { track } from "~/composables/useAnalytics";
 import { buildSeo, isStaleData } from "~/data/site";
 import newsreaderItalicLatin from "@fontsource/newsreader/files/newsreader-latin-600-italic.woff2?url";
 
@@ -344,6 +345,14 @@ async function submit(scrollToResult = true): Promise<void> {
       loadAssumptionDrawer(),
     ]);
     result.value = response;
+    // Bands only, never amounts. Disabled unless configured.
+    track("result_view", {
+      monthly_band: monthlyBand(
+        response.owningMonthlyCents,
+        response.monthlyBudgetCents,
+      ),
+      cash_band: cashBand(response.cashCents, response.minimumCashCents),
+    });
     saveInputs();
     lastSubmitted.value = request;
     hasSubmitted.value = true;
@@ -371,6 +380,7 @@ async function submit(scrollToResult = true): Promise<void> {
       heading?.focus({ preventScroll: true });
     }
   } catch {
+    track("calculation_error", { code: "network" });
     statusOverride.value = "We could not calculate your cost. Try again.";
   } finally {
     pending.value = false;

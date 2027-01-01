@@ -2,6 +2,19 @@ export default defineNuxtConfig({
   compatibilityDate: "2026-12-31",
   devtools: { enabled: false },
   css: ["~/assets/css/main.css"],
+  // Observability (#129): everything off by default. No DSN or
+  // endpoint lives in the repo; enabling analytics also requires
+  // the privacy-copy update and Donray approval. Env names:
+  // NUXT_SENTRY_DSN, NUXT_RELEASE, NUXT_PUBLIC_ANALYTICS_ENDPOINT,
+  // NUXT_PUBLIC_ANALYTICS_ENABLED.
+  runtimeConfig: {
+    sentryDsn: "",
+    release: "",
+    public: {
+      analyticsEndpoint: "",
+      analyticsEnabled: false,
+    },
+  },
   typescript: { strict: true, typeCheck: false },
   build: { transpile: ["@phosphor-icons/vue"] },
   app: {
@@ -94,6 +107,9 @@ export default defineNuxtConfig({
         },
       },
       "/api/calculate": {
+        headers: { "cache-control": "private, no-store" },
+      },
+      "/api/health": {
         headers: { "cache-control": "private, no-store" },
       },
       "/api/places": {
