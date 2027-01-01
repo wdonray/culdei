@@ -38,32 +38,57 @@
 
 ## Gates (machine-readable in `data/evidence-gates.json`)
 
-- Coefficient of variation `CV = (MOE90 / 1.645) / estimate`.
-  - `CV <= 0.15`: eligible for a launch place page if all other gates pass.
-  - `0.15 < CV <= 0.30`: tool-only, wider-range quality label.
-  - `CV > 0.30`, missing MOE, or missing/suppressed county HPI: excluded from
+Ratified Jan 1, 2027 by backend + PM + legal on the 45-place
+evidence in `data/launch-evidence-snapshot.json` (#123): one
+uncertainty gate, the relative margin of error.
+
+- Relative MOE `= MOE90 / estimate`, on the current ACS vintage.
+  - `<= 0.15`: eligible for a launch place page if all other gates pass.
+  - `0.15 < relative MOE <= 0.30`: tool-only, wider-range quality label.
+  - `> 0.30`, missing MOE, or missing/suppressed county HPI: excluded from
     place pages; tool-only only if PM/backend/legal explicitly keep it with
     the wider-range label, otherwise excluded. Never silently substitute a
     neighboring county, state HPI, or a guessed value.
+- Coefficient of variation `CV = (MOE90 / 1.645) / estimate` is a
+  recorded diagnostic only, not a gate. At the same numeric
+  thresholds CV is looser by the 1.645 factor: a place with a 20%
+  MOE would pass a CV publish band while its 90% interval is plus
+  or minus a fifth of the estimate. The displayed range propagates
+  the MOE itself, so gating on relative MOE keeps the gate and the
+  range from disagreeing.
+- Why no loosening: on the same current vintage all 45 places pass
+  both formulas with wide margin (CV 0.40% to 5.32%, relative MOE
+  0.67% to 8.75%, zero band disagreements), so the distribution
+  gives no evidence that either threshold is too strict for launch
+  candidates. The thresholds bind only for small places, which is
+  where the stricter formula matters. Backtest error in this
+  sample is not sorted by uncertainty: the highest-CV place
+  (Hamburg) sits near the median error, and the largest error
+  (Buffalo, -17.45%) has a CV of 2.02%. Uncertainty gating is a
+  precision label, not an error predictor, and must not be sold
+  as one.
 - County HPI must be the true county series for the place's county. A metro,
   state, or division index may be shown only if labeled as such and the place
-  is tool-only.
-- Rural/small places (Hamburg-class) default to tool-only regardless of CV
-  until PM, marketing, and legal re-ratify with the rerun evidence in hand.
-- Thresholds 0.15 / 0.30 are provisional planning cutoffs chosen for this
-  gate, not Census-published reliability grades. Re-ratify them against the
-  actual CV distribution in the county rerun before data freeze.
+  is tool-only. Multi-county places are blocked until a weighted
+  county index or explicit exclusion is ratified.
+- Rural/small places (Hamburg-class) default to tool-only regardless of
+  uncertainty band until PM, marketing, and legal re-ratify with the
+  evidence in hand.
+- Thresholds 0.15 / 0.30 are planning cutoffs chosen for this gate, not
+  Census-published reliability grades.
 
 ## Blocked
 
-- The true county HPI rerun has now been run for the six sample seed
-  places only, as a non-displayed snapshot and backtest
-  (`docs/backend/source-snapshot.md`): five single-county places
-  backtested within the 20% downgrade band against the non-overlapping
-  2020-2024 ACS median, and Bethlehem is blocked as a multi-county
-  place. No displayed place-level modelled price, including the
-  Hamburg seed values already in the repo, is verified or changed by
-  that slice.
-- No validation against held-out sale prices has been done. Do not claim
-  accuracy percentages until a rerun reports error by CV band and by
-  rural/metro class.
+- The county HPI rerun now covers the six sample seed places
+  (`data/source-snapshot.json`) and the 44 launch candidates plus
+  Hamburg (`data/launch-evidence-snapshot.json`), both
+  non-displayed: 33 of 45 backtested, 12 blocked as multi-county,
+  median absolute backtest error 4.60%, p90 12.05%, max 17.45%,
+  signed median -2.48% against the non-overlapping 2020-2024 ACS
+  median. No displayed place-level modelled price, including the
+  Hamburg seed values already in the repo, is verified or changed
+  by either slice, and no candidate is launch-ready.
+- No validation against held-out sale prices has been done. The
+  error distribution above is a method check against a later ACS
+  survey estimate, not an accuracy claim; do not publish accuracy
+  percentages from it.

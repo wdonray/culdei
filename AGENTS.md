@@ -135,3 +135,12 @@ Cleared-input guardrail: stale preview amounts/verdict words must not
 show against edited or blank fields. One unavailable-content preview message (never repeated "Not yet" rows), truthful CTA/status/
 placeholder per docs/design/never-lost.md; previous result only after a
 real submit/hash reveal.
+
+## CI and e2e geometry (Jan 1, 2027)
+
+GitHub Actions `pull_request` trigger is enabled (PR #172, first
+green run 53164751855); CI gates every PR, so local green is not
+the finish line. E2E geometry assertions must wait for scroll to
+settle (scrollY stable across frames) before measuring: the page
+smooth-scrolls, CI runners animate slower than local, and
+mid-animation measurements are flaky, not failures.
