@@ -5,7 +5,16 @@ const props = defineProps<{ modelValue: Appearance }>();
 const emit = defineEmits<{ "update:modelValue": [value: Appearance] }>();
 
 function onKeydown(event: KeyboardEvent): void {
-  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key))
+  if (
+    ![
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "Home",
+      "End",
+    ].includes(event.key)
+  )
     return;
   event.preventDefault();
   const current = options.findIndex(
@@ -13,7 +22,12 @@ function onKeydown(event: KeyboardEvent): void {
   );
   const delta =
     event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
-  const next = options[(current + delta + options.length) % options.length]!;
+  const next =
+    event.key === "Home"
+      ? options[0]!
+      : event.key === "End"
+        ? options[options.length - 1]!
+        : options[(current + delta + options.length) % options.length]!;
   emit("update:modelValue", next.value);
   requestAnimationFrame(() => {
     document

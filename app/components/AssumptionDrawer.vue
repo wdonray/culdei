@@ -24,10 +24,18 @@ let previousBodyOverflow = "";
 function lockScroll(): void {
   previousBodyOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
+  // aria-modal alone does not stop screen-reader or keyboard users
+  // reaching the page behind the dialog; inert does.
+  document
+    .querySelectorAll(".shell, .skip-link")
+    .forEach((el) => el.setAttribute("inert", ""));
 }
 
 function unlockScroll(): void {
   document.body.style.overflow = previousBodyOverflow;
+  document
+    .querySelectorAll(".shell, .skip-link")
+    .forEach((el) => el.removeAttribute("inert"));
 }
 
 onBeforeUnmount(() => {
@@ -70,7 +78,17 @@ function done(): void {
     draftHoa.value.trim() === "" || hoaCents !== null
       ? ""
       : "Enter HOA fees or leave blank.";
-  if (errors.rate || errors.utilities || errors.hoa) return;
+  if (errors.rate || errors.utilities || errors.hoa) {
+    // Same rule as the main form: validation focuses the first error,
+    // whose description announces the message once.
+    const firstError = errors.rate
+      ? "rate"
+      : errors.utilities
+        ? "utilities"
+        : "hoa";
+    document.getElementById(firstError)?.focus();
+    return;
+  }
   open.value = false;
   unlockScroll();
   emit("done", {
@@ -167,6 +185,7 @@ function onKeydown(event: KeyboardEvent): void {
               v-model="draftHoa"
               label="HOA fees"
               description="Leave blank if unknown"
+              :required="false"
               prefix="$"
               :error="errors.hoa"
             />

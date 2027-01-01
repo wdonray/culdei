@@ -176,3 +176,54 @@ clearing pauses the preview, keeps the previous result labeled previous,
 and CTA reads "Update the result for Hamburg". Never "See the Hamburg
 sample" for a button that validates, and never "Update the result" when
 no result has been revealed.
+
+## Accessibility journey audit (Jan 1, 2027, #137)
+
+Screen-reader journey audited end to end (home sample, edit, validation,
+submit, tabs, assumptions dialog, nearby/context, place page, guides and
+trust pages, menu, appearance) with axe on every route and on the error,
+dialog-open, dialog-error, and dark states, plus 390px, 320px reflow,
+print, and reduced-motion checks. Semantic fixes only, except three
+visual corrections justified here under the artifact-first rule:
+
+- Footer appearance control wraps its label above the segmented control
+  when the row cannot fit. At 320px the nowrap row forced 29px of
+  sideways scroll on every page (WCAG 1.4.10 reflow), the breadcrumb
+  forced 6px more on place pages, the primary CTA label clipped inside
+  its button, and the nearby table clipped money values. Breadcrumb
+  and CTA now wrap, and nearby-table cells use tighter padding under
+  640px. At 390px and desktop everything fits as before, so nothing
+  moves there. Verified with full-page desktop, 390px, and 320px
+  screenshots.
+- Automatic dark (system preference) now carries the same cash-chart
+  tokens as explicit dark. The five cash tokens were missing from the
+  `prefers-color-scheme` block, so the "You have" marker rendered
+  near-black on the dark card. No layout change; colors now match the
+  already-approved explicit-dark palette exactly.
+- Breakdown table gains a Utilities row and the matching total when
+  "Include utilities in the total" is on, so table and chart totals
+  agree ($4,012 Hamburg sample either way). Row appears only in that
+  state, inside the table, no page geometry change.
+
+Non-visual fixes: 404 page gets its own h1 and document title (it had
+neither; axe `page-has-heading-one`); assumptions dialog makes the page
+behind it `inert` and focuses its first invalid field on Done, matching
+the main form; required fields carry `aria-required` (HOA is the only
+optional field and says so); live-region duplicates removed (field
+messages read once through `aria-describedby` on focus, place answer
+announced by its focused heading plus alert/status, dirty-result
+callout no longer repeats the form status line, error state is
+`role="alert"` without a conflicting polite live region); external
+links warn "(opens in new tab)" for screen readers; nearby show-more
+controls its list with `aria-controls`; appearance radiogroup supports
+Home and End; the monthly total is a polite live region so toggling
+utilities announces the new total.
+
+Already good and pinned by `e2e/a11y.spec.ts`: skip link to a focusable
+main, landmarks with labeled navs, heading order, tab pattern with
+arrows/Home/End and roving tabindex, chart/table parity, dialog Escape
+and focus return, menu Escape and focus return, 44px standalone
+targets, focus-visible outlines, print expands every panel, reduced
+motion instant. Remaining gap: a manual VoiceOver/NVDA pass on real
+assistive technology has still not been done; automated checks cannot
+prove announcement wording or order.
