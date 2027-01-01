@@ -1,4 +1,5 @@
 import type { H3Event } from "h3";
+import { CORRECTION_RATE_LIMIT } from "#shared/trust-contracts";
 import {
   API_SECURITY_HEADERS,
   clientKey,
@@ -22,6 +23,9 @@ import {
 const LIMITS = {
   calculate: { capacity: 60, refillPerSecond: 1 },
   places: { capacity: 120, refillPerSecond: 2 },
+  // Corrections intake (#130): a person reports an error rarely.
+  // 5/hour per client bounds spam without blocking a real report.
+  corrections: CORRECTION_RATE_LIMIT,
 } as const;
 
 const limiters = {
@@ -34,6 +38,11 @@ const limiters = {
   placesUnknown: new TokenBucketLimiter({
     capacity: LIMITS.places.capacity * 10,
     refillPerSecond: LIMITS.places.refillPerSecond * 10,
+  }),
+  corrections: new TokenBucketLimiter(LIMITS.corrections),
+  correctionsUnknown: new TokenBucketLimiter({
+    capacity: LIMITS.corrections.capacity * 10,
+    refillPerSecond: LIMITS.corrections.refillPerSecond * 10,
   }),
 };
 

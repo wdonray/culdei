@@ -143,7 +143,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Where the numbers come from",
         paragraphs: [
           "Culdei compares a typical home’s monthly cost and cash needed with your budget and cash.",
-          "The current sample uses sample numbers while real data is checked. Planned sources are the American Community Survey for home values and income, and the FHFA house price index for price movement. Source and date sit next to each estimate.",
+          "The current sample uses sample numbers from December 2026 while real data is checked. Planned sources are the American Community Survey 2020-2024 5-year estimates for home values and income, and the FHFA county house price index through 2025 for price movement. When real figures replace the sample, source, vintage, and attribution sit next to each estimate.",
         ],
       },
       {
@@ -206,6 +206,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Report an error",
         paragraphs: [
           "Check the source and date next to the figure. A typical-home estimate can differ from a real home, tax bill, or loan quote.",
+          "A report form is not open yet, so nothing is collected here. When it opens, it will ask only for the place, the field, and what looks wrong. No name, email, budget, or cash.",
         ],
       },
     ],

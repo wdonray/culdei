@@ -8,6 +8,9 @@ export default defineNuxtConfig({
   // NUXT_SENTRY_DSN, NUXT_RELEASE, NUXT_PUBLIC_ANALYTICS_ENDPOINT,
   // NUXT_PUBLIC_ANALYTICS_ENABLED.
   runtimeConfig: {
+    // Corrections intake (#130) stays off until DynamoDB storage is
+    // provisioned (#141). Env: NUXT_CORRECTIONS_INTAKE_ENABLED.
+    correctionsIntakeEnabled: false,
     sentryDsn: "",
     release: "",
     public: {
@@ -107,6 +110,9 @@ export default defineNuxtConfig({
         },
       },
       "/api/calculate": {
+        headers: { "cache-control": "private, no-store" },
+      },
+      "/api/corrections": {
         headers: { "cache-control": "private, no-store" },
       },
       "/api/health": {

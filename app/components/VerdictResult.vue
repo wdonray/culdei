@@ -9,6 +9,10 @@ import {
   PhShieldCheck,
 } from "@phosphor-icons/vue";
 import type { CalculateResponse } from "#shared/contracts";
+import {
+  OUTBOUND_LINK_REL,
+  renderableListingLinks,
+} from "#shared/trust-contracts";
 import AxisBand from "~/components/AxisBand.vue";
 import { formatMoney } from "~/composables/format";
 import { track } from "~/composables/useAnalytics";
@@ -28,6 +32,9 @@ import {
   type CashBand,
   type MonthlyBand,
 } from "~/composables/verdict";
+
+// Zero-link fallback: renders nothing if no listing link is allowed.
+const listingLink = renderableListingLinks()[0];
 
 const props = withDefaults(
   defineProps<{
@@ -965,9 +972,9 @@ function clearSaved(): void {
         <p v-else-if="!cheaperNearby.length" class="card-sub">
           No nearby place costs less.
         </p>
-        <p class="share-note">
+        <p v-if="listingLink" class="share-note">
           Culdei does not list homes.
-          <a href="https://www.homes.com/" target="_blank" rel="noopener"
+          <a :href="listingLink.url" target="_blank" :rel="OUTBOUND_LINK_REL"
             >See current listings on Homes.com<span class="sr-only">
               (opens in new tab)</span
             ></a
@@ -1017,7 +1024,7 @@ function clearSaved(): void {
                 <a
                   href="https://www.nj.gov/treasury/taxation/"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                 >
                   Official New Jersey tax information<span class="sr-only">
                     (opens in new tab)</span
@@ -1035,7 +1042,7 @@ function clearSaved(): void {
                 <a
                   href="https://www.njtransit.com"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                 >
                   NJ Transit schedules<span class="sr-only">
                     (opens in new tab)</span
@@ -1053,7 +1060,7 @@ function clearSaved(): void {
                 <a
                   href="https://cde.ucr.cjis.gov"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                 >
                   FBI Crime Data Explorer<span class="sr-only">
                     (opens in new tab)</span
@@ -1071,7 +1078,7 @@ function clearSaved(): void {
                 <a
                   href="https://www.census.gov/programs-surveys/acs"
                   target="_blank"
-                  rel="noopener"
+                  rel="noopener noreferrer"
                 >
                   American Community Survey<span class="sr-only">
                     (opens in new tab)</span

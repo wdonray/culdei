@@ -25,6 +25,10 @@
  * integer tenths of a mile, coordinates integer microdegrees:
  * pure numbers only, frontend formats.
  */
+import {
+  CORRECTION_TTL_DAYS,
+  type CorrectionReport,
+} from "#shared/trust-contracts";
 import type { PublishState, SnapshotManifest } from "./ingestion";
 import type { AssumptionEntry } from "./assumptions";
 import type { EligibilityStatus, GeographyLevel } from "./eligibility";
@@ -481,17 +485,20 @@ export function analyticsItem(
 }
 
 export function correctionItem(
-  placeId: string,
+  report: CorrectionReport,
   isoTimestamp: string,
-  note: string,
   now: Date,
 ): DynamoItem {
   const item: DynamoItem = {
-    ...keys.correction(placeId, isoTimestamp),
+    ...keys.correction(report.placeId, isoTimestamp),
     itemType: "correction",
-    placeId,
-    note,
-    expiresAt: Math.floor(now.getTime() / 1000) + 180 * 24 * 3600,
+    placeId: report.placeId,
+    category: report.category,
+    field: report.field,
+    message: report.message,
+    status: "new",
+    expiresAt:
+      Math.floor(now.getTime() / 1000) + CORRECTION_TTL_DAYS * 24 * 3600,
   };
   assertNoPersonalFinanceFields(item);
   return item;
