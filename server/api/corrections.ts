@@ -71,6 +71,14 @@ export default defineEventHandler(async (event) => {
   } catch {
     raw = undefined;
   }
+  // The header can lie or be absent (chunked); bound actual bytes.
+  if (
+    raw !== undefined &&
+    new TextEncoder().encode(raw).length > MAX_CORRECTION_BODY_BYTES
+  ) {
+    setResponseStatus(event, 413, "That report is too large.");
+    return apiError(413, "payload-too-large", "That report is too large.");
+  }
   let parsed: unknown;
   try {
     parsed = raw === undefined ? undefined : JSON.parse(raw);

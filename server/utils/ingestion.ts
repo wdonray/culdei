@@ -120,18 +120,27 @@ export function validateManifest(
   const push = (code: ManifestIssueCode, message: string) =>
     issues.push({ code, message });
 
-  if (!manifest.snapshotId.trim()) {
+  const text = (value: unknown): string =>
+    typeof value === "string" ? value : "";
+  if (!text(manifest.snapshotId).trim()) {
     push("missing-snapshot-id", "Snapshot id is required.");
   }
-  if (!manifest.sourceId.trim()) {
+  if (!text(manifest.sourceId).trim()) {
     push("missing-source", "Source id is required.");
   }
-  if (!manifest.vintage.trim()) {
+  if (!text(manifest.vintage).trim()) {
     push("missing-vintage", "Source vintage is required.");
   }
 
-  const retrievedAt = new Date(manifest.retrievedAt);
-  if (Number.isNaN(retrievedAt.getTime())) {
+  const retrievedAt = new Date(text(manifest.retrievedAt));
+  const isoTimestamp =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(
+      text(manifest.retrievedAt),
+    ) &&
+    // Reject rollover dates like 2026-02-30.
+    retrievedAt.toISOString().slice(0, 10) ===
+      text(manifest.retrievedAt).slice(0, 10);
+  if (!isoTimestamp || Number.isNaN(retrievedAt.getTime())) {
     push("invalid-retrieved-at", "Retrieval time must be an ISO timestamp.");
   } else if (retrievedAt.getTime() > options.now.getTime()) {
     push("future-retrieval", "Retrieval time is in the future.");
@@ -148,7 +157,9 @@ export function validateManifest(
 
   let originOk = false;
   try {
-    originOk = new URL(manifest.originUrl).protocol === "https:";
+    const origin = new URL(text(manifest.originUrl));
+    originOk =
+      origin.protocol === "https:" && !origin.username && !origin.password;
   } catch {
     originOk = false;
   }
@@ -156,7 +167,7 @@ export function validateManifest(
     push("invalid-origin-url", "Origin URL must be a valid https URL.");
   }
 
-  if (!SHA256_HEX.test(manifest.contentHash)) {
+  if (!SHA256_HEX.test(text(manifest.contentHash))) {
     push("invalid-content-hash", "Content hash must be lowercase hex SHA-256.");
   }
   if (!Number.isInteger(manifest.rowCount) || manifest.rowCount <= 0) {
@@ -170,7 +181,7 @@ export function validateManifest(
   }
 
   const license = manifest.license;
-  if (license === null) {
+  if (license === null || typeof license !== "object") {
     push(
       "missing-license",
       "No license record: publish is blocked until terms are reviewed.",
@@ -194,16 +205,22 @@ export function validateManifest(
         "License does not permit displaying derived values.",
       );
     }
-    if (license.attributionRequired && !license.attributionText?.trim()) {
+    if (license.attributionRequired && !text(license.attributionText).trim()) {
       push(
         "missing-attribution",
         "License requires attribution but no attribution text is recorded.",
       );
     }
-    if (!isIsoDate(license.reviewedAt)) {
+    if (!text(license.licenseName).trim()) {
+      push("missing-license", "License name is required.");
+    }
+    if (
+      !isIsoDate(text(license.reviewedAt)) ||
+      text(license.reviewedAt) > options.now.toISOString().slice(0, 10)
+    ) {
       push(
         "invalid-license-review-date",
-        "License review date must be YYYY-MM-DD.",
+        "License review date must be a past YYYY-MM-DD date.",
       );
     }
   }

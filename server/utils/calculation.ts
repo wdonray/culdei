@@ -304,6 +304,7 @@ export function pmiBpsFor(
   loanCents: number,
   priceCents: number = place.modeledPriceCents,
 ): number {
+  if (priceCents <= 0 || loanCents * 5 <= priceCents * 4) return 0;
   if (place.dataMode !== "real") return PMI_BPS;
   if (priceCents <= 0) return 0;
   const ltvBps = Math.floor((loanCents * 10_000) / priceCents);

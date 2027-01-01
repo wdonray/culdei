@@ -270,8 +270,10 @@ export async function searchRuntimePlaces(
             ).sort((a, b) => a.name.localeCompare(b.name));
           }
         }
-        if (stored.length > 0) {
-          return stored.slice(0, limit).map((place) => {
+        // Real data is available: no match means not covered,
+        // never a silent sample-seed answer.
+        {
+          return stored.slice(0, Math.max(0, limit)).map((place) => {
             const record = storedToRecord(place);
             const {
               annualTaxCents: _tax,
