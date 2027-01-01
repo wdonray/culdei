@@ -137,16 +137,22 @@ export function verdictFor(
   cashCents: number,
   minimumCashCents: number,
 ): VerdictBand {
+  // Integer cross-multiplication only: float ratios and rounded
+  // thresholds disagree at exact band boundaries (the frontend once
+  // rounded budget * 1.1, calling a cent over +10% "stretch" while
+  // the backend said over-budget). Pure cents in, exact bands out.
   const cashShortfall = minimumCashCents - cashCents;
   if (cashShortfall > 0) {
-    return cashShortfall <= minimumCashCents * 0.05
+    return cashShortfall * 20 <= minimumCashCents
       ? "close-on-cash"
       : "not-yet-cash";
   }
-  const ratio = owningMonthlyCents / monthlyBudgetCents;
-  if (ratio <= 0.9) return "fits-comfortably";
-  if (ratio <= 1) return "fits-but-tight";
-  if (ratio <= 1.1) return "stretch";
+  if (monthlyBudgetCents <= 0) return "over-budget";
+  if (owningMonthlyCents * 10 <= monthlyBudgetCents * 9) {
+    return "fits-comfortably";
+  }
+  if (owningMonthlyCents <= monthlyBudgetCents) return "fits-but-tight";
+  if (owningMonthlyCents * 10 <= monthlyBudgetCents * 11) return "stretch";
   return "over-budget";
 }
 
@@ -178,8 +184,13 @@ function calculateAmounts(
   const principalAndInterestCents = monthlyPayment(loanCents, request.rateBps);
   const taxCents = Math.round(place.annualTaxCents / 12);
   const insuranceCents = Math.round(place.annualInsuranceCents / 12);
+  // PMI boundary is exact LTV, not the rounded 20% down cap: when
+  // 20% of price rounds down, down == cap can still leave LTV a
+  // fraction over 80%, and PMI is owed. 5 * loan > 4 * price is
+  // loan / price > 80% in integers. Flat PMI_BPS stays until the
+  // ratified 25/40/60/85 matrix wires at the display gate (#124).
   const pmiCents =
-    downPaymentCents < maximumDownCents
+    loanCents * 5 > place.modeledPriceCents * 4
       ? Math.round((loanCents * PMI_BPS) / 10_000 / 12)
       : 0;
   const lenderMonthlyCents =
