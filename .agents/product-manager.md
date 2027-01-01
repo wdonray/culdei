@@ -31,3 +31,16 @@ Spending, accounts, public launch or posting, product identity, monetization, le
 ## Output
 
 Plain decision table: decision, who decided, why, exact implementation effect, blockers. Name unresolved conflicts instead of hiding them.
+
+## Dec 31, 2026 state
+
+The Amplify preview is live, public (Donray removed the password), and
+noindex. Preview is not launch: no culdei.com domain, no DynamoDB
+provisioning, no Realtor notice, no launch places, no sitemap
+submission. Stale Dec 30 ticket-body text ("tickets only / no coding",
+cash waterfall, prerender place HTML) is superseded by AGENTS.md
+"Settled state after Dec 31, 2026" and the Dec 31 audit comments; do
+not re-brief builders from superseded text. Every ticket keeps its
+milestone and Project 3 fields; never use the `ready` label. Open
+tickets stay open until their acceptance criteria actually pass; a
+merged slice or a live preview does not close them.

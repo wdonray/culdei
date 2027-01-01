@@ -90,3 +90,44 @@ Element guardrails from the December 31, 2026 regression:
 - Every element is compared before release: header, hero, form,
   summary tiles, tab bar, axis bands and marker, panel card, rows,
   bars, total, next button, assumptions, share, sources, footer.
+
+## Dec 31, 2026 result and CTA guardrails (PRs #157-#164)
+
+- Cash detail is one stacked total bar on the needed/you-have scale with a
+  labeled legend. It replaced the cash waterfall; do not bring the
+  waterfall back.
+- The headline is the focal answer and names both axes. The "Why this
+  result" strip is evidence, demoted below the headline: transparent
+  tiles, the money figure strongest, the verdict word only in the detail
+  line. Tiles are navigation into the matching tab, never white answer
+  cards competing with the headline.
+- Arrival cue stays subtle: scroll position, step label change, small
+  status dot, brief headline settle. No giant border, ring, shadow, or
+  background tint around the whole result section.
+- Full width means the full container (1200px shell, 1144px verdict
+  content). The Dec 31 regression capped summary, tabs, panels, and the
+  below-block at 800px inside that container; that cap is banned.
+- Tab bar separation: no border under the tabs at rest or stuck; shadow
+  only while stuck over panel content. Selected tab is the filled pill
+  plus `aria-selected`, with no underline on the label. Axis band marker
+  labels clear the card below by at least one full spacing step.
+- Conditional tab reveal: pointer clicks smooth-scroll only when the
+  revealed panel top is out of meaningful view (hidden above the sticky
+  bar deep in a long panel, or barely showing near the viewport bottom),
+  landing the bar stuck with the panel below. No scroll at the result
+  top, no scroll on keyboard arrow activation, clicking the selected tab
+  is a no-op, reduced motion scrolls instantly, and focus stays on the
+  tab. Summary tiles and Next buttons navigate from elsewhere and always
+  scroll to the tabs.
+- Place entry is plain text. The select/datalist pattern was removed;
+  do not reintroduce a select or datalist for place entry without a
+  designer artifact decision first.
+- CTA states: clean sample reads "See the result for Hamburg"; editing
+  any input marks the shown answer as the previous result (stale banner,
+  step label, status line) and relabels the CTA "Update the result for
+  Hamburg"; pending disables repeat submits, shows a spinner and
+  "Calculating your cost" with `aria-busy`, and keeps focus on the
+  button; success scrolls to the result and focuses the verdict heading
+  (instant under reduced motion); validation focuses the first error
+  field. Dirty, pending, scroll, and focus behavior ship together, never
+  as separate optional polish.

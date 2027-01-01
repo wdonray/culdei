@@ -20,6 +20,7 @@ milestone: "MVP/V1 Answer"
 ## Acceptance criteria
 - [ ] Milestone set to MVP/V1 Answer and added to GitHub Project 3 with Status/Lane/Version/PRD section/Donray decision
 - [ ] Points back to PRD section above
+- [ ] Dec 31, 2026 guardrails in AGENTS.md checked (never-lost/artifact-first for visual work; preview is noindex and not a launch; no culdei.com/DynamoDB/Realtor step without Donray approval); no `ready` label
 
 ## Dependencies
 

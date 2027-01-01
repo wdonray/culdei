@@ -31,3 +31,18 @@ Spending, accounts, public launch or posting, product identity, monetization, le
 ## Output
 
 Plain decision table: decision, who decided, why, exact implementation effect, blockers. Name unresolved conflicts instead of hiding them.
+
+## Dec 31, 2026 snapshot and preview state
+
+The ACS/FHFA snapshot (PR #158) is non-displayed: manifest, license,
+vintage, and golden backtest in `data/source-snapshot.json`, runtime
+still serving labeled sample seeds. Do not wire it into displayed
+values until every blocker in `docs/backend/source-snapshot.md` clears
+(CV vs relative-MOE, dollar-year treatment, multi-county and crosswalks,
+held-out sale-price backtest, automated refresh/storage, assumption
+inputs, attribution). DynamoDB remains design plus local adapter only;
+provisioning is gated on Donray approval in #141. The Amplify preview
+being live and public changes none of this: it is noindex, not a
+launch, and authorizes no DynamoDB, domain, or Realtor step. Amplify
+SSR lessons (Node 22, inline Phosphor, no HTML prerender) are in
+`docs/deployment/amplify-preview.md`.
