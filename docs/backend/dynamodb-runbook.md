@@ -3,13 +3,18 @@
 Status Jan 1, 2027 (#140/#141): Donray approved AWS setup. Table
 `culdei` is provisioned in us-east-1 (on-demand, pk/sk, `gsi1-zip`,
 `gsi2-state`, PITR on, deletion protection on, TTL `expiresAt`).
-IAM policies `culdei-runtime` and `culdei-publisher` exist
-unattached; no access keys. AWS Budget `culdei-cost` ($5/month,
-DynamoDB-scoped) exists; alert recipients are pending email
-confirmation. Runtime display wiring is merged behind environment
-configuration: until the seed is loaded, the runtime policy is
-attached to the Amplify Lambda role, and `CULDEI_DYNAMODB_TABLE`
-is set, the preview truthfully serves labeled sample seeds. No
+Seed pointer `evidence-2027-01-01` is loaded, policy
+`culdei-runtime` is attached to the Amplify SSR compute role
+`culdei-ssr-compute-role`, and no access keys exist. AWS Budget
+`culdei-cost` ($5/month, DynamoDB-scoped) exists; alert recipients
+are pending email confirmation. Amplify environment variables are
+build-time only and never reach the SSR Lambda (found Jan 1, 2027:
+env vars set, health still `sample-seed`), so runtime config
+defaults to table `culdei` / us-east-1 whenever Lambda role
+credentials are present. Baking `.env.production` in amplify.yml
+was evaluated and rejected as primary: it duplicates config into
+build artifacts and still needs a redeploy per change, while the
+code default is one tested branch with explicit override/disable. No
 culdei.com domain, public launch, Realtor notice, or indexation.
 
 ## Design decision
@@ -21,17 +26,17 @@ one conditional pointer write, rollback is the same write reversed.
 The Dec 31 `PLACE#<id>/META` keying was replaced because publishing
 overwrote prior place items, making rollback restore nothing.
 
-| PK                     | SK                    | Item                          |
-| ---------------------- | --------------------- | ----------------------------- |
-| `POINTER#current`      | `PUBLISH`             | Publish pointer + version     |
-| `SNAPSHOT#<id>`        | `MANIFEST#<sourceId>` | Source manifest + license     |
-| `SNAPSHOT#<id>`        | `PLACE#<placeId>`     | Place record (pool + launch)  |
-| `SNAPSHOT#<id>`        | `NEARBY#<originId>`   | Nearby rows for one origin    |
-| `SNAPSHOT#<id>`        | `LAUNCH#<placeId>`    | Launch membership + rank      |
-| `SNAPSHOT#<id>`        | `ASSUMPTION#<key>`    | Assumption registry entry     |
-| `CONFIG#<key>`         | `META`                | Site configuration            |
-| `CORRECTION#<placeId>` | `<isoTimestamp>`      | Correction report (180d TTL)  |
-| `ANALYTICS#<date>`     | `AGGREGATE#<name>`    | Daily aggregates (400d TTL)   |
+| PK                     | SK                    | Item                         |
+| ---------------------- | --------------------- | ---------------------------- |
+| `POINTER#current`      | `PUBLISH`             | Publish pointer + version    |
+| `SNAPSHOT#<id>`        | `MANIFEST#<sourceId>` | Source manifest + license    |
+| `SNAPSHOT#<id>`        | `PLACE#<placeId>`     | Place record (pool + launch) |
+| `SNAPSHOT#<id>`        | `NEARBY#<originId>`   | Nearby rows for one origin   |
+| `SNAPSHOT#<id>`        | `LAUNCH#<placeId>`    | Launch membership + rank     |
+| `SNAPSHOT#<id>`        | `ASSUMPTION#<key>`    | Assumption registry entry    |
+| `CONFIG#<key>`         | `META`                | Site configuration           |
+| `CORRECTION#<placeId>` | `<isoTimestamp>`      | Correction report (180d TTL) |
+| `ANALYTICS#<date>`     | `AGGREGATE#<name>`    | Daily aggregates (400d TTL)  |
 
 Access patterns (GetItem/Query only, never Scan): current snapshot
 (pointer + manifest query), place by slug (GetItem), place by ZIP
@@ -97,11 +102,11 @@ million read request units, $0.625 per million write request units,
 storage $0.25/GB-month (first 25 GB free), PITR $0.20/GB-month.
 Model in `estimateMonthlyCost`, asserted in tests:
 
-| Scenario                                   | Est. monthly |
-| ------------------------------------------ | ------------ |
-| Launch: 100k reads, monthly pool publish   | ~$0.02       |
-| Spike: 10M reads, 4 publishes              | ~$0.68       |
-| Abuse: 100M reads                          | ~$6.26       |
+| Scenario                                 | Est. monthly |
+| ---------------------------------------- | ------------ |
+| Launch: 100k reads, monthly pool publish | ~$0.02       |
+| Spike: 10M reads, 4 publishes            | ~$0.68       |
+| Abuse: 100M reads                        | ~$6.26       |
 
 On-demand has no hard spend cap, so the $5 target is enforced by
 controls, not hope: CloudWatch billing alarms at $5 and $10,
@@ -132,8 +137,9 @@ Provisioning is done (status above). Remaining, in order:
    keys; the runtime reads role credentials from the environment
    (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
    `AWS_SESSION_TOKEN`) that Lambda injects.
-4. Set Amplify environment variables `CULDEI_DYNAMODB_TABLE=culdei`
-   and `CULDEI_DYNAMODB_REGION=us-east-1`, then redeploy.
+4. Amplify env vars do not reach the SSR runtime; table/region
+   default in code when role credentials exist (see below).
+   Redeploy after any config-code change.
 5. Verify: `GET /api/health` reports real data mode, Hamburg
    result shows ACS/FHFA source line with attribution, ZIP search
    `07419` resolves Hamburg, and the budget alarm exists.
@@ -179,8 +185,10 @@ runtime falls back to labeled sample seeds.
 
 ## Runtime configuration and fallback
 
-Real data is enabled only when `CULDEI_DYNAMODB_TABLE` plus role
-credentials are present (`server/utils/runtime-data.ts`). Region
+Real data is enabled when role credentials are present
+(`server/utils/runtime-data.ts`): table defaults to `culdei`,
+`CULDEI_DYNAMODB_TABLE` overrides it, and
+`CULDEI_DYNAMODB_TABLE=off` forces labeled sample. Region
 comes from `CULDEI_DYNAMODB_REGION` or `AWS_REGION` (default
 us-east-1); `CULDEI_DYNAMODB_ENDPOINT` overrides the endpoint for
 local dynalite only. Unconfigured, unreachable, unpublished,

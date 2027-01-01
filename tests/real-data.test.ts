@@ -142,9 +142,33 @@ describe("real-data display wiring (#140/#141)", () => {
     expect((await searchRuntimePlaces("AZ")).length).toBeGreaterThan(0);
   });
 
-  it("requires table and role credentials in env config", () => {
+  it("defaults to provisioned table when role credentials exist", () => {
     expect(runtimeDataConfig({})).toBeNull();
     expect(runtimeDataConfig({ CULDEI_DYNAMODB_TABLE: "culdei" })).toBeNull();
+    const creds = { AWS_ACCESS_KEY_ID: "id", AWS_SECRET_ACCESS_KEY: "secret" };
+    // Amplify env is build-time only: Lambda role creds alone enable real data.
+    const defaulted = runtimeDataConfig(creds);
+    expect(defaulted?.tableName).toBe("culdei");
+    expect(defaulted?.region).toBe("us-east-1");
+    expect(defaulted?.endpoint).toBe(
+      "https://dynamodb.us-east-1.amazonaws.com",
+    );
+    // Explicit env overrides table and region.
+    const overridden = runtimeDataConfig({
+      ...creds,
+      CULDEI_DYNAMODB_TABLE: "other-table",
+      CULDEI_DYNAMODB_REGION: "us-west-2",
+    });
+    expect(overridden?.tableName).toBe("other-table");
+    expect(overridden?.endpoint).toBe(
+      "https://dynamodb.us-west-2.amazonaws.com",
+    );
+    // Explicit disable forces labeled sample even with credentials.
+    for (const off of ["off", "OFF", "none", "disabled"]) {
+      expect(
+        runtimeDataConfig({ ...creds, CULDEI_DYNAMODB_TABLE: off }),
+      ).toBeNull();
+    }
     const config = runtimeDataConfig({
       CULDEI_DYNAMODB_TABLE: "culdei",
       AWS_ACCESS_KEY_ID: "id",

@@ -2,9 +2,13 @@
  * Runtime data path (#140/#141): published DynamoDB snapshot when
  * configured, labeled sample seeds otherwise.
  *
- * Configuration is environment only, never code or repo secrets:
- *   CULDEI_DYNAMODB_TABLE   set to enable real data (e.g. "culdei")
+ * Configuration (no repo secrets; table/region names are not secret):
+ *   CULDEI_DYNAMODB_TABLE   explicit table, or "off" to force sample
  *   CULDEI_DYNAMODB_REGION  or AWS_REGION (default us-east-1)
+ * Amplify env vars are build-time only and never reach the SSR Lambda
+ * (#141, Jan 1 2027), so when Lambda role credentials are present and
+ * no table is named, the provisioned defaults apply: table "culdei",
+ * region us-east-1. Explicit env always overrides; "off" disables.
  *   CULDEI_DYNAMODB_ENDPOINT optional override (local dynalite)
  *   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_SESSION_TOKEN
  *     supplied by the Amplify Lambda runtime role in production.
@@ -37,10 +41,17 @@ export interface RuntimeDataConfig {
 export function runtimeDataConfig(
   env: Record<string, string | undefined> = process.env,
 ): RuntimeDataConfig | null {
-  const tableName = env.CULDEI_DYNAMODB_TABLE?.trim();
+  const explicitTable = env.CULDEI_DYNAMODB_TABLE?.trim();
+  if (
+    explicitTable &&
+    ["off", "none", "disabled"].includes(explicitTable.toLowerCase())
+  ) {
+    return null;
+  }
   const accessKeyId = env.AWS_ACCESS_KEY_ID?.trim();
   const secretAccessKey = env.AWS_SECRET_ACCESS_KEY?.trim();
-  if (!tableName || !accessKeyId || !secretAccessKey) return null;
+  if (!accessKeyId || !secretAccessKey) return null;
+  const tableName = explicitTable || "culdei";
   const region =
     env.CULDEI_DYNAMODB_REGION?.trim() ||
     env.AWS_REGION?.trim() ||
