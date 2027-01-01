@@ -75,17 +75,12 @@ const isTrust = computed(() => props.kind === "trust");
         </ul>
       </section>
 
-      <div v-if="!isTrust" class="try-callout">
-        <PhArrowRight :size="20" aria-hidden="true" />
-        <div>
-          <p>
-            <strong>Try it with your numbers.</strong>
-          </p>
-          <p class="try-callout-action">
-            <a class="primary-link" href="/">Check a place</a>
-          </p>
-        </div>
-      </div>
+      <Callout v-if="!isTrust" variant="action">
+        <p><strong>Try it with your numbers.</strong></p>
+        <template #action>
+          <a class="primary-link" href="/">Check a place</a>
+        </template>
+      </Callout>
 
       <ul
         v-if="isTrust"

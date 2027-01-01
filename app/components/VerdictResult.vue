@@ -442,10 +442,12 @@ function clearSaved(): void {
       </template>
     </p>
 
-    <p v-if="dirty" class="stale-banner" role="status">
-      <strong>Your numbers changed.</strong> Previous result.
-      <a href="#check-place" @click="focusTarget('place')">Update it</a>.
-    </p>
+    <Callout v-if="dirty" variant="warning" role="status">
+      <p>
+        <strong>Your numbers changed.</strong> Previous result.
+        <a href="#check-place" @click="focusTarget('place')">Update it</a>.
+      </p>
+    </Callout>
     <p class="next-step">
       <strong>Next:</strong> {{ directive }}
       <a href="#check-place" @click="focusTarget('place')">Change numbers</a>.
@@ -861,17 +863,14 @@ function clearSaved(): void {
             </li>
           </ul>
         </figure>
-        <p
-          class="cash-callout"
-          :class="{ 'is-covered': result.cashGapCents === 0 }"
-        >
-          <template v-if="result.cashGapCents > 0">
+        <Callout :variant="result.cashGapCents > 0 ? 'warning' : 'success'">
+          <p v-if="result.cashGapCents > 0">
             <strong>{{ formatMoney(result.cashGapCents) }} more needed.</strong>
-          </template>
-          <template v-else>
+          </p>
+          <p v-else>
             <strong>{{ formatMoney(cashChart.spareCents) }} to spare.</strong>
-          </template>
-        </p>
+          </p>
+        </Callout>
         <ul class="source-chips" aria-label="Cash sources">
           <li>Closing costs · sample</li>
         </ul>

@@ -151,3 +151,11 @@ Disclaimer once below the result plus footer.
 Context-never-changes-order once in Context, not Nearby. Do not cut
 legal/source/sample labels, step/status/Next/escape copy, or guide
 and methodology substance for word count alone.
+
+## Callout system (Jan 1, 2027)
+
+One Callout component only: info, success, warning, action variants.
+Compact content-sized height, no min-height void, 20px icon aligned
+to first text line, 12px gap, 12/16 padding. Cash spare/gap, sample
+place, stale/update pending, dirty result, and guide try action all
+use it. Do not add one-off banner/callout classes.
