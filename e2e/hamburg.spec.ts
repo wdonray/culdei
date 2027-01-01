@@ -85,7 +85,7 @@ test("invalid budget shows one-line error without layout shift or losing result"
 test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Place", { exact: true }).fill("Nowhere, ZZ");
-  await expect(page.getByText("Preview paused")).toBeAttached();
+  await expect(page.getByText("No preview yet")).toBeAttached();
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
@@ -572,7 +572,11 @@ test("cleared inputs pause preview and keep copy truthful", async ({
   await page.getByLabel("Monthly budget").fill("");
   await page.getByLabel("Cash available").fill("");
   await page.getByLabel("Place", { exact: true }).fill("");
-  await expect(page.getByText("Preview paused")).toBeAttached();
+  await expect(page.getByText("No preview yet")).toBeAttached();
+  await expect(
+    page.getByText("Finish the form to see your preview."),
+  ).toBeAttached();
+  await expect(page.getByText("Not yet", { exact: true })).toHaveCount(0);
   await expect(page.getByText("$3,727/mo")).toHaveCount(0);
   await expect(
     page.getByText("Finish your numbers to see the result."),
@@ -594,12 +598,15 @@ test("cleared inputs pause preview and keep copy truthful", async ({
   await expect(
     page.getByText("Press the button to see your result."),
   ).toBeVisible();
+  await expect(page.getByText("Ready to preview")).toBeAttached();
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
   await expect(page.getByText("Your preview")).toBeAttached();
   await page.getByLabel("Monthly budget").fill("");
-  await expect(page.getByText("Preview paused")).toBeAttached();
+  await expect(
+    page.getByText("Numbers changed", { exact: true }),
+  ).toBeAttached();
   await expect(
     page.getByRole("button", { name: "Update the result for Hamburg" }),
   ).toBeVisible();

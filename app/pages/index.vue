@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { PhArrowDown, PhChartBar, PhCheckCircle } from "@phosphor-icons/vue";
+import {
+  PhArrowDown,
+  PhChartBar,
+  PhCheckCircle,
+  PhHouse,
+} from "@phosphor-icons/vue";
 import {
   DEFAULT_REQUEST,
   type CalculateRequest,
@@ -96,6 +101,25 @@ const inputsDirty = computed(
 const previewPaused = computed(
   () => inputsDirty.value || (!hasSubmitted.value && !isSample.value),
 );
+const previewEmptyCopy = computed(() => {
+  if (inputsDirty.value)
+    return {
+      eyebrow: "Numbers changed",
+      title: "Your previous result is below.",
+      body: "Update the form, then press \u201cUpdate the result for Hamburg\u201d to refresh this preview.",
+    };
+  if (currentRequest.value)
+    return {
+      eyebrow: "Ready to preview",
+      title: "Your preview updates when you submit.",
+      body: "Press \u201cSee the result\u201d to see monthly cost, cash needed, and nearby places.",
+    };
+  return {
+    eyebrow: "No preview yet",
+    title: "Finish the form to see your preview.",
+    body: "Monthly cost, cash needed, and nearby places will appear here.",
+  };
+});
 const status = computed(() => {
   if (statusOverride.value) return statusOverride.value;
   if (pending.value) return "Calculating your cost.";
@@ -346,75 +370,64 @@ function applyAssumptions(values: {
           class="sample-preview"
           :aria-label="
             previewPaused
-              ? 'Preview paused'
+              ? previewEmptyCopy.eyebrow
               : hasSubmitted
                 ? 'Your preview'
                 : 'Sample preview'
           "
         >
-          <p class="sample-preview-eyebrow">
-            {{
-              previewPaused
-                ? "Preview paused"
-                : hasSubmitted
-                  ? "Your preview"
-                  : "Sample preview"
-            }}
-          </p>
-          <template v-if="previewPaused">
-            <dl aria-hidden="true">
+          <div v-if="previewPaused" class="preview-empty">
+            <p class="sample-preview-eyebrow preview-empty-eyebrow">
+              <PhHouse :size="20" aria-hidden="true" />
+              {{ previewEmptyCopy.eyebrow }}
+            </p>
+            <p class="preview-empty-title">{{ previewEmptyCopy.title }}</p>
+            <p class="preview-empty-body">{{ previewEmptyCopy.body }}</p>
+          </div>
+          <template v-else>
+            <p class="sample-preview-eyebrow">
+              {{ hasSubmitted ? "Your preview" : "Sample preview" }}
+            </p>
+            <dl>
               <div>
                 <dt>Monthly cost</dt>
-                <dd><strong>Not yet</strong></dd>
+                <dd>
+                  <strong
+                    >{{ formatMoney(result.owningMonthlyCents) }}/mo</strong
+                  >
+                  <span>{{
+                    MONTHLY_LABELS[
+                      monthlyBand(
+                        result.owningMonthlyCents,
+                        result.monthlyBudgetCents,
+                      )
+                    ]
+                  }}</span>
+                </dd>
               </div>
               <div>
                 <dt>Cash needed</dt>
-                <dd><strong>Not yet</strong></dd>
+                <dd>
+                  <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+                  <span>{{
+                    CASH_LABELS[
+                      cashBand(result.cashCents, result.minimumCashCents)
+                    ]
+                  }}</span>
+                </dd>
               </div>
               <div>
                 <dt>Nearby</dt>
-                <dd><span>Not yet</span></dd>
+                <dd>
+                  <span>{{
+                    result.nearby.some((n) => n.monthlyDeltaCents < 0)
+                      ? "Lower-cost places included"
+                      : "Nearby places included"
+                  }}</span>
+                </dd>
               </div>
             </dl>
-            <p>Enter your numbers to see a preview.</p>
           </template>
-          <dl v-else>
-            <div>
-              <dt>Monthly cost</dt>
-              <dd>
-                <strong>{{ formatMoney(result.owningMonthlyCents) }}/mo</strong>
-                <span>{{
-                  MONTHLY_LABELS[
-                    monthlyBand(
-                      result.owningMonthlyCents,
-                      result.monthlyBudgetCents,
-                    )
-                  ]
-                }}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Cash needed</dt>
-              <dd>
-                <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-                <span>{{
-                  CASH_LABELS[
-                    cashBand(result.cashCents, result.minimumCashCents)
-                  ]
-                }}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Nearby</dt>
-              <dd>
-                <span>{{
-                  result.nearby.some((n) => n.monthlyDeltaCents < 0)
-                    ? "Lower-cost places included"
-                    : "Nearby places included"
-                }}</span>
-              </dd>
-            </div>
-          </dl>
           <p v-if="!previewPaused">
             {{
               hasSubmitted
