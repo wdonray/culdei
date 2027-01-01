@@ -629,3 +629,284 @@ export function buildPlaceBacktest(input: BacktestInput): PlaceBacktest {
     ),
   };
 }
+
+/**
+ * Multi-county weighted index and dollar-year period-average anchor
+ * (ratified Jan 1, 2027, #123 slice 2; non-displayed evidence only).
+ *
+ * Weighting basis: owner-occupied housing units in each
+ * place-county part (ACS table B25003, summary level 155), because
+ * B25077's median is over owner-occupied units; population would
+ * weight renters and children who are not in that universe, and a
+ * value weight would need the suppressed part medians. Backtests
+ * use base-vintage weights (no look-ahead; the weights describe the
+ * same population as the base median); a current estimate uses
+ * current-vintage weights for the same reason. A county set that
+ * changes between vintages (Houston added Waller County) is
+ * handled by construction: each vintage's parts and weights are
+ * used only for that vintage's trend, and a part present in only
+ * one vintage contributes only there.
+ */
+export interface CountyPartInput {
+  countyFips: string;
+  /** Owner-occupied units in the part; null when no weight row. */
+  ownerOccupiedUnits: number | null;
+  hpiFrom: number | null;
+  hpiTo: number | null;
+}
+
+export type WeightedGrowthBlocker =
+  | "missing-part-weight"
+  | "invalid-part-weight"
+  | "missing-part-hpi"
+  | "zero-total-weight";
+
+/**
+ * A part with positive weight but missing HPI may be dropped, with
+ * weights renormalized over the rest, only when the cumulative
+ * dropped share is at most this many basis points of total weight.
+ * Above it the place stays blocked: dropping a material part would
+ * silently reassign its homes to other counties' trends. The
+ * dropped share is always recorded, never hidden.
+ */
+export const MISSING_HPI_DROP_MAX_SHARE_BPS = 100;
+
+export interface WeightedGrowth {
+  /** Weighted HPI ratio in basis points (10000 = no growth). */
+  growthBps: number | null;
+  blockers: WeightedGrowthBlocker[];
+  /** Share of total weight dropped for missing HPI, in bps. */
+  droppedShareBps: number;
+  includedCountyFips: string[];
+  /** Parts with exactly zero owner-occupied units; no contribution. */
+  zeroWeightCountyFips: string[];
+  largestCountyFips: string | null;
+  /** Sensitivity: growth using only the largest-weight part. */
+  largestOnlyGrowthBps: number | null;
+  /** Sensitivity: unweighted mean growth over positive-weight parts. */
+  unweightedGrowthBps: number | null;
+}
+
+export function weightedCountyGrowth(
+  parts: readonly CountyPartInput[],
+): WeightedGrowth {
+  const blockers: WeightedGrowthBlocker[] = [];
+  const zeroWeightCountyFips: string[] = [];
+  let totalWeight = 0;
+  for (const part of parts) {
+    if (part.ownerOccupiedUnits === null) {
+      if (!blockers.includes("missing-part-weight")) {
+        blockers.push("missing-part-weight");
+      }
+    } else if (
+      !Number.isInteger(part.ownerOccupiedUnits) ||
+      part.ownerOccupiedUnits < 0
+    ) {
+      if (!blockers.includes("invalid-part-weight")) {
+        blockers.push("invalid-part-weight");
+      }
+    } else {
+      totalWeight += part.ownerOccupiedUnits;
+      if (part.ownerOccupiedUnits === 0) {
+        zeroWeightCountyFips.push(part.countyFips);
+      }
+    }
+  }
+  const empty: WeightedGrowth = {
+    growthBps: null,
+    blockers,
+    droppedShareBps: 0,
+    includedCountyFips: [],
+    zeroWeightCountyFips,
+    largestCountyFips: null,
+    largestOnlyGrowthBps: null,
+    unweightedGrowthBps: null,
+  };
+  if (blockers.length > 0) return empty;
+  if (totalWeight <= 0) {
+    return { ...empty, blockers: ["zero-total-weight"] };
+  }
+
+  const positive = parts.filter((part) => (part.ownerOccupiedUnits ?? 0) > 0);
+  const usable = positive.filter(
+    (part) =>
+      part.hpiFrom !== null &&
+      part.hpiTo !== null &&
+      part.hpiFrom > 0 &&
+      part.hpiTo > 0,
+  );
+  const droppedWeight = positive
+    .filter((part) => !usable.includes(part))
+    .reduce((sum, part) => sum + (part.ownerOccupiedUnits ?? 0), 0);
+  const droppedShareBps = Math.round((droppedWeight * 10_000) / totalWeight);
+  if (droppedWeight > 0 && droppedShareBps > MISSING_HPI_DROP_MAX_SHARE_BPS) {
+    return { ...empty, blockers: ["missing-part-hpi"], droppedShareBps };
+  }
+  if (usable.length === 0) {
+    return { ...empty, blockers: ["missing-part-hpi"], droppedShareBps };
+  }
+
+  const includedWeight = usable.reduce(
+    (sum, part) => sum + (part.ownerOccupiedUnits ?? 0),
+    0,
+  );
+  const weightedRatio =
+    usable.reduce(
+      (sum, part) =>
+        sum +
+        (part.ownerOccupiedUnits ?? 0) *
+          ((part.hpiTo ?? 0) / (part.hpiFrom ?? 1)),
+      0,
+    ) / includedWeight;
+  const largest = usable.reduce((best, part) =>
+    (part.ownerOccupiedUnits ?? 0) > (best.ownerOccupiedUnits ?? 0)
+      ? part
+      : best,
+  );
+  const unweightedRatio =
+    usable.reduce(
+      (sum, part) => sum + (part.hpiTo ?? 0) / (part.hpiFrom ?? 1),
+      0,
+    ) / usable.length;
+  return {
+    growthBps: Math.round(weightedRatio * 10_000),
+    blockers: [],
+    droppedShareBps,
+    includedCountyFips: usable.map((part) => part.countyFips),
+    zeroWeightCountyFips,
+    largestCountyFips: largest.countyFips,
+    largestOnlyGrowthBps: Math.round(
+      ((largest.hpiTo ?? 0) / (largest.hpiFrom ?? 1)) * 10_000,
+    ),
+    unweightedGrowthBps: Math.round(unweightedRatio * 10_000),
+  };
+}
+
+/** Applies a growth ratio in basis points to integer cents. */
+export function applyGrowthBps(
+  cents: number,
+  growthBps: number | null,
+): number | null {
+  if (!Number.isInteger(cents) || cents <= 0 || growthBps === null) {
+    return null;
+  }
+  if (!Number.isInteger(growthBps) || growthBps <= 0) return null;
+  return Math.round((cents * growthBps) / 10_000);
+}
+
+/** Signed error of a prediction against an actual, in basis points. */
+export function signedErrorBps(
+  predictedCents: number | null,
+  actualCents: number,
+): number | null {
+  if (predictedCents === null || actualCents <= 0) return null;
+  return Math.round(((predictedCents - actualCents) * 10_000) / actualCents);
+}
+
+/**
+ * Dollar-year period-average level for one ACS 5-year vintage.
+ *
+ * What ACS dollars mean (Census Bureau, "Home Value Estimates in
+ * Current Dollars", user note 2023-07,
+ * https://www.census.gov/programs-surveys/acs/technical-documentation/user-notes/2023-07.html
+ * and the multiyear dollar FAQ,
+ * https://www.census.gov/help/topics/faq.are-dollar-estimates-adjusted-in-acs-multiyear-tables.html):
+ * starting with the 2022 releases, reported home values in a
+ * 5-year estimate are inflation-adjusted with R-CPI-U-RS annual
+ * averages to the final period year, so 2020-2024 B25077 is in
+ * 2024 dollars. The 2015-2019 vintage predates that change: its
+ * pooled reported values are unadjusted nominal dollars. In both
+ * vintages the estimate is a period estimate over five pooled
+ * years, so the final year is a unit of account, not the date of
+ * the price level, and the midpoint ignores the CPI conversion.
+ * The principled anchor is therefore the period average below:
+ * the mean over the five years of each year's HPI level, scaled
+ * by CPI(final)/CPI(year) only for vintages Census adjusted.
+ * Trending between vintages is the ratio of their period levels;
+ * trending a CPI-adjusted vintage to a current year is
+ * HPI(current) over its period level. Approximations, disclosed:
+ * the pooled median is treated as the mean of annual levels, and
+ * each survey year carries equal weight.
+ */
+export interface PeriodPartInput {
+  countyFips: string;
+  ownerOccupiedUnits: number | null;
+  /** Annual HPI levels for the five period years, in year order. */
+  annualHpi: readonly (number | null)[];
+}
+
+export interface PeriodLevel {
+  /** Weighted period-average HPI level; null when blocked. */
+  level: number | null;
+  blockers: WeightedGrowthBlocker[];
+  droppedShareBps: number;
+  zeroWeightCountyFips: string[];
+}
+
+/**
+ * cpiFactors[i] multiplies year i's HPI level: CPI(final)/CPI(year)
+ * for a Census-adjusted vintage, or all ones for an unadjusted
+ * vintage. Missing-HPI parts follow the same drop rule as
+ * weightedCountyGrowth.
+ */
+export function periodAverageLevel(
+  parts: readonly PeriodPartInput[],
+  cpiFactors: readonly number[],
+): PeriodLevel {
+  const asGrowthParts: CountyPartInput[] = parts.map((part) => ({
+    countyFips: part.countyFips,
+    ownerOccupiedUnits: part.ownerOccupiedUnits,
+    hpiFrom:
+      part.annualHpi.length === cpiFactors.length &&
+      part.annualHpi.every((value) => value !== null && value > 0)
+        ? 1
+        : null,
+    hpiTo: 1,
+  }));
+  const gate = weightedCountyGrowth(asGrowthParts);
+  if (gate.growthBps === null) {
+    return {
+      level: null,
+      blockers: gate.blockers,
+      droppedShareBps: gate.droppedShareBps,
+      zeroWeightCountyFips: gate.zeroWeightCountyFips,
+    };
+  }
+  const included = new Set(gate.includedCountyFips);
+  let weightedSum = 0;
+  let includedWeight = 0;
+  for (const part of parts) {
+    const weight = part.ownerOccupiedUnits ?? 0;
+    if (weight <= 0 || !included.has(part.countyFips)) continue;
+    const annualMean =
+      part.annualHpi.reduce(
+        (sum: number, value, index) =>
+          sum + (value ?? 0) * (cpiFactors[index] ?? 1),
+        0,
+      ) / cpiFactors.length;
+    weightedSum += weight * annualMean;
+    includedWeight += weight;
+  }
+  return {
+    level: includedWeight > 0 ? weightedSum / includedWeight : null,
+    blockers: [],
+    droppedShareBps: gate.droppedShareBps,
+    zeroWeightCountyFips: gate.zeroWeightCountyFips,
+  };
+}
+
+/** Ratio of two period levels (or a current HPI over a level), in bps. */
+export function levelRatioBps(
+  numerator: number | null,
+  denominator: number | null,
+): number | null {
+  if (
+    numerator === null ||
+    denominator === null ||
+    numerator <= 0 ||
+    denominator <= 0
+  ) {
+    return null;
+  }
+  return Math.round((numerator / denominator) * 10_000);
+}

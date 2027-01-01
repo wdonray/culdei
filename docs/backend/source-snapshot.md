@@ -82,19 +82,13 @@ Resolution, never guessed:
   carry manifest, hash, row count, and license attribution in the
   snapshot and are validated by `tests/launch-evidence.test.ts`.
 
-Result: 33 of 45 backtested, 12 blocked, every blocker
-multi-county (Raleigh, Charleston, Atlanta, Columbus, Birmingham,
-Houston, Dallas, Austin, Portland, Milwaukee, Kansas City,
-Des Moines). No missing, suppressed, or top-coded ACS rows and no
-missing county HPI years among the 45. Backtest absolute error
-against the 2020-2024 ACS median: median 4.60%, p90 12.05%
-(nearest-rank), max 17.45% (Buffalo), signed median -2.48%, all
-33 inside the 20% downgrade band. By metro class, median absolute
-error: large-metro 5.41% (18), mid-metro 1.94% (13), small-metro
-8.13% (1, Scranton), small-place 5.11% (1, Hamburg). Every place
-sits in the lowest CV band, so error by CV band has one populated
-band; the other bands are empty, not zero-error. This is a method
-check against a later survey estimate, not an accuracy claim.
+Result at that slice: 33 of 45 backtested, 12 blocked, every
+blocker multi-county. Slice 2 below backtests all 45. No missing,
+suppressed, or top-coded ACS rows and no missing county HPI years
+among the 45. Every place sits in the lowest CV band, so error by
+CV band has one populated band; the other bands are empty, not
+zero-error. This is a method check against a later survey
+estimate, not an accuracy claim.
 
 Vintage inconsistency, documented and contained:
 `buildPlaceBacktest` reports CV on the validation (current)
@@ -109,26 +103,155 @@ values), and gate decisions use only the same-vintage pair.
 | Decision | Who | Why | Implementation effect | Blockers |
 | -------- | --- | --- | --------------------- | -------- |
 | Relative MOE (MOE90 / estimate) at 15% / 30% is the single uncertainty gate; CV is diagnostic only | Backend + PM + Legal | Same-vintage comparison: all 45 pass both formulas (CV max 5.32%, relative MOE max 8.75%, zero disagreements), so nothing justifies loosening. Relative MOE is stricter by 1.645x and matches the propagated display range | `data/evidence-gates.json` ratified fields; `relativeMarginOfErrorBps`/`relativeMoeBand` beside the CV diagnostic; eligibility thresholds unchanged | Display still blocked below; thresholds bind small places, recheck when small-place coverage is proposed |
-| Multi-county candidates stay blocked; no weighted index yet | Backend + PM + Legal | 12 of 44 candidates span counties; a weighted index needs a ratified weighting basis (population, housing units, or value) that this slice does not have | `countyFips: null`, blocker recorded, modelled price null; county lists kept for a future weighted-index ticket | Weighted-index ratification or explicit exclusion per place |
+| Multi-county candidates stay blocked; no weighted index yet | Backend + PM + Legal | 12 of 44 candidates span counties; a weighted index needs a ratified weighting basis (population, housing units, or value) that this slice does not have | `countyFips: null`, blocker recorded, modelled price null; county lists kept for a future weighted-index ticket | Superseded by slice 2 below |
 | Gazetteer plus ACS place-county parts as the resolution source | Backend + Legal | Free, public-domain, reproducible hashes; parts enumerate counties from the same file as the estimates | `scripts/build-launch-evidence.ts`; alias resolutions flagged, ambiguity blocks | National place-to-county and ZIP/ZCTA crosswalks for non-candidate places still not built |
+
+## Slice 2: multi-county weighted index and dollar-year anchor (Jan 1, 2027, #123)
+
+Same snapshot and builder, extended. Still non-displayed: runtime
+sample seeds, the golden six-place snapshot, `launchReady`/status,
+and Hamburg's displayed sample are byte-identical. Interim
+backtest results still trend midpoint to midpoint for continuity;
+the ratified anchor below is a pending display-gate change and is
+not wired into `modeledCurrentCents` or any runtime path.
+
+### Multi-county method
+
+Weighted county HPI growth is `sum(weight_i * HPI ratio_i)` with
+weights normalized, where `weight_i` is owner-occupied housing
+units in the place-county part (ACS table B25003, summary level
+155, both vintages, origin hashes in the snapshot). Owner-occupied
+units match the B25077 median universe; population would weight
+renters and children outside that universe, and value weights
+would need part medians that are suppressed for small parts.
+Backtest trends use base-vintage weights and county set (no
+look-ahead; the weights describe the base median's population);
+current trends use current-vintage weights and set. A part with
+exactly zero owner-occupied units contributes nothing. A
+positive-weight part with missing HPI may be dropped with
+renormalized weights only when the cumulative dropped share is at
+most 100 bps of total weight, with the dropped share recorded;
+above that, or with a missing weight row, the place stays
+blocked. In this data no part is dropped: every part has a weight
+and HPI for 2015-2025.
+
+All 12 formerly blocked places now backtest (Raleigh, Charleston,
+Atlanta, Columbus, Birmingham, Houston, Dallas, Austin, Portland,
+Milwaukee, Kansas City, Des Moines): 45 of 45 backtested, 0
+blocked. Interim midpoint backtest over all 45: median absolute
+error 5.11%, p90 14.20%, max 18.76%, signed median -3.63%, all 45
+inside the 20% downgrade band. By metro class, median absolute
+error: large-metro 5.41% (27), mid-metro 2.12% (16), small-metro
+8.13% (1, Scranton), small-place 5.11% (1, Hamburg).
+
+Sensitivity, backtest growth (base weights): weighted minus
+largest-county-only ranges -70 to +62 bps across the 12 (median
+absolute difference 16 bps), so weighting moves the trend only
+slightly versus the dominant county, because the largest part
+holds 59% to 100% of owner-occupied units. Weighted minus
+unweighted mean ranges -931 to +228 bps (median absolute 284
+bps): an unweighted mean would materially misstate places like
+Portland and Houston, where a tiny part sits in a fast-growing
+county. Current-trend (2022 to 2025) weighted minus largest
+ranges -104 to +96 bps. Using current-vintage instead of
+base-vintage weights for the backtest trend changes growth by -3
+to +21 bps (median absolute 2 bps), so the vintage choice is
+principle, not a material lever in this sample.
+
+Houston's county set changed between vintages: Waller County
+(48473) appears only in 2020-2024, with zero owner-occupied
+units in the Houston part, and Montgomery County (48339) goes
+from 0 to 59 units (2 bps share). Per-vintage parts and weights
+handle this by construction; Waller contributes nothing and does
+not block. Dallas, Milwaukee, Austin, and Kansas City also carry
+zero-weight parts in both vintages, recorded per place.
+
+### Dollar-year anchor
+
+What ACS dollars mean, from Census documentation. User note
+2023-07, "Home Value Estimates in Current Dollars"
+(https://www.census.gov/programs-surveys/acs/technical-documentation/user-notes/2023-07.html):
+starting with the 2022 releases, reported home values in 5-year
+estimates are inflation-adjusted with R-CPI-U-RS annual averages
+to the final period year, so 2020-2024 B25077 is in 2024 dollars;
+the 2015-2019 vintage predates that change and pools unadjusted
+nominal reported values. The multiyear dollar FAQ
+(https://www.census.gov/help/topics/faq.are-dollar-estimates-adjusted-in-acs-multiyear-tables.html)
+states the general rule: multiyear dollar estimates are adjusted
+to the final year with R-CPI-U-RS annual averages. Either way a
+5-year estimate is a period estimate over five pooled years: the
+final year is the unit of account, not the date of the price
+level, because a 2020 response CPI-scaled to 2024 dollars is
+still a 2020 home value when house prices outpace CPI. The
+midpoint anchor ignores the CPI conversion entirely. The anchor
+the documentation supports is therefore a period average: the
+mean over the five years of each year's HPI level, scaled by
+R-CPI-U-RS final/year only for vintages Census adjusted.
+Backtest growth is the ratio of the two period levels; a current
+factor is HPI 2025 over the validation period level.
+Approximations, disclosed: the pooled median is treated as the
+mean of annual levels, each survey year carries equal weight,
+and owner-reported values are assumed to track the FHFA index.
+R-CPI-U-RS annual averages 2015-2024 are transcribed constants in
+the builder with origin URL and content hash, because direct
+download from bls.gov returned an Access Denied page on Jan 1,
+2027; automating that retrieval is a display blocker below.
+
+Error distribution on the same 45 places (signed error against
+the 2020-2024 ACS median; method check, not accuracy):
+
+| Anchor | Signed median | Signed mean | Median abs | p90 abs | Max abs | Within 20% |
+| ------ | ------------- | ----------- | ---------- | ------- | ------- | ---------- |
+| Midpoint 2017 to 2022 (interim) | -3.63% | -4.57% | 5.11% | 14.20% | 18.76% | 45/45 |
+| Final year 2019 to 2024 | -6.15% | -5.54% | 7.36% | 15.69% | 19.61% | 45/45 |
+| Midpoint to final 2017 to 2024 | +6.15% | +5.72% | 7.91% | 15.65% | 22.22% | 43/45 |
+| Period-average hybrid (ratified) | -0.80% | -1.02% | 3.91% | 9.85% | 15.19% | 45/45 |
+| Hybrid, base also CPI-scaled (sensitivity) | -4.51% | -4.70% | 4.51% | 13.20% | 18.39% | 45/45 |
+
+The hybrid was ratified on principle first; the distribution is
+a check, and it agrees: the negative bias of the midpoint and
+final-year anchors is what the dollar-year mismatch predicts,
+and CPI-scaling the pre-2022 base as if Census had adjusted it
+reintroduces most of that bias, which corroborates the user
+note. The anchor was not chosen to minimize error on this
+sample, and no correction factor is fitted. Residual hybrid bias
+(-0.80% signed median) is consistent with the disclosed
+approximations and the owner-estimate versus repeat-sales
+mismatch; it is not tuned away.
+
+Wiring the hybrid changes modelled current values: at the median
+place its 2025 current factor is 95.05% of the interim midpoint
+factor (final-year anchor: 89.94%), because the validation median
+already sits in 2024 dollars and midpoint trending double-counts
+part of 2022-2024 growth. That change is recorded as a pending
+display-gate change; nothing displayed moves in this slice.
+
+### Decision table (slice 2)
+
+| Decision | Who | Why | Implementation effect | Blockers |
+| -------- | --- | --- | --------------------- | -------- |
+| Owner-occupied-unit weighted county index; base weights for backtest, current weights for current | Backend + PM + Legal | Weights match the B25077 universe; sensitivity shows largest-county-only is close but unweighted is materially wrong, and no place needs a picked county | `weightedCountyGrowth` in `server/utils/source-snapshot.ts`; 12 places backtest, `countyFips` stays null | Display wiring still gated below |
+| Zero-weight parts contribute nothing; missing-HPI drop only at or below 100 bps cumulative share, recorded; missing weight or material missing HPI blocks | Backend + Legal | A sliver part must not block a place, and a material part must never be silently reassigned to other counties | Drop rule and blockers in `weightedCountyGrowth`, unit-tested incl. Houston set change | None in this data; rule binds future coverage |
+| Period-average hybrid dollar-year anchor ratified; interim midpoint kept in results and runtime | Backend + PM + Legal | Census docs: final year is unit of account, midpoint ignores CPI conversion, pre-2022 base is unadjusted; distribution check agrees without fitting | `periodAverageLevel`/`levelRatioBps`; `dollarYear` section per place; `methodDecision.pendingDisplayGateChange` | Wiring changes modelled current values; needs remaining display gates and automated R-CPI-U-RS retrieval |
 
 ## Blockers before any displayed widening
 
 - ~~Reconcile the CV gate with the relative-MOE gate~~ Done Jan 1,
   2027: relative MOE ratified as the single gate, CV diagnostic
   only (above). The remaining blockers still gate display.
-- Ratify the dollar-year treatment: ACS values are inflation-adjusted
-  to the final period year, while the trend starts at the period
-  midpoint. The owner-estimated ACS median and the repeat-sales,
-  conforming single-family FHFA index also measure different things;
-  that mismatch must stay disclosed in any displayed label.
-- Decide multi-county handling (weighted index or exclusion): 12
-  of 44 launch candidates are blocked on it. Place-to-county
-  resolution now exists for the 45 evidence places via gazetteer
-  plus ACS place-county parts; national coverage for other places
-  and ZIP/ZCTA crosswalks are still not built.
+- ~~Ratify the dollar-year treatment~~ and ~~decide multi-county
+  handling~~ Done Jan 1, 2027 (slice 2 above): weighted index and
+  period-average hybrid ratified as non-displayed evidence. Wiring
+  them into displayed values is a pending display-gate change: it
+  moves modelled current values (median current factor 95.05% of
+  interim), needs automated R-CPI-U-RS retrieval (transcribed
+  constants today), and the owner-estimated ACS median versus
+  repeat-sales FHFA mismatch must stay disclosed in any displayed
+  label. Place-to-county resolution exists for the 45 evidence
+  places; national coverage for other places and ZIP/ZCTA
+  crosswalks are still not built.
 - Backtest against held-out sale prices across uncertainty bands
-  and rural/metro classes before claiming accuracy; 33 candidates
+  and rural/metro classes before claiming accuracy; 45 places
   against a later ACS estimate cannot support an accuracy claim,
   and the populated sample has no high-uncertainty band at all.
 - Automate download, extraction, diff review, and storage (DynamoDB

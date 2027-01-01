@@ -8,7 +8,7 @@
   },
   "modelledPrice": {
     "status": "gate-ratified-method-provisional",
-    "method": "ACS 5-year median home value (place) trended by FHFA annual county HPI ratio from ACS period midpoint to HPI year; label modeled estimate with source and date.",
+    "method": "ACS 5-year median home value (place) trended by FHFA annual county HPI under the period-average hybrid dollar-year anchor ratified 2027-01-01 (#123 slice 2): period level is the mean of the five years' HPI scaled by R-CPI-U-RS final/year for Census-adjusted vintages (2022 releases onward), unadjusted for pre-2022 vintages; multi-county growth weighted by ACS B25003 owner-occupied units per place-county part. Interim midpoint trending remains in runtime evidence until the pending display-gate change is wired; label modeled estimate with source and date.",
     "gates": {
       "relativeMarginOfErrorIndexableMax": 0.15,
       "relativeMarginOfErrorToolOnlyMax": 0.3,
@@ -19,12 +19,14 @@
       "cvRole": "diagnostic-only-not-a-gate",
       "fhfaCountyIndexRequired": true,
       "fhfaSuppressedOrMissing": "tool-only-or-excluded-never-substitute-neighbor-county-silently",
-      "ruralSmallPlaceDefault": "tool-only-unless-all-gates-pass"
+      "ruralSmallPlaceDefault": "tool-only-unless-all-gates-pass",
+      "multiCounty": "owner-occupied-unit-weighted-county-hpi; base-vintage weights for backtest, current-vintage for current; zero-weight parts contribute nothing; missing-HPI drop only at or below 100 bps cumulative share recorded; missing weight or material missing HPI blocks; never pick one county",
+      "dollarYearAnchor": "period-average-hybrid-ratified-pending-display-wiring"
     },
     "blocked": [
-      "County HPI rerun is done for the 44 launch candidates plus Hamburg as non-displayed evidence (data/launch-evidence-snapshot.json); 12 multi-county candidates are blocked, and no displayed value is verified by this file.",
+      "County HPI rerun is done for the 44 launch candidates plus Hamburg as non-displayed evidence (data/launch-evidence-snapshot.json); 45 of 45 backtested including 12 weighted multi-county places, and no displayed value is verified by this file.",
       "No validation against held-out sale prices; backtest error distribution against a later ACS estimate is not an accuracy claim.",
-      "Dollar-year treatment, multi-county rule, automated refresh/storage, assumption inputs, and attribution placement still block display."
+      "Wiring the ratified weighted index and period-average hybrid into displayed values is a pending display-gate change (median current factor 95.05% of interim midpoint); automated refresh/storage including R-CPI-U-RS retrieval, assumption inputs, and attribution placement still block display."
     ]
   },
   "insurance": {
@@ -82,7 +84,11 @@
       "default": 250
     },
     "method": "CFPB 2-5 percent planning range; state adder only where a primary state authority is cited in docs/evidence/insurance-pmi-closing.md; seller-paid taxes excluded from buyer cash.",
-    "representativeStateAuthoritiesVerified": ["NJ", "PA", "NY"],
+    "representativeStateAuthoritiesVerified": [
+      "NJ",
+      "PA",
+      "NY"
+    ],
     "blocked": [
       "50-state closing-cost citation table is INCOMPLETE: 47 states unverified. Do not claim 50-state coverage."
     ]
