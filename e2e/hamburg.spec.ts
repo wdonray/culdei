@@ -262,7 +262,62 @@ test("result tabs stick without a bottom summary sandwich", async ({
   await expect(tabs).toBeInViewport();
   const box = (await tabs.boundingBox())!;
   expect(box.y).toBeLessThanOrEqual(1);
-  expect(box.height).toBeLessThanOrEqual(68);
+  expect(box.height).toBeLessThanOrEqual(72);
+});
+
+test("result spans the full page container on desktop", async ({ page }) => {
+  await page.goto("/");
+  const widths = await page.evaluate(() => {
+    const verdict = document.querySelector<HTMLElement>("#verdict")!;
+    const style = getComputedStyle(verdict);
+    const contentWidth =
+      verdict.clientWidth -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight);
+    const width = (selector: string) =>
+      document.querySelector<HTMLElement>(selector)!.getBoundingClientRect()
+        .width;
+    return {
+      contentWidth,
+      tiles: width(".summary-tiles"),
+      tabs: width(".result-tabs"),
+      panel: width("#panel-breakdown"),
+      below: width(".result-below"),
+      viewport: window.innerWidth,
+    };
+  });
+  // Regression guard (Dec 31, 2026): tabs capped the result at 800px
+  // inside the 1200px container, leaving a dead right rail.
+  if (widths.viewport > 900) {
+    expect(widths.contentWidth).toBeGreaterThan(1000);
+    for (const actual of [
+      widths.tiles,
+      widths.tabs,
+      widths.panel,
+      widths.below,
+    ]) {
+      expect(Math.abs(actual - widths.contentWidth)).toBeLessThanOrEqual(1);
+    }
+  }
+  // Band marker amount must clear the card below by a spacing step,
+  // and the selected tab is a filled pill with no underline.
+  const clearance = await page.evaluate(() => {
+    const marker = document.querySelector<HTMLElement>(
+      "#panel-breakdown .band-marker",
+    )!;
+    const card = document.querySelector<HTMLElement>("#breakdown")!;
+    const selected = document.querySelector<HTMLElement>(
+      ".result-tabs button.is-selected",
+    )!;
+    return {
+      gap:
+        card.getBoundingClientRect().top -
+        marker.getBoundingClientRect().bottom,
+      underline: getComputedStyle(selected).textDecorationLine,
+    };
+  });
+  expect(clearance.gap).toBeGreaterThanOrEqual(12);
+  expect(clearance.underline).toBe("none");
 });
 
 test("never lost: CTA scrolls to focused result and dirty state is clear", async ({

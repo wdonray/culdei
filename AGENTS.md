@@ -55,3 +55,10 @@ guardrails over marketing on context/safety copy; honesty and accessibility
 over visual cleanliness; Donray overrides all. Escalate only spending,
 accounts, public launch/posting, identity, monetization, legal-risk
 acceptance, personal-data use, irreversible choices, or settled conflicts.
+
+## Design-first frontend changes (Dec 31, 2026)
+
+Visual frontend changes follow artifact first: designer updates the
+design Space, justifies, frontend builds to it, designer reviews the
+build against the artifact with full-page desktop/390 screenshots,
+pass before release or revert. Details in `docs/design/never-lost.md`.
