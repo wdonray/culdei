@@ -126,3 +126,7 @@ disclosure before launch.
 
 Callouts use the shared Callout component variants only; compact
 content-sized height, first-line icon alignment, no one-off banners.
+
+Homepage initial state: prefilled sample numbers plus compact Sample
+preview in hero; full result hidden until explicit submit (saved
+numbers/hash may reveal). Do not pre-reveal full verdict below CTA.

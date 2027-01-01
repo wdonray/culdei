@@ -5,7 +5,17 @@ import {
   type CalculateRequest,
   type CalculateResponse,
 } from "#shared/contracts";
-import { parseMoneyInput, parseRateInput } from "~/composables/format";
+import {
+  formatMoney,
+  parseMoneyInput,
+  parseRateInput,
+} from "~/composables/format";
+import {
+  CASH_LABELS,
+  MONTHLY_LABELS,
+  cashBand,
+  monthlyBand,
+} from "~/composables/verdict";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { buildSeo, isStaleData } from "~/data/site";
 
@@ -36,6 +46,7 @@ const pending = ref(false);
 const resultUpdated = ref(false);
 const lastSubmitted = ref("");
 const hasSubmitted = ref(false);
+const resultRevealed = ref(false);
 const currentInputs = computed(() =>
   [
     placeInput.value,
@@ -87,6 +98,7 @@ const ctaLabel = computed(() => {
 });
 
 onMounted(() => {
+  if (window.location.hash) resultRevealed.value = true;
   const saved = readSavedInputs();
   if (!saved) {
     lastSubmitted.value = currentInputs.value;
@@ -222,6 +234,7 @@ async function submit(scrollToResult = true): Promise<void> {
     saveInputs();
     lastSubmitted.value = currentInputs.value;
     hasSubmitted.value = true;
+    resultRevealed.value = true;
     status.value = "Result ready below.";
     resultUpdated.value = true;
     if (scrollToResult) {
@@ -272,6 +285,43 @@ function applyAssumptions(values: {
             Free to use
           </li>
         </ul>
+        <aside v-if="result" class="sample-preview" aria-label="Sample preview">
+          <p class="sample-preview-eyebrow">
+            {{ hasSubmitted ? "Your preview" : "Sample preview" }}
+          </p>
+          <dl>
+            <div>
+              <dt>Monthly cost</dt>
+              <dd>
+                <strong>{{ formatMoney(result.owningMonthlyCents) }}/mo</strong>
+                <span>{{
+                  MONTHLY_LABELS[
+                    monthlyBand(
+                      result.owningMonthlyCents,
+                      result.monthlyBudgetCents,
+                    )
+                  ]
+                }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Cash needed</dt>
+              <dd>
+                <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
+                <span>{{
+                  CASH_LABELS[
+                    cashBand(result.cashCents, result.minimumCashCents)
+                  ]
+                }}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Nearby</dt>
+              <dd><span>Lower-cost places included</span></dd>
+            </div>
+          </dl>
+          <p>Full result opens when you press the button.</p>
+        </aside>
       </div>
 
       <form
@@ -348,7 +398,7 @@ function applyAssumptions(values: {
       </p>
     </Callout>
     <VerdictResult
-      v-if="result"
+      v-if="result && resultRevealed"
       :result="result"
       :updated="resultUpdated"
       :submitted="hasSubmitted"
@@ -366,6 +416,11 @@ function applyAssumptions(values: {
         />
       </template>
     </VerdictResult>
+    <section v-else-if="result" class="result-placeholder">
+      <p class="step-eyebrow">2 · Your result</p>
+      <h2>Your full result will appear here.</h2>
+      <p>Check the sample numbers, change any number, then press the button.</p>
+    </section>
     <ResultState
       v-else
       kind="error"

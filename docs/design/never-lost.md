@@ -159,3 +159,7 @@ Compact content-sized height, no min-height void, 20px icon aligned
 to first text line, 12px gap, 12/16 padding. Cash spare/gap, sample
 place, stale/update pending, dirty result, and guide try action all
 use it. Do not add one-off banner/callout classes.
+
+Homepage initial state: prefilled sample numbers plus compact Sample
+preview in hero; full result hidden until explicit submit (saved
+numbers/hash may reveal). Do not pre-reveal full verdict below CTA.
