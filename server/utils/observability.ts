@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { routeClass, scrubString, scrubValue } from "#shared/observability";
+import { routeClass, scrubValue } from "#shared/observability";
 
 /**
  * Structured server logging, request ids, health contract, and cost
