@@ -95,20 +95,40 @@ describe("PMI exact 80% LTV boundary", () => {
     cashCents: 100_000_000,
   };
 
-  it("charges PMI when the rounded 20% cap still leaves LTV over 80%", () => {
-    // Price $1,000.01: 20% rounds down to $200.00, loan $800.01 is
-    // 80.0002% LTV. The old down < cap check charged no PMI.
-    const result = calculatePlace(placeAt(100_001), rich);
+  // Cash tuned so cash-for-down is exactly $200.00 (20% of the
+  // $1,000.01 price, rounded down): closing + buffer + reserve
+  // come from a probe calculation, whose reserve is stable.
+  const cashForDown = (place: PlaceRecord, downCents: number): number => {
+    const probe = calculatePlace(place, rich);
+    return (
+      downCents + probe.closingCents + probe.bufferCents + probe.reserveCents
+    );
+  };
+
+  it("charges PMI when rounded 20% down still leaves LTV over 80%", () => {
+    const place = placeAt(100_001);
+    const result = calculatePlace(place, {
+      ...rich,
+      cashCents: cashForDown(place, 20_000),
+    });
     expect(result.downPaymentCents).toBe(20_000);
     expect(result.loanCents).toBe(80_001);
     expect(result.breakdown.pmiCents).toBeGreaterThan(0);
   });
 
   it("charges no PMI at or under 80% LTV", () => {
-    const exact = calculatePlace(placeAt(100_000), rich);
+    const exactPlace = placeAt(100_000);
+    const exact = calculatePlace(exactPlace, {
+      ...rich,
+      cashCents: cashForDown(exactPlace, 20_000),
+    });
     expect(exact.loanCents).toBe(80_000);
     expect(exact.breakdown.pmiCents).toBe(0);
-    const under = calculatePlace(placeAt(99_999), rich);
+    const underPlace = placeAt(99_999);
+    const under = calculatePlace(underPlace, {
+      ...rich,
+      cashCents: cashForDown(underPlace, 20_000),
+    });
     expect(under.loanCents * 5).toBeLessThanOrEqual(99_999 * 4);
     expect(under.breakdown.pmiCents).toBe(0);
   });
@@ -141,15 +161,59 @@ describe("cash solver minimality and composition", () => {
     }
   });
 
-  it("down payment caps at 20% and loan floors at 80% with excess cash", () => {
+  it("no 20% down cap: excess cash can own the home outright (#187)", () => {
     const result = calculatePlace(hamburg, {
       ...DEFAULT_REQUEST,
       cashCents: 100_000_000,
     });
-    expect(result.downPaymentCents).toBe(
-      Math.round((hamburg.modeledPriceCents * 2_000) / 10_000),
-    );
+    expect(result.downPaymentCents).toBe(hamburg.modeledPriceCents);
+    expect(result.loanCents).toBe(0);
     expect(result.breakdown.pmiCents).toBe(0);
+    expect(result.breakdown.principalAndInterestCents).toBe(0);
+  });
+
+  it("35% down is expressible and PMI-free (#187)", () => {
+    const price = 61_000_000;
+    const probe = calculatePlace(hamburg, {
+      ...DEFAULT_REQUEST,
+      priceCents: price,
+      cashCents: 100_000_000,
+    });
+    const down35 = Math.round(price * 0.35);
+    const result = calculatePlace(hamburg, {
+      ...DEFAULT_REQUEST,
+      priceCents: price,
+      cashCents:
+        down35 + probe.closingCents + probe.bufferCents + probe.reserveCents,
+    });
+    expect(result.priceSource).toBe("yours");
+    expect(result.priceCents).toBe(price);
+    expect(result.downPaymentCents).toBe(down35);
+    expect(result.loanCents).toBe(price - down35);
+    expect(result.breakdown.pmiCents).toBe(0);
+    // Nearby stays on modeled prices, never your price.
+    for (const nearby of result.nearby) {
+      expect(nearby.place.modeledPriceCents).not.toBe(price);
+    }
+  });
+
+  it("your price scales tax and insurance at the effective rate", () => {
+    const doubled = calculatePlace(hamburg, {
+      ...DEFAULT_REQUEST,
+      priceCents: hamburg.modeledPriceCents * 2,
+    });
+    const base = calculatePlace(hamburg, DEFAULT_REQUEST);
+    // Within a cent of double: monthly rounding of the annual anchor.
+    expect(
+      Math.abs(doubled.breakdown.taxCents - base.breakdown.taxCents * 2),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(
+        doubled.breakdown.insuranceCents - base.breakdown.insuranceCents * 2,
+      ),
+    ).toBeLessThanOrEqual(1);
+    expect(base.priceSource).toBe("modeled");
+    expect(base.priceCents).toBe(hamburg.modeledPriceCents);
   });
 });
 

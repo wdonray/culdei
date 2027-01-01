@@ -32,6 +32,8 @@ function fixture(
     cashCents: 2_000_000,
     minimumCashCents: 3_510_800,
     cashGapCents: 1_510_800,
+    priceCents: 36_300_000,
+    priceSource: "modeled",
     downPaymentCents: 2_000_000,
     loanCents: 34_300_000,
     closingCents: 400_000,
@@ -158,7 +160,7 @@ describe("VerdictResult chart and table parity", () => {
     expect(tables[0]!.text()).toContain("$2,100");
     expect(tables[0]!.text()).toContain("Total monthly cost");
     expect(tables[1]!.text()).toContain("Down payment");
-    expect(tables[1]!.text()).toContain("Share");
+    expect(tables[1]!.text()).toContain("Share of cash needed");
     expect(tables[1]!.text()).toContain("Total needed");
     expect(tables[1]!.text()).toContain("You have");
     expect(tables[1]!.text()).toContain("Gap");
@@ -187,5 +189,24 @@ describe("VerdictResult chart and table parity", () => {
     expect(wrapper.text()).not.toContain("Mortgage insurance (PMI)");
     expect(wrapper.text()).toContain("Homeowners association (HOA) fees");
     expect(wrapper.text()).toContain("Cash covers it");
+  });
+
+  it("real mode provenance carries median qualifier and modeled range", () => {
+    const base = fixture();
+    const result = fixture({
+      dataMode: "real",
+      priceCents: 33_615_300,
+      place: {
+        ...base.place,
+        modeledPriceCents: 33_615_300,
+        priceRangeLowCents: 30_673_900,
+        priceRangeHighCents: 36_556_600,
+        dataMode: "real",
+      },
+    });
+    const wrapper = mount(VerdictResult, { props: { result } });
+    expect(wrapper.text()).toContain(
+      "Median-priced owner home, all sizes and types: $336,153 modeled, not a listing. Modeled range $306,739 to $365,566.",
+    );
   });
 });

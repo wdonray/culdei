@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCheckCircle, PhWarningCircle } from "@phosphor-icons/vue";
+import { PhCheckCircle, PhInfo, PhWarningCircle } from "@phosphor-icons/vue";
 withDefaults(
   defineProps<{
     id: string;
@@ -8,6 +8,7 @@ withDefaults(
     modelValue: string;
     error: string;
     success?: string;
+    hint?: string;
     prefix?: string;
     suffix?: string;
     autocomplete?: string;
@@ -18,6 +19,7 @@ withDefaults(
   }>(),
   {
     success: "",
+    hint: "",
     prefix: "",
     suffix: "",
     autocomplete: undefined,
@@ -63,11 +65,16 @@ defineEmits<{ "update:modelValue": [value: string] }>();
     <p
       :id="`${id}-message`"
       class="field-message"
-      :class="{ 'is-error': error, 'is-success': !error && success }"
+      :class="{
+        'is-error': error,
+        'is-success': !error && success,
+        'is-hint': !error && !success && hint,
+      }"
     >
       <PhWarningCircle v-if="error" :size="16" aria-hidden="true" />
       <PhCheckCircle v-else-if="success" :size="16" aria-hidden="true" />
-      <span class="field-message-text">{{ error || success }}</span>
+      <PhInfo v-else-if="hint" :size="16" aria-hidden="true" />
+      <span class="field-message-text">{{ error || success || hint }}</span>
     </p>
   </div>
 </template>

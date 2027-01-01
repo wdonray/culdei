@@ -300,3 +300,67 @@ confusion outweighs immediate-value sample preview.
   page are place data, not user data, and stay.
 - Mortgage rate remains a labeled editable assumption in the drawer,
   not user data.
+
+## Clarity labels and editable price (Jan 1, 2027, #187)
+
+Designer/PM justification, recorded before frontend changes, from
+the adopted rows of `docs/evidence/bedrooms-research.md`. No
+bedrooms, baths, or equity panel. Layout, hierarchy, tabs, and
+spacing do not change; new copy sits in existing reserved slots
+(place line, field message line, panel sub-line, breakdown note)
+so zero layout shift holds at desktop and 390px.
+
+- Price provenance line directly under the place line, before the
+  headline verdict is read as personal: modeled mode reads
+  "Median-priced owner home, all sizes and types: $X modeled, not
+  a listing. Modeled range $A to $B." plus source/vintage already
+  in the place line. Sample mode says sample modeled price, not a
+  listing. Bare "typical" never carries the claim alone.
+- Editable price lives in Assumptions (result), not entry, per
+  competitor norm. Blank means modeled price; entered price
+  switches the provenance line to "Your price: $X" with the
+  modeled median and range still shown for comparison, a reset
+  ("Use modeled price") in the drawer, and "Nearby places use
+  modeled prices" in the Nearby panel. State travels with the
+  verdict, never silently.
+- Cash panel heading becomes "Cash needed to buy" with one
+  composition line under it: "3% down + closing costs + moving
+  and setup + reserve to keep." The reserve is named as kept, not
+  paid at closing. No bare "minimum cash to close" label.
+- Budget/cash sanity hints are non-blocking, in the reserved
+  field-message line, muted with an info icon, never an error:
+  budget at or above $10,000/month shows the yearly equivalent
+  and "Check for an extra zero." Cash at or above $500,000 shows
+  the same check. Submit always proceeds; the hint never judges.
+- Equity is one factual line in the Cash panel: loan amount,
+  down payment, and share owned at purchase. No panel, no
+  sell-clear verdict, no score. The 20% down-payment cap is
+  lifted so a 35%-down plan is expressible; PMI stays zero above
+  20% down by exact LTV.
+- Price range is surfaced next to the price (provenance line and
+  principal-and-interest note), called modeled range, rounded by
+  the existing money format, never a likely range.
+
+Design review: full-page desktop and 390px screenshots of the
+Hamburg result (modeled and your-price states) compared element
+by element before merge; pass requires identical geometry except
+the copy slots above.
+
+Designer critic pass (Jan 1): FAIL, fixed before release. The
+composition line now reads as the minimum ("Minimum to buy: 3%
+down + ..."), cash above the minimum is labeled "Above minimum"
+and the callout says it is applied to the down payment, so the
+equity line, legend, and monthly payment tell one story. Legend
+percents are labeled "% of cash needed." Hero preview names
+"your price" when the basis is the user's price. Sample mode has
+no modeled range (no MOE in seeds); the range claim applies to
+real mode and is pinned by component test. Reset button groups
+with the price field.
+
+Nearby distance (Donray screenshot feedback, Jan 1): each nearby
+card shows subtle muted distance next to the place name,
+"16.4 mi from Hamburg," naming the origin. Straight-line is
+clarified once in the panel subhead ("Distances are
+straight-line from Hamburg."), and the distance is removed from
+the card body so it is never duplicated. Same row geometry; the
+distance wraps under the name at 390px only if needed.

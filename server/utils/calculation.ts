@@ -22,9 +22,9 @@ const BUFFER_CENTS = 500_000;
 const MAINTENANCE_BPS = 150;
 const PMI_BPS = 50;
 const MINIMUM_DOWN_BPS = 300;
-const MAXIMUM_DOWN_BPS = 2_000;
 
 interface PlaceCalculation {
+  priceCents: number;
   lenderMonthlyCents: number;
   owningMonthlyCents: number;
   minimumCashCents: number;
@@ -41,7 +41,7 @@ export function calculatePlace(
   request: CalculateRequest,
   nearbyPool?: readonly PlaceRecord[],
 ): CalculateResponse {
-  const result = calculateAmounts(place, request);
+  const result = calculateAmounts(place, request, request.priceCents ?? null);
   const verdictBand = verdictFor(
     result.owningMonthlyCents,
     request.monthlyBudgetCents,
@@ -135,6 +135,8 @@ export function calculatePlace(
     cashCents: request.cashCents,
     minimumCashCents: result.minimumCashCents,
     cashGapCents: result.cashGapCents,
+    priceCents: result.priceCents,
+    priceSource: request.priceCents ? "yours" : "modeled",
     downPaymentCents: result.downPaymentCents,
     loanCents: result.loanCents,
     closingCents: result.closingCents,
@@ -146,7 +148,7 @@ export function calculatePlace(
       termMonths: TERM_MONTHS,
       maintenanceBps: MAINTENANCE_BPS,
       closingBps: place.closingBps,
-      pmiBps: pmiBpsFor(place, result.loanCents),
+      pmiBps: pmiBpsFor(place, result.loanCents, result.priceCents),
       sourceLabel: place.sourceLabel,
       sourceDate: place.sourceDate,
       utilitiesSource: utilities.source,
@@ -190,14 +192,29 @@ export function verdictFor(
 function calculateAmounts(
   place: PlaceRecord,
   request: CalculateRequest,
+  priceOverrideCents: number | null = null,
 ): PlaceCalculation {
-  const closingCents = percentOf(place.modeledPriceCents, place.closingBps);
-  const minimumDownCents = percentOf(place.modeledPriceCents, MINIMUM_DOWN_BPS);
-  const minimumLoanCents = place.modeledPriceCents - minimumDownCents;
+  // Your price (#187) replaces the modeled median for the origin
+  // only. Tax and insurance anchors scale with price at the
+  // place's effective rate, so a $610k home does not keep the
+  // median home's tax bill. Nearby candidates pass no override.
+  const priceCents = priceOverrideCents ?? place.modeledPriceCents;
+  const scale = (annualCents: number): number =>
+    priceOverrideCents === null || place.modeledPriceCents <= 0
+      ? annualCents
+      : Math.round((annualCents * priceCents) / place.modeledPriceCents);
+  const annualTaxCents = scale(place.annualTaxCents);
+  const annualInsuranceCents = scale(place.annualInsuranceCents);
+  const closingCents = percentOf(priceCents, place.closingBps);
+  const minimumDownCents = percentOf(priceCents, MINIMUM_DOWN_BPS);
+  const minimumLoanCents = priceCents - minimumDownCents;
   const minimumLenderCents = lenderMonthly(
     place,
     minimumLoanCents,
     request.rateBps,
+    priceCents,
+    annualTaxCents,
+    annualInsuranceCents,
   );
   const reserveCents = minimumLenderCents * 3;
   const minimumCashCents =
@@ -206,33 +223,38 @@ function calculateAmounts(
     0,
     request.cashCents - closingCents - BUFFER_CENTS - reserveCents,
   );
-  const maximumDownCents = percentOf(place.modeledPriceCents, MAXIMUM_DOWN_BPS);
+  // No 20% down cap (#187): a 35%-down plan must be expressible.
+  // Down is whatever cash remains after closing, buffer, and
+  // reserve, floored at the 3% minimum and capped only by price.
   const downPaymentCents = Math.min(
-    maximumDownCents,
+    priceCents,
     Math.max(minimumDownCents, cashForDownCents),
   );
-  const loanCents = place.modeledPriceCents - downPaymentCents;
+  const loanCents = priceCents - downPaymentCents;
   const principalAndInterestCents = monthlyPayment(loanCents, request.rateBps);
-  const taxCents = Math.round(place.annualTaxCents / 12);
-  const insuranceCents = Math.round(place.annualInsuranceCents / 12);
+  const taxCents = Math.round(annualTaxCents / 12);
+  const insuranceCents = Math.round(annualInsuranceCents / 12);
   // PMI boundary is exact LTV, not the rounded 20% down cap: when
   // 20% of price rounds down, down == cap can still leave LTV a
   // fraction over 80%, and PMI is owed. 5 * loan > 4 * price is
   // loan / price > 80% in integers. Flat PMI_BPS stays until the
   // ratified 25/40/60/85 matrix wires at the display gate (#124).
   const pmiCents =
-    loanCents * 5 > place.modeledPriceCents * 4
-      ? Math.round((loanCents * pmiBpsFor(place, loanCents)) / 10_000 / 12)
+    loanCents * 5 > priceCents * 4
+      ? Math.round(
+          (loanCents * pmiBpsFor(place, loanCents, priceCents)) / 10_000 / 12,
+        )
       : 0;
   const lenderMonthlyCents =
     principalAndInterestCents + taxCents + insuranceCents + pmiCents;
   const maintenanceCents = Math.round(
-    (place.modeledPriceCents * MAINTENANCE_BPS) / 10_000 / 12,
+    (priceCents * MAINTENANCE_BPS) / 10_000 / 12,
   );
   const owningMonthlyCents =
     lenderMonthlyCents + maintenanceCents + (request.hoaCents ?? 0);
 
   return {
+    priceCents,
     lenderMonthlyCents,
     owningMonthlyCents,
     minimumCashCents,
@@ -256,12 +278,17 @@ function lenderMonthly(
   place: PlaceRecord,
   loanCents: number,
   rateBps: number,
+  priceCents: number = place.modeledPriceCents,
+  annualTaxCents: number = place.annualTaxCents,
+  annualInsuranceCents: number = place.annualInsuranceCents,
 ): number {
   return (
     monthlyPayment(loanCents, rateBps) +
-    Math.round(place.annualTaxCents / 12) +
-    Math.round(place.annualInsuranceCents / 12) +
-    Math.round((loanCents * pmiBpsFor(place, loanCents)) / 10_000 / 12)
+    Math.round(annualTaxCents / 12) +
+    Math.round(annualInsuranceCents / 12) +
+    Math.round(
+      (loanCents * pmiBpsFor(place, loanCents, priceCents)) / 10_000 / 12,
+    )
   );
 }
 
@@ -272,10 +299,14 @@ function lenderMonthly(
  * boundary stays in the lower cell only when truly at or under it
  * in basis points; the exact 80% boundary is handled by callers.
  */
-export function pmiBpsFor(place: PlaceRecord, loanCents: number): number {
+export function pmiBpsFor(
+  place: PlaceRecord,
+  loanCents: number,
+  priceCents: number = place.modeledPriceCents,
+): number {
   if (place.dataMode !== "real") return PMI_BPS;
-  if (place.modeledPriceCents <= 0) return 0;
-  const ltvBps = Math.floor((loanCents * 10_000) / place.modeledPriceCents);
+  if (priceCents <= 0) return 0;
+  const ltvBps = Math.floor((loanCents * 10_000) / priceCents);
   return pmiBpsForLtvBps(ltvBps);
 }
 
@@ -324,7 +355,22 @@ function assumptionRegistry(
     : seed;
   const utilitiesEntered =
     request.utilitiesCents !== undefined && request.utilitiesCents !== null;
+  const priceEntered =
+    request.priceCents !== undefined && request.priceCents !== null;
   return [
+    {
+      key: "home-price",
+      valueCents: priceEntered ? request.priceCents! : place.modeledPriceCents,
+      valueBps: null,
+      sourceLabel: priceEntered
+        ? "Your price. Nearby places use modeled prices"
+        : real
+          ? "Median-priced owner home, all sizes and types, modeled by Culdei. Not a listing"
+          : "Sample modeled price. Not a listing",
+      sourceDate: real ? "2027-01-01" : SAMPLE_SEED_SOURCE_DATE,
+      confidence: priceEntered ? "high" : real ? "medium" : "low",
+      editable: true,
+    },
     {
       key: "mortgage-rate",
       valueCents: null,
@@ -336,14 +382,18 @@ function assumptionRegistry(
     },
     {
       key: "property-tax",
-      valueCents: Math.round(place.annualTaxCents / 12),
+      valueCents: Math.round(
+        scaledAnnual(place, request, place.annualTaxCents) / 12,
+      ),
       valueBps: null,
       ...(real ? acs : { ...seed, sourceLabel: place.sourceLabel }),
       editable: false,
     },
     {
       key: "home-insurance",
-      valueCents: Math.round(place.annualInsuranceCents / 12),
+      valueCents: Math.round(
+        scaledAnnual(place, request, place.annualInsuranceCents) / 12,
+      ),
       valueBps: null,
       ...(real ? acs : seed),
       editable: false,
@@ -365,7 +415,11 @@ function assumptionRegistry(
     {
       key: "pmi",
       valueCents: null,
-      valueBps: pmiBpsFor(place, loanCents),
+      valueBps: pmiBpsFor(
+        place,
+        loanCents,
+        request.priceCents ?? place.modeledPriceCents,
+      ),
       ...(real
         ? {
             sourceLabel:
@@ -414,4 +468,16 @@ function labelFor(band: VerdictBand): string {
     "close-on-cash": "Close on cash",
   };
   return labels[band];
+}
+
+/** Tax/insurance anchor scaled to your price at the effective rate. */
+function scaledAnnual(
+  place: PlaceRecord,
+  request: CalculateRequest,
+  annualCents: number,
+): number {
+  if (!request.priceCents || place.modeledPriceCents <= 0) return annualCents;
+  return Math.round(
+    (annualCents * request.priceCents) / place.modeledPriceCents,
+  );
 }

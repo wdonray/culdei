@@ -35,6 +35,13 @@ export interface CalculateRequest {
    */
   utilitiesCents?: number | null;
   hoaCents: number | null;
+  /**
+   * Optional user-entered home price (#187). Null or omitted uses
+   * the modeled median price; a value switches provenance to
+   * "Your price" for the origin place only. Nearby places always
+   * stay on modeled prices.
+   */
+  priceCents?: number | null;
 }
 
 export interface NearbyPlace {
@@ -83,6 +90,9 @@ export interface CalculateResponse {
   cashCents: number;
   minimumCashCents: number;
   cashGapCents: number;
+  /** Effective price used for the origin: modeled median or your price. */
+  priceCents: number;
+  priceSource: "modeled" | "yours";
   downPaymentCents: number;
   loanCents: number;
   closingCents: number;
@@ -125,6 +135,7 @@ export const DEFAULT_REQUEST: CalculateRequest = {
   rateBps: 721,
   utilitiesCents: null,
   hoaCents: null,
+  priceCents: null,
 };
 
 const CALCULATE_REQUEST_KEYS = new Set([
@@ -134,6 +145,7 @@ const CALCULATE_REQUEST_KEYS = new Set([
   "rateBps",
   "utilitiesCents",
   "hoaCents",
+  "priceCents",
 ]);
 
 /**
@@ -160,7 +172,10 @@ export function isCalculateRequest(value: unknown): value is CalculateRequest {
       request.utilitiesCents === null ||
       isIntegerInRange(request.utilitiesCents, 0, 500_000)) &&
     (request.hoaCents === null ||
-      isIntegerInRange(request.hoaCents, 0, 500_000))
+      isIntegerInRange(request.hoaCents, 0, 500_000)) &&
+    (request.priceCents === undefined ||
+      request.priceCents === null ||
+      isIntegerInRange(request.priceCents, 1_000_000, 500_000_000))
   );
 }
 
