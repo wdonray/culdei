@@ -103,7 +103,7 @@ test("320px reflow has no sideways scroll on home, place, and result", async ({
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("required fields say so; HOA is the only optional field", async ({
+test("required fields say so; HOA and utilities are optional", async ({
   page,
 }) => {
   await page.goto("/");
@@ -121,7 +121,8 @@ test("required fields say so; HOA is the only optional field", async ({
     "aria-required",
     "true",
   );
-  await expect(page.getByLabel(/Utilities estimate/)).toHaveAttribute(
+  // Blank utilities means "use our estimate", so it is optional.
+  await expect(page.getByLabel(/Utilities estimate/)).not.toHaveAttribute(
     "aria-required",
     "true",
   );

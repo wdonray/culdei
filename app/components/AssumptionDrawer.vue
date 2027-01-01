@@ -67,13 +67,18 @@ function cancel(): void {
 
 function done(): void {
   const rateBps = parseRateInput(draftRate.value);
-  const utilitiesCents = parseMoneyInput(draftUtilities.value);
+  const utilitiesCents = draftUtilities.value.trim()
+    ? parseMoneyInput(draftUtilities.value)
+    : null;
   const hoaCents = draftHoa.value.trim()
     ? parseMoneyInput(draftHoa.value)
     : null;
   errors.rate =
     rateBps !== null && rateBps <= 2_000 ? "" : "Enter a rate up to 20%.";
-  errors.utilities = utilitiesCents !== null ? "" : "Enter a utilities amount.";
+  errors.utilities =
+    draftUtilities.value.trim() === "" || utilitiesCents !== null
+      ? ""
+      : "Enter a utilities amount or leave blank.";
   errors.hoa =
     draftHoa.value.trim() === "" || hoaCents !== null
       ? ""
@@ -176,7 +181,8 @@ function onKeydown(event: KeyboardEvent): void {
               id="utilities"
               v-model="draftUtilities"
               label="Utilities estimate"
-              description="Per month"
+              description="Per month. Leave blank to use our estimate"
+              :required="false"
               prefix="$"
               :error="errors.utilities"
             />

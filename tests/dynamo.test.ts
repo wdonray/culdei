@@ -35,6 +35,7 @@ function storedPlace(overrides: Partial<StoredPlace> = {}): StoredPlace {
     eligibilityStatus: "tool-only",
     geography: "place",
     relativeMoeBps: null,
+    monthlyUtilitiesCents: null,
     ...overrides,
   };
 }

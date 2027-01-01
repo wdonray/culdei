@@ -6,12 +6,18 @@ export type VerdictBand =
   | "not-yet-cash"
   | "close-on-cash";
 
+export type DataMode = "real" | "sample";
+
 export interface PlaceSummary {
   id: string;
   name: string;
   state: string;
   zip: string;
   modeledPriceCents: number;
+  /** ACS margin of error propagated through the trend factor; null in sample mode. */
+  priceRangeLowCents: number | null;
+  priceRangeHighCents: number | null;
+  dataMode: DataMode;
   sourceLabel: string;
   sourceDate: string;
   qualityLabel: string;
@@ -40,6 +46,14 @@ export interface NearbyPlace {
   crossState: boolean;
   /** Neutral factual note for cross-state rows; null same-state. */
   crossStateNote: string | null;
+  /** Exact monthly cost-driver deltas vs the origin; sums to monthlyDeltaCents. */
+  drivers: {
+    priceCents: number;
+    taxCents: number;
+    insuranceCents: number;
+    pmiCents: number;
+    maintenanceCents: number;
+  };
 }
 
 /** Provenance for one assumption: pure cents or basis points only. */
@@ -55,6 +69,9 @@ export interface AssumptionProvenance {
 
 export interface CalculateResponse {
   place: PlaceSummary;
+  dataMode: DataMode;
+  /** Required source attribution rendered next to the figures; empty in sample mode. */
+  attribution: string[];
   verdictBand: VerdictBand;
   verdictLabel: string;
   monthlyBudgetCents: number;
@@ -84,6 +101,7 @@ export interface CalculateResponse {
     termMonths: number;
     maintenanceBps: number;
     closingBps: number;
+    pmiBps: number;
     sourceLabel: string;
     sourceDate: string;
     /** Which step of the utilities fallback chain supplied the value. */
@@ -105,7 +123,7 @@ export const DEFAULT_REQUEST: CalculateRequest = {
   monthlyBudgetCents: 350_000,
   cashCents: 5_000_000,
   rateBps: 721,
-  utilitiesCents: 28_500,
+  utilitiesCents: null,
   hoaCents: null,
 };
 

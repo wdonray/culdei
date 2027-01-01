@@ -8,7 +8,7 @@ import {
   PLACES_CACHE_CONTROL,
 } from "../utils/api-contract";
 import { applyApiHeaders, consumeRateLimit } from "../utils/api-guard";
-import { searchPlaces } from "../utils/places";
+import { searchRuntimePlaces } from "../utils/runtime-data";
 
 /**
  * Public place search (#127). Results carry no private numbers, so
@@ -17,7 +17,7 @@ import { searchPlaces } from "../utils/places";
  * over the exact body, so any data change revalidates to a fresh
  * 200 instead of a stale 304. Errors are never public-cached.
  */
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   applyApiHeaders(event, CALCULATE_CACHE_CONTROL);
 
   const method = getMethod(event);
@@ -38,7 +38,9 @@ export default defineEventHandler((event) => {
     return apiError(parsed.statusCode, parsed.code, parsed.statusMessage);
   }
 
-  const body = { places: searchPlaces(parsed.query, MAX_SEARCH_RESULTS) };
+  const body = {
+    places: await searchRuntimePlaces(parsed.query, MAX_SEARCH_RESULTS),
+  };
   const etag = etagFor(JSON.stringify(body));
   applyApiHeaders(event, PLACES_CACHE_CONTROL);
   setResponseHeader(event, "etag", etag);

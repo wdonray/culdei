@@ -1,10 +1,16 @@
 # DynamoDB runbook (ticket #125, BE-004)
 
-Status Jan 1, 2027: schema, repository, local dynalite parity, seed
-script, IAM policies, and cost model are built and tested. **No AWS
-resources exist and none may be created without Donray's explicit
-approval** (#141; spending and account setup are his decisions).
-Runtime still serves labeled sample seeds; nothing here is displayed.
+Status Jan 1, 2027 (#140/#141): Donray approved AWS setup. Table
+`culdei` is provisioned in us-east-1 (on-demand, pk/sk, `gsi1-zip`,
+`gsi2-state`, PITR on, deletion protection on, TTL `expiresAt`).
+IAM policies `culdei-runtime` and `culdei-publisher` exist
+unattached; no access keys. AWS Budget `culdei-cost` ($5/month,
+DynamoDB-scoped) exists; alert recipients are pending email
+confirmation. Runtime display wiring is merged behind environment
+configuration: until the seed is loaded, the runtime policy is
+attached to the Amplify Lambda role, and `CULDEI_DYNAMODB_TABLE`
+is set, the preview truthfully serves labeled sample seeds. No
+culdei.com domain, public launch, Realtor notice, or indexation.
 
 ## Design decision
 
@@ -115,21 +121,73 @@ provisioning; no long-lived access keys, roles only):
   `POINTER#current`, `CONFIG#*`; GetItem/Query for verification;
   same deny block. Rollback needs no DeleteItem.
 
-## Provisioning checklist (gated on #141 Donray approval)
+## Remaining AWS steps (Jan 1, 2027)
 
-Do not run any of this until Donray approves AWS setup and spending.
+Provisioning is done (status above). Remaining, in order:
 
-1. Create table `culdei`: on-demand, `pk`/`sk`, GSIs `gsi1-zip` and
-   `gsi2-state` (projection ALL), PITR on, deletion protection on,
-   AWS-owned-key encryption, TTL on `expiresAt`.
-2. Create runtime and publisher roles from `docs/backend/iam/`.
-3. Billing alarms $5/$10 plus consumed-capacity alarm; API
-   throttling verified before the pointer first moves.
-4. Load snapshot through the evidence gate (`npm run data:verify`
-   clean), seed items, conditional publish, verify pointer +
-   Hamburg golden + one ZIP query + billing alarm exists.
-5. Display wiring is a separate gate (attribution, display
-   ratification); provisioning alone displays nothing.
+1. Confirm the `culdei-cost` budget alert email so alerts deliver.
+2. Load the seed export (below) into table `culdei`.
+3. Attach policy `culdei-runtime` to the Amplify app's Lambda
+   execution role (the SSR compute role). Do not create access
+   keys; the runtime reads role credentials from the environment
+   (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+   `AWS_SESSION_TOKEN`) that Lambda injects.
+4. Set Amplify environment variables `CULDEI_DYNAMODB_TABLE=culdei`
+   and `CULDEI_DYNAMODB_REGION=us-east-1`, then redeploy.
+5. Verify: `GET /api/health` reports real data mode, Hamburg
+   result shows ACS/FHFA source line with attribution, ZIP search
+   `07419` resolves Hamburg, and the budget alarm exists.
+
+## Seed load (CloudShell or CLI)
+
+Generate the export from committed snapshots (no credentials are
+read or written by the generator):
+
+```bash
+npm run data:export-seed   # writes ~/workspace/culdei-seed/
+```
+
+The export holds 134 items in `batch-01.json` through
+`batch-06.json` (at most 25 PutRequests each, the DynamoDB
+batch-write limit), plus `publish-pointer.json` and
+`manifest.json` (snapshot `evidence-2027-01-01`). Upload the
+export directory to CloudShell (or run where AWS CLI credentials
+for the account already exist), then:
+
+```bash
+cd culdei-seed
+for f in batch-*.json; do
+  aws dynamodb batch-write-item --region us-east-1 \
+    --request-items "file://$f"
+done
+```
+
+After each file, confirm the response has empty
+`UnprocessedItems`; retry only the unprocessed items if any
+appear. When every batch is clean, publish last:
+
+```bash
+aws dynamodb batch-write-item --region us-east-1 \
+  --request-items file://publish-pointer.json
+aws dynamodb get-item --region us-east-1 --table-name culdei \
+  --key '{"pk":{"S":"POINTER#current"},"sk":{"S":"PUBLISH"}}'
+```
+
+The pointer must name `evidence-2027-01-01`. Writing the pointer
+last means readers never see a half-loaded snapshot; before it,
+runtime falls back to labeled sample seeds.
+
+## Runtime configuration and fallback
+
+Real data is enabled only when `CULDEI_DYNAMODB_TABLE` plus role
+credentials are present (`server/utils/runtime-data.ts`). Region
+comes from `CULDEI_DYNAMODB_REGION` or `AWS_REGION` (default
+us-east-1); `CULDEI_DYNAMODB_ENDPOINT` overrides the endpoint for
+local dynalite only. Unconfigured, unreachable, unpublished,
+missing-place, or stale (manifests over 400 days) all fall back
+to labeled sample seeds: stale real data is never served as
+current and sample data is never labeled real. Snapshot and
+place reads cache in memory for 60 seconds per warm instance.
 
 ## Rollback
 
@@ -142,8 +200,9 @@ Do not run any of this until Donray approves AWS setup and spending.
 
 ## Blockers
 
-Provisioning, IAM creation, alarms, and any spending wait on #141.
-Display wiring waits on attribution placement and display
-ratification. Snapshot pruning policy (how many retained) is a
-publisher decision at first real publish; storage math above
-assumes 4.
+Seed load, runtime-policy attachment, Amplify env vars, and
+budget-alert confirmation remain (above); until they finish the
+preview shows labeled sample data. Snapshot pruning policy (how
+many retained) is a publisher decision at first real publish;
+storage math above assumes 4. Held-out sale-price validation is
+still open, so accuracy claims stay method-check only.

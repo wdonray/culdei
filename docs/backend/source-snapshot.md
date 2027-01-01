@@ -405,3 +405,21 @@ rows and all 31 proposed launch places three rows. Non-displayed
 only: runtime sample seeds and the displayed Hamburg nearby list
 are unchanged, and display stays behind the blockers below plus
 a census-designated-place inclusion rule.
+
+## Display wiring status (Jan 1, 2027, #140/#141)
+
+Real-data display is wired behind environment configuration.
+Runtime reads the published DynamoDB snapshot (45 evidence
+places, hybrid modelled price with MOE range, ratified tax and
+insurance anchors, PMI matrix, utilities basket, nearby rows
+recomputed from the user's budget, cash, and rate) and shows
+Census and FHFA attribution next to the figures. Unconfigured,
+unreachable, unpublished, or stale data falls back to labeled
+sample seeds; the label always matches what is shown. Hamburg
+real-data golden (default request): owning $3,483.49/month,
+lender $3,063.30/month, minimum cash $33,248.71, utilities
+$408.72/month, verdict fits-but-tight; sample golden unchanged.
+Preview stays noindex; no launch, domain, Realtor notice, or
+indexation change. Remaining AWS steps are in
+`docs/backend/dynamodb-runbook.md`. Accuracy claims remain
+method-check only until held-out sale-price validation exists.

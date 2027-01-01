@@ -7,7 +7,7 @@ import {
 } from "../utils/api-contract";
 import { applyApiHeaders, consumeRateLimit } from "../utils/api-guard";
 import { calculatePlace } from "../utils/calculation";
-import { findPlace } from "../utils/places";
+import { resolvePlace } from "../utils/runtime-data";
 
 /**
  * Private calculation (#127). Budget and cash arrive in the POST
@@ -64,8 +64,8 @@ export default defineEventHandler(async (event) => {
     return apiError(parsed.statusCode, parsed.code, parsed.statusMessage);
   }
 
-  const place = findPlace(parsed.request.placeId);
-  if (!place) {
+  const resolved = await resolvePlace(parsed.request.placeId);
+  if (!resolved) {
     setResponseStatus(event, 404, "We do not cover that place yet.");
     return apiError(
       404,
@@ -74,5 +74,5 @@ export default defineEventHandler(async (event) => {
     );
   }
 
-  return calculatePlace(place, parsed.request);
+  return calculatePlace(resolved.place, parsed.request, resolved.nearbyPool);
 });

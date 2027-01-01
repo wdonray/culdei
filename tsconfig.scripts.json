@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "outDir": "/home/hatch/.cache/culdei-seed-build",
+    "baseUrl": ".",
+    "paths": { "#shared/*": ["./shared/*"] }
+  },
+  "include": ["scripts/export-seed.ts", "scripts/seed-dynamo-local.ts"]
+}

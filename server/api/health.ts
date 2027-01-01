@@ -1,14 +1,15 @@
 import { CALCULATE_CACHE_CONTROL } from "../utils/api-contract";
 import { applyApiHeaders } from "../utils/api-guard";
 import { buildHealth, resolveRequestId } from "../utils/observability";
+import { runtimeDataMode } from "../utils/runtime-data";
 
 /**
  * Liveness probe (#129). GET/HEAD only, never cached, security
  * headers like the rest of the API, request id echoed for log
- * correlation. Reports sample-seed data mode truthfully until the
- * display gate wires real data.
+ * correlation. Reports the active data mode truthfully: real only
+ * when a fresh published Dynamo snapshot resolves.
  */
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   applyApiHeaders(event, CALCULATE_CACHE_CONTROL);
   setResponseHeader(
     event,
@@ -29,6 +30,6 @@ export default defineEventHandler((event) => {
   const config = useRuntimeConfig(event);
   return buildHealth({
     release: config.release || undefined,
-    sampleData: true,
+    sampleData: (await runtimeDataMode()) !== "real",
   });
 });

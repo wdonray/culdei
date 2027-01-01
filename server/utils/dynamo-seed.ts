@@ -1,9 +1,9 @@
 /**
  * Builds DynamoDB seed items from the committed evidence snapshots
- * (ticket #125). Non-displayed: seeding dynalite locally proves
- * schema, item sizes, and repository parity against real records;
- * it publishes nothing and changes no displayed number. The same
- * builder feeds the gated provisioning load after #141 approval.
+ * (tickets #125, #140/#141). The same builder seeds dynalite locally
+ * and produces the batch-write export loaded into the provisioned
+ * table; runtime displays these values only when Dynamo is
+ * configured, seeded, published, and fresh.
  */
 import {
   assertItemSize,
@@ -27,6 +27,8 @@ interface NearbyOrigin {
   lon: number;
   relativeMoeBps: number;
   ownerOccupiedUnits: number;
+  acsMedianCents: number;
+  trendFactorBps: number;
   modelledPriceCents: number;
   annualTaxCents: number;
   annualInsuranceCents: number;
@@ -66,6 +68,13 @@ export interface EvidenceSnapshots {
     ranking: { placeId: string; rank: number; disposition: string }[];
   };
   assumptions: {
+    candidates?: {
+      places: {
+        placeId: string;
+        utilitiesMonthlyCents: number;
+      }[];
+    };
+    hamburg?: { resolved: { utilitiesBasketMonthlyCents: number } };
     decisions: {
       input: string;
       verdict: string;
@@ -102,20 +111,52 @@ export function buildSeedItems(
     items.push(item);
   });
 
+  const utilitiesByPlace = new Map(
+    (snapshots.assumptions.candidates?.places ?? []).map((place) => [
+      place.placeId,
+      place.utilitiesMonthlyCents,
+    ]),
+  );
+  if (snapshots.assumptions.hamburg) {
+    // Hamburg resolved basket is county-level; the candidate row is
+    // the place-raw basket below the occupied-units floor.
+    utilitiesByPlace.set(
+      "hamburg-nj",
+      snapshots.assumptions.hamburg.resolved.utilitiesBasketMonthlyCents,
+    );
+  }
+  const originIdByGeoid = new Map(
+    snapshots.nearby.origins.map((origin) => [origin.geoid, origin.placeId]),
+  );
+
   for (const origin of snapshots.nearby.origins) {
+    const range = priceRange(
+      origin.acsMedianCents,
+      origin.relativeMoeBps,
+      origin.trendFactorBps,
+    );
     items.push(
       placeToItem({
         id: origin.placeId,
         name: origin.name,
         state: origin.state,
+        ...(origin.placeId === "hamburg-nj" ? { zip: "07419" } : {}),
         modeledPriceCents: origin.modelledPriceCents,
         annualTaxCents: origin.annualTaxCents,
         annualInsuranceCents: origin.annualInsuranceCents,
         closingBps: 250,
         distanceMiles: 0,
-        sourceLabel: "Evidence snapshot, not displayed",
-        sourceDate: snapshots.nearby.retrievedAt,
-        qualityLabel: "evidence",
+        sourceLabel:
+          "ACS 2020-2024 5-year estimates and FHFA county HPI through 2025",
+        sourceDate: "2027-01-01",
+        qualityLabel:
+          origin.relativeMoeBps > 750
+            ? "Wider range than other places."
+            : "Modeled estimate.",
+        monthlyUtilitiesCents: utilitiesByPlace.get(origin.placeId) ?? null,
+        priceRangeLowCents: range.lowCents,
+        priceRangeHighCents: range.highCents,
+        dataMode: "real",
         snapshotId,
         eligibilityStatus:
           origin.relativeMoeBps <= 1500 ? "indexable" : "tool-only",
@@ -128,6 +169,20 @@ export function buildSeedItems(
       }),
     );
     const rows: NearbyRow[] = origin.nearby.map((row) => ({
+      placeId: originIdByGeoid.get(row.geoid) ?? `place-${row.geoid}`,
+      // Absolute anchors derived from the exact monthly drivers plus
+      // the origin anchors, so runtime can recompute each row with
+      // the user's rate and cash instead of serving scenario totals.
+      annualTaxCents: origin.annualTaxCents + row.drivers.taxCents * 12,
+      annualInsuranceCents:
+        origin.annualInsuranceCents + row.drivers.insuranceCents * 12,
+      monthlyUtilitiesCents: null,
+      priceRangeLowCents: Math.round(
+        (row.modelledPriceCents * (10_000 - row.relativeMoeBps)) / 10_000,
+      ),
+      priceRangeHighCents: Math.round(
+        (row.modelledPriceCents * (10_000 + row.relativeMoeBps)) / 10_000,
+      ),
       geoid: row.geoid,
       name: row.name,
       state: row.state,
@@ -174,4 +229,26 @@ export function buildSeedItems(
   }
 
   return items;
+}
+
+/**
+ * Modelled price range: ACS median plus/minus its margin of error,
+ * propagated through the same trend factor as the point estimate.
+ * A range around a modeled estimate, never a confidence promise.
+ */
+export function priceRange(
+  acsMedianCents: number,
+  relativeMoeBps: number,
+  trendFactorBps: number,
+): { lowCents: number; highCents: number } {
+  const apply = (medianCents: number) =>
+    Math.round((medianCents * trendFactorBps) / 10_000);
+  return {
+    lowCents: apply(
+      Math.round((acsMedianCents * (10_000 - relativeMoeBps)) / 10_000),
+    ),
+    highCents: apply(
+      Math.round((acsMedianCents * (10_000 + relativeMoeBps)) / 10_000),
+    ),
+  };
 }

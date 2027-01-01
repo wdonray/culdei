@@ -36,7 +36,7 @@ export const GATED_PLACES: readonly GatedPlace[] = [
     zip: "07419",
     status: "tool-only",
     gateReason:
-      "Income margin of error is wide, so this sample stays out of search results.",
+      "Small place with a wider modeled range, so it stays out of search results.",
     notes: [
       "Property tax is a large share here. Check the actual tax bill.",
       "The modeled price range is wide. Typical price is not a listing price.",
@@ -143,7 +143,12 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Where the numbers come from",
         paragraphs: [
           "Culdei compares a typical home’s monthly cost and cash needed with your budget and cash.",
-          "The current sample uses sample numbers from December 2026 while real data is checked. Planned sources are the American Community Survey 2020-2024 5-year estimates for home values and income, and the FHFA county house price index through 2025 for price movement. When real figures replace the sample, source, vintage, and attribution sit next to each estimate.",
+          "When real data is live, modeled prices use American Community Survey 2020-2024 5-year median home values trended with the FHFA county house price index through 2025. Tax, insurance, and utilities use ACS estimates with county and national fallbacks where place data is too thin. Source, vintage, and attribution sit next to each estimate. When real data is unavailable, Culdei shows labeled sample data from December 2026 instead and says so on the result.",
+          "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+          "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
+          "Inflation adjustment uses the Bureau of Labor Statistics R-CPI-U-RS research series. Derived values are Culdei estimates, not BLS publications.",
+          "Utility cross-checks use U.S. Energy Information Administration residential price data. Derived values are Culdei estimates, not EIA publications.",
+          "Internet seed uses the FCC Urban Rate Survey national median list rate. Derived values are Culdei estimates, not FCC publications.",
         ],
       },
       {
@@ -166,7 +171,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Which places get a page",
         paragraphs: [
-          "Search pages require solid price and income data plus place-specific facts. Wide-margin places, like Hamburg, stay labeled samples outside search results.",
+          "Search pages require solid price data plus place-specific facts. Places like Hamburg stay outside search results even when their figures use real data.",
         ],
       },
       {

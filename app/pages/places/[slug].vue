@@ -192,7 +192,7 @@ async function copyShareText(): Promise<void> {
       <ResultState
         v-if="pending"
         kind="loading"
-        :title="`Checking ${place.name} against the sample`"
+        :title="`Checking ${place.name}`"
         message="Loading the estimate."
       />
       <ResultState
@@ -217,7 +217,7 @@ async function copyShareText(): Promise<void> {
         </p>
 
         <Callout v-if="!isIndexable(place)" variant="info" role="note">
-          <p><strong>Sample place.</strong> {{ place.gateReason }}</p>
+          <p><strong>Not in search results.</strong> {{ place.gateReason }}</p>
         </Callout>
         <Callout v-if="stale" variant="warning" role="note">
           <p>
@@ -232,7 +232,18 @@ async function copyShareText(): Promise<void> {
             <p class="stat-value">
               {{ formatMoney(result.place.modeledPriceCents) }}
             </p>
-            <p class="stat-desc">{{ result.place.qualityLabel }}</p>
+            <p class="stat-desc">
+              {{ result.place.qualityLabel }}
+              <template
+                v-if="
+                  result.place.priceRangeLowCents !== null &&
+                  result.place.priceRangeHighCents !== null
+                "
+              >
+                Range {{ formatMoney(result.place.priceRangeLowCents) }} to
+                {{ formatMoney(result.place.priceRangeHighCents) }}.
+              </template>
+            </p>
           </section>
           <section class="stat-card" aria-labelledby="stat-monthly">
             <h2 id="stat-monthly" class="stat-label">Monthly owning cost</h2>
@@ -253,11 +264,23 @@ async function copyShareText(): Promise<void> {
         <ul class="source-chips" aria-label="Sources">
           <li class="chip-sand" :title="result.assumptions.sourceLabel">
             <PhReceipt :size="16" aria-hidden="true" />
-            <span>Source: sample data</span>
+            <span>
+              {{
+                result.dataMode === "real"
+                  ? "Source: ACS + FHFA"
+                  : "Source: sample data"
+              }}
+            </span>
           </li>
           <li class="chip-sand">
             <PhCalendarBlank :size="16" aria-hidden="true" />
-            <span>Sample data, {{ result.assumptions.sourceDate }}</span>
+            <span>
+              {{
+                result.dataMode === "real"
+                  ? "ACS 2020-2024, FHFA through 2025"
+                  : `Sample data, ${result.assumptions.sourceDate}`
+              }}
+            </span>
           </li>
           <li v-if="!isIndexable(place)" class="chip-clay">
             <PhWarningCircle :size="16" aria-hidden="true" />
@@ -269,6 +292,7 @@ async function copyShareText(): Promise<void> {
           <h2 id="place-notes">About this estimate</h2>
           <p v-for="note in place.notes" :key="note">{{ note }}</p>
           <p>Property tax is {{ taxShare }}% of monthly cost.</p>
+          <p v-for="line in result.attribution" :key="line">{{ line }}</p>
           <p>
             <a class="method-link" href="/methodology">
               How Culdei calculates
@@ -283,7 +307,7 @@ async function copyShareText(): Promise<void> {
           <div class="nearby-table-card">
             <table class="data-table nearby-table">
               <caption class="sr-only">
-                Sample monthly owning cost for
+                Monthly owning cost for
                 {{
                   place.name
                 }}
@@ -340,7 +364,7 @@ async function copyShareText(): Promise<void> {
         >
           <p class="step-eyebrow">Next step</p>
           <h2 id="place-next" class="tool-title">Check your fit</h2>
-          <p class="tool-sub">Sample numbers. Change either number.</p>
+          <p class="tool-sub">Example numbers. Change either number.</p>
           <div class="money-row">
             <MoneyField
               id="place-budget"

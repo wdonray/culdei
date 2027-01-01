@@ -128,9 +128,12 @@ test("places search is public-cached with a revalidating ETag", async ({
   const body = await search.json();
   expect(body.places).toHaveLength(1);
   expect(Object.keys(body.places[0]).sort()).toEqual([
+    "dataMode",
     "id",
     "modeledPriceCents",
     "name",
+    "priceRangeHighCents",
+    "priceRangeLowCents",
     "qualityLabel",
     "sourceDate",
     "sourceLabel",

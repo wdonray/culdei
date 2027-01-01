@@ -64,6 +64,11 @@ usePageSeo(
 );
 
 const placeInput = ref("Hamburg, NJ");
+const resolvedPlace = ref<{ id: string; name: string; state: string }>({
+  id: "hamburg-nj",
+  name: "Hamburg",
+  state: "NJ",
+});
 const budgetInput = ref(
   (DEFAULT_REQUEST.monthlyBudgetCents / 100).toLocaleString("en-US"),
 );
@@ -71,7 +76,7 @@ const cashInput = ref(
   (DEFAULT_REQUEST.cashCents / 100).toLocaleString("en-US"),
 );
 const rateInput = ref("7.21");
-const utilitiesInput = ref("285");
+const utilitiesInput = ref("");
 const hoaInput = ref("");
 const errors = reactive({ place: "", budget: "", cash: "" });
 const statusOverride = ref("");
@@ -81,14 +86,15 @@ const lastSubmitted = ref<CalculateRequest | null>(null);
 const hasSubmitted = ref(false);
 const resultRevealed = ref(false);
 const currentRequest = computed<CalculateRequest | null>(() => {
-  const place = placeInput.value.trim().toLowerCase();
-  const placeId = ["hamburg, nj", "hamburg", "07419"].includes(place)
-    ? "hamburg-nj"
+  const placeId = placeMatchesResolved(placeInput.value)
+    ? resolvedPlace.value.id
     : "";
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
   const cashCents = parseMoneyInput(cashInput.value);
   const rateBps = parseRateInput(rateInput.value);
-  const utilitiesCents = parseMoneyInput(utilitiesInput.value);
+  const utilitiesCents = utilitiesInput.value.trim()
+    ? parseMoneyInput(utilitiesInput.value)
+    : null;
   const hoaCents = hoaInput.value.trim()
     ? parseMoneyInput(hoaInput.value)
     : null;
@@ -98,7 +104,7 @@ const currentRequest = computed<CalculateRequest | null>(() => {
     monthlyBudgetCents < 10_000 ||
     cashCents === null ||
     rateBps === null ||
-    utilitiesCents === null ||
+    (utilitiesInput.value.trim() && utilitiesCents === null) ||
     (hoaInput.value.trim() && hoaCents === null)
   ) {
     return null;
@@ -134,7 +140,7 @@ const previewEmptyCopy = computed(() => {
     return {
       eyebrow: "Numbers changed",
       title: "Your previous result is below.",
-      body: "Update the form, then press \u201cUpdate the result for Hamburg\u201d to refresh this preview.",
+      body: `Update the form, then press \u201cUpdate the result for ${resolvedPlace.value.name}\u201d to refresh this preview.`,
     };
   if (currentRequest.value)
     return {
@@ -172,12 +178,7 @@ watch([placeInput, budgetInput, cashInput], () => {
     errors.budget = "";
   if (errors.cash && parseMoneyInput(cashInput.value) !== null)
     errors.cash = "";
-  if (
-    ["hamburg, nj", "hamburg", "07419"].includes(
-      placeInput.value.trim().toLowerCase(),
-    )
-  )
-    errors.place = "";
+  if (placeMatchesResolved(placeInput.value)) errors.place = "";
 });
 
 const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
@@ -193,9 +194,10 @@ const resultStale = computed(() =>
 );
 
 const ctaLabel = computed(() => {
-  if (inputsDirty.value) return "Update the result for Hamburg";
+  if (inputsDirty.value)
+    return `Update the result for ${resolvedPlace.value.name}`;
   if (!hasSubmitted.value && !isSample.value) return "See the result";
-  return "See the result for Hamburg";
+  return `See the result for ${resolvedPlace.value.name}`;
 });
 const placeholderCopy = computed(() => {
   if (isSample.value)
@@ -274,23 +276,60 @@ function clearSaved(): void {
   }
 }
 
+function placeMatchesResolved(input: string): boolean {
+  const place = input.trim().toLowerCase();
+  const resolved = resolvedPlace.value;
+  return (
+    place === `${resolved.name}, ${resolved.state}`.toLowerCase() ||
+    place === resolved.name.toLowerCase() ||
+    (resolved.id === "hamburg-nj" && place === "07419")
+  );
+}
+
+async function resolvePlaceInput(): Promise<boolean> {
+  if (placeMatchesResolved(placeInput.value)) return true;
+  try {
+    const response = await $fetch<{
+      places: { id: string; name: string; state: string; zip: string }[];
+    }>("/api/places", { query: { q: placeInput.value.trim() } });
+    const input = placeInput.value.trim().toLowerCase();
+    const exact = response.places.filter(
+      (place) =>
+        input === `${place.name}, ${place.state}`.toLowerCase() ||
+        input === place.name.toLowerCase() ||
+        (place.zip !== "" && input === place.zip),
+    );
+    if (exact.length === 1) {
+      resolvedPlace.value = {
+        id: exact[0]!.id,
+        name: exact[0]!.name,
+        state: exact[0]!.state,
+      };
+      return true;
+    }
+  } catch {
+    // Resolution failure is a validation error below, not a crash.
+  }
+  return false;
+}
+
 function validate(): CalculateRequest | null {
-  const normalizedPlace = placeInput.value.trim().toLowerCase();
-  const placeId =
-    normalizedPlace === "hamburg, nj" ||
-    normalizedPlace === "hamburg" ||
-    normalizedPlace === "07419"
-      ? "hamburg-nj"
-      : "";
+  const placeId = placeMatchesResolved(placeInput.value)
+    ? resolvedPlace.value.id
+    : "";
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
   const cashCents = parseMoneyInput(cashInput.value);
   const rateBps = parseRateInput(rateInput.value);
-  const utilitiesCents = parseMoneyInput(utilitiesInput.value);
+  const utilitiesCents = utilitiesInput.value.trim()
+    ? parseMoneyInput(utilitiesInput.value)
+    : null;
   const hoaCents = hoaInput.value.trim()
     ? parseMoneyInput(hoaInput.value)
     : null;
 
-  errors.place = placeId ? "" : "Enter Hamburg, NJ or 07419.";
+  errors.place = placeId
+    ? ""
+    : "Enter a covered city and state, like Phoenix, AZ.";
   errors.budget =
     monthlyBudgetCents === null
       ? "Enter a monthly budget."
@@ -304,7 +343,7 @@ function validate(): CalculateRequest | null {
     monthlyBudgetCents === null ||
     cashCents === null ||
     rateBps === null ||
-    utilitiesCents === null ||
+    (utilitiesInput.value.trim() && utilitiesCents === null) ||
     errors.budget
   ) {
     statusOverride.value = "Check the highlighted fields.";
@@ -322,6 +361,7 @@ function validate(): CalculateRequest | null {
 
 async function submit(scrollToResult = true): Promise<void> {
   if (pending.value) return;
+  await resolvePlaceInput();
   const request = validate();
   if (!request) {
     const firstError = errors.place
@@ -404,7 +444,7 @@ function applyAssumptions(values: {
     <section class="hero">
       <div class="hero-copy">
         <h1>Can you <em>actually afford</em> to live there?</h1>
-        <p class="lede">Monthly cost and cash needed to own in Hamburg, NJ.</p>
+        <p class="lede">Monthly cost and cash needed to own a home.</p>
         <ul class="trust-chips">
           <li>
             <PhChartBar :size="16" aria-hidden="true" />
@@ -423,7 +463,9 @@ function applyAssumptions(values: {
               ? previewEmptyCopy.eyebrow
               : hasSubmitted
                 ? 'Your preview'
-                : 'Sample preview'
+                : result.dataMode === 'real'
+                  ? 'Preview'
+                  : 'Sample preview'
           "
         >
           <div v-if="previewPaused" class="preview-empty">
@@ -436,7 +478,13 @@ function applyAssumptions(values: {
           </div>
           <template v-else>
             <p class="sample-preview-eyebrow">
-              {{ hasSubmitted ? "Your preview" : "Sample preview" }}
+              {{
+                hasSubmitted
+                  ? "Your preview"
+                  : result.dataMode === "real"
+                    ? "Preview"
+                    : "Sample preview"
+              }}
             </p>
             <dl>
               <div>
@@ -496,13 +544,23 @@ function applyAssumptions(values: {
       >
         <p class="step-eyebrow">1 · Check a place</p>
         <h2 class="tool-title">Your numbers</h2>
-        <p class="tool-sub">Hamburg, NJ only in this preview.</p>
+        <p class="tool-sub">
+          {{
+            result?.dataMode === "real"
+              ? "45 places with real Census and FHFA data in this preview."
+              : "Hamburg, NJ sample in this preview."
+          }}
+        </p>
 
         <MoneyField
           id="place"
           v-model="placeInput"
           label="Place"
-          description="Hamburg, NJ or 07419"
+          :description="
+            result?.dataMode === 'real'
+              ? 'City and state, like Phoenix, AZ'
+              : 'Hamburg, NJ or 07419'
+          "
           inputmode="text"
           autocomplete="off"
           :error="errors.place"

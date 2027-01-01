@@ -215,6 +215,15 @@ const cash = computed<CashBand>(() =>
   cashBand(props.result.cashCents, props.result.minimumCashCents),
 );
 const headline = computed(() => verdictHeadline(monthly.value, cash.value));
+const placeLine = computed(() => {
+  const place = props.result.place;
+  const zip = place.zip ? ` · ${place.zip}` : "";
+  const source =
+    props.result.dataMode === "real"
+      ? "ACS 2020-2024 + FHFA HPI through 2025"
+      : `Sample data · ${props.result.assumptions.sourceDate}`;
+  return `${place.name}, ${place.state}${zip} · ${source}`;
+});
 
 const percentOver = computed(() => {
   const ratio =
@@ -271,7 +280,11 @@ const lenderRows = computed<BreakdownRow[]>(() => {
     {
       name: "Principal and interest",
       cents: b.principalAndInterestCents,
-      note: `Modeled price ${formatMoney(props.result.place.modeledPriceCents)}. Rate in assumptions.`,
+      note:
+        props.result.place.priceRangeLowCents !== null &&
+        props.result.place.priceRangeHighCents !== null
+          ? `Modeled price ${formatMoney(props.result.place.modeledPriceCents)} (range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
+          : `Modeled price ${formatMoney(props.result.place.modeledPriceCents)}. Rate in assumptions.`,
       tone: "teal",
     },
     {
@@ -347,6 +360,33 @@ const cheaperNearby = computed(() =>
   props.result.nearby.filter((n) => n.monthlyDeltaCents < 0),
 );
 
+const DRIVER_LABELS: [
+  keyof CalculateResponse["nearby"][number]["drivers"],
+  string,
+][] = [
+  ["taxCents", "property tax"],
+  ["priceCents", "home price"],
+  ["insuranceCents", "insurance"],
+  ["maintenanceCents", "maintenance"],
+  ["pmiCents", "mortgage insurance"],
+];
+function driverLine(nearby: CalculateResponse["nearby"][number]): string {
+  const drivers = DRIVER_LABELS.map(([key, label]) => ({
+    label,
+    cents: nearby.drivers[key],
+  }))
+    .filter((driver) => driver.cents < 0)
+    .sort((a, b) => a.cents - b.cents)
+    .slice(0, 2)
+    .map((driver) => driver.label);
+  if (drivers.length === 0) return "Lower monthly cost overall.";
+  return `Mostly lower ${drivers.join(" and ")}.`;
+}
+function distanceLabel(miles: number): string {
+  const rounded = Math.round(miles * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} straight-line miles`;
+}
+
 const taxShare = computed(() =>
   Math.round(
     (props.result.breakdown.taxCents / props.result.owningMonthlyCents) * 100,
@@ -358,7 +398,9 @@ async function copySummary(): Promise<void> {
   const text = [
     `${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
     `Typical total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities.`,
-    `Sample data. Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
+    r.dataMode === "real"
+      ? `Modeled estimate from ACS 2020-2024 and FHFA county HPI through 2025. ${r.attribution.join(" ")}`
+      : `Sample data. Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
     "Education only, not financial advice or loan approval.",
   ].join("\n");
   try {
@@ -411,18 +453,14 @@ function clearSaved(): void {
             ? "2 · Previous result"
             : submitted
               ? "2 · Your result"
-              : "2 · Sample result"
+              : result.dataMode === "real"
+                ? "2 · Your result"
+                : "2 · Sample result"
         }}
       </span>
       <span class="result-ready-dot" aria-hidden="true"></span>
     </p>
-    <p class="place-line">
-      {{ result.place.name }}, {{ result.place.state }} ·
-      {{ result.place.zip }} ·
-      <span class="nowrap">
-        Sample data · {{ result.assumptions.sourceDate }}
-      </span>
-    </p>
+    <p class="place-line">{{ placeLine }}</p>
     <h2
       id="verdict-heading"
       ref="verdictHeading"
@@ -889,7 +927,7 @@ function clearSaved(): void {
           </p>
         </Callout>
         <ul class="source-chips" aria-label="Cash sources">
-          <li>Closing costs · sample</li>
+          <li>Closing costs · estimate</li>
         </ul>
       </section>
       <p class="panel-next">
@@ -922,9 +960,7 @@ function clearSaved(): void {
         <h3 id="nearby-heading" class="card-title" tabindex="-1">
           Nearby places that cost less
         </h3>
-        <p class="card-sub">
-          Same budget, lowest monthly cost first. Cash not recalculated.
-        </p>
+        <p class="card-sub">Same budget and cash, lowest monthly cost first.</p>
         <ul v-if="cheaperNearby.length" id="nearby-list" class="nearby-list">
           <li
             v-for="nearby in showAllNearby
@@ -945,13 +981,17 @@ function clearSaved(): void {
               {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
             </p>
             <p class="nearby-meta">
-              {{ nearby.distanceMiles }} miles ·
+              {{ driverLine(nearby) }}
+              {{ distanceLabel(nearby.distanceMiles) }} ·
               <template
                 v-if="nearby.monthlyOwningCents <= result.monthlyBudgetCents"
               >
                 Within budget
               </template>
               <template v-else>Still over budget</template>
+            </p>
+            <p v-if="nearby.crossStateNote" class="nearby-meta">
+              {{ nearby.crossStateNote }}
             </p>
           </li>
         </ul>
@@ -1127,8 +1167,17 @@ function clearSaved(): void {
         <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
       </div>
       <p class="source-line">
-        Sample data, {{ result.assumptions.sourceDate }} ·
-        {{ result.place.qualityLabel }}
+        <template v-if="result.dataMode === 'real'">
+          Modeled estimate, {{ result.assumptions.sourceDate }} ·
+          {{ result.place.qualityLabel }}
+        </template>
+        <template v-else>
+          Sample data, {{ result.assumptions.sourceDate }} ·
+          {{ result.place.qualityLabel }}
+        </template>
+      </p>
+      <p v-for="line in result.attribution" :key="line" class="source-line">
+        {{ line }}
       </p>
       <p class="source-line">
         Estimates are education only, not financial advice, a quote, or loan
