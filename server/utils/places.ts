@@ -112,14 +112,16 @@ export function findPlace(placeId: string): PlaceRecord | undefined {
   return PLACES.find((place) => place.id === placeId);
 }
 
-export function searchPlaces(query: string): PlaceSummary[] {
+export function searchPlaces(query: string, limit = 10): PlaceSummary[] {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [];
   return PLACES.filter((place) =>
     `${place.name} ${place.state} ${place.zip}`
       .toLowerCase()
       .includes(normalized),
-  ).map(toSummary);
+  )
+    .slice(0, Math.max(0, limit))
+    .map(toSummary);
 }
 
 export function toSummary(place: PlaceRecord): PlaceSummary {

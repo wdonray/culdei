@@ -109,12 +109,32 @@ export const DEFAULT_REQUEST: CalculateRequest = {
   hoaCents: null,
 };
 
+const CALCULATE_REQUEST_KEYS = new Set([
+  "placeId",
+  "monthlyBudgetCents",
+  "cashCents",
+  "rateBps",
+  "utilitiesCents",
+  "hoaCents",
+]);
+
+/**
+ * Strict request schema (#127): exactly the contract fields, pure
+ * integer cents/bps in range, and a slug place id. Unknown fields
+ * are rejected, not ignored, so a client cannot smuggle extra
+ * personal data past the privacy contract unnoticed. Adding a
+ * field is a contract change on both sides at once.
+ */
 export function isCalculateRequest(value: unknown): value is CalculateRequest {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
   const request = value as Record<string, unknown>;
   return (
+    Object.keys(request).every((key) => CALCULATE_REQUEST_KEYS.has(key)) &&
     typeof request.placeId === "string" &&
-    request.placeId.length > 0 &&
+    request.placeId.length <= 64 &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(request.placeId) &&
     isIntegerInRange(request.monthlyBudgetCents, 10_000, 5_000_000) &&
     isIntegerInRange(request.cashCents, 0, 100_000_000) &&
     isIntegerInRange(request.rateBps, 0, 2_000) &&

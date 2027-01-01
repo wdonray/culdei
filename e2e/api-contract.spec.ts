@@ -1,0 +1,167 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * HTTP contract for the Nitro API (#127): privacy, cache, errors,
+ * bounds, and method handling against the built server.
+ */
+const VALID = {
+  placeId: "hamburg-nj",
+  monthlyBudgetCents: 350_000,
+  cashCents: 5_000_000,
+  rateBps: 721,
+  utilitiesCents: 28_500,
+  hoaCents: null,
+};
+const SENTINEL = "987654321";
+
+test("calculate success is private, uncached, and idempotent", async ({
+  request,
+}) => {
+  const first = await request.post("/api/calculate", { data: VALID });
+  expect(first.status()).toBe(200);
+  const headers = first.headers();
+  expect(headers["cache-control"]).toBe("private, no-store");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["referrer-policy"]).toBe("no-referrer");
+  expect(headers["access-control-allow-origin"]).toBeUndefined();
+  expect(Number(headers["ratelimit-limit"])).toBeGreaterThan(0);
+  expect(headers["ratelimit-remaining"]).toBeDefined();
+
+  const body = await first.json();
+  expect(body.owningMonthlyCents).toBe(372_746);
+  expect(body.lenderMonthlyCents).toBe(327_371);
+  expect(body.minimumCashCents).toBe(3_510_830);
+
+  const second = await request.post("/api/calculate", { data: VALID });
+  expect(await second.json()).toEqual(body);
+});
+
+test("calculate errors are private and never echo money values", async ({
+  request,
+}) => {
+  const invalid = await request.post("/api/calculate", {
+    data: { ...VALID, monthlyBudgetCents: Number(SENTINEL) },
+  });
+  expect(invalid.status()).toBe(400);
+  expect(invalid.headers()["cache-control"]).toBe("private, no-store");
+  const invalidBody = await invalid.text();
+  expect(invalidBody).not.toContain(SENTINEL);
+  expect(JSON.parse(invalidBody)).toEqual({
+    error: true,
+    statusCode: 400,
+    statusMessage: "Check the numbers and try again.",
+    data: { code: "invalid-request" },
+  });
+
+  const unknown = await request.post("/api/calculate", {
+    data: { ...VALID, placeId: "sentinel-place-xyz" },
+  });
+  expect(unknown.status()).toBe(404);
+  expect(unknown.headers()["cache-control"]).toBe("private, no-store");
+  const unknownBody = await unknown.text();
+  expect(unknownBody).not.toContain("sentinel-place-xyz");
+  expect(JSON.parse(unknownBody).data.code).toBe("place-not-covered");
+});
+
+test("calculate rejects malformed, oversized, and non-JSON bodies", async ({
+  request,
+}) => {
+  const malformed = await request.post("/api/calculate", {
+    headers: { "content-type": "application/json" },
+    data: Buffer.from(`{"monthlyBudgetCents":${SENTINEL}`),
+  });
+  expect(malformed.status()).toBe(400);
+  expect(malformed.headers()["cache-control"]).toBe("private, no-store");
+  const malformedBody = await malformed.text();
+  expect(malformedBody).not.toContain(SENTINEL);
+  expect(JSON.parse(malformedBody).data.code).toBe("invalid-json");
+
+  const oversized = await request.post("/api/calculate", {
+    headers: { "content-type": "application/json" },
+    data: Buffer.from(JSON.stringify({ ...VALID, placeId: "a".repeat(3_000) })),
+  });
+  expect(oversized.status()).toBe(413);
+  expect(oversized.headers()["cache-control"]).toBe("private, no-store");
+  expect((await oversized.json()).data.code).toBe("payload-too-large");
+
+  const wrongType = await request.post("/api/calculate", {
+    headers: { "content-type": "text/plain" },
+    data: JSON.stringify(VALID),
+  });
+  expect(wrongType.status()).toBe(415);
+  expect(wrongType.headers()["cache-control"]).toBe("private, no-store");
+  expect((await wrongType.json()).data.code).toBe("unsupported-media-type");
+});
+
+test("calculate wrong method and CORS preflight get no grant", async ({
+  request,
+}) => {
+  const get = await request.get("/api/calculate");
+  expect(get.status()).toBe(405);
+  expect(get.headers()["allow"]).toBe("POST");
+  expect(get.headers()["cache-control"]).toBe("private, no-store");
+
+  const preflight = await request.fetch("/api/calculate", {
+    method: "OPTIONS",
+    headers: {
+      origin: "https://example.com",
+      "access-control-request-method": "POST",
+    },
+  });
+  expect(preflight.status()).toBe(405);
+  expect(preflight.headers()["access-control-allow-origin"]).toBeUndefined();
+  expect(preflight.headers()["cache-control"]).toBe("private, no-store");
+});
+
+test("places search is public-cached with a revalidating ETag", async ({
+  request,
+}) => {
+  const search = await request.get("/api/places?q=hamburg");
+  expect(search.status()).toBe(200);
+  expect(search.headers()["cache-control"]).toContain("public");
+  expect(search.headers()["cache-control"]).toContain(
+    "stale-while-revalidate=86400",
+  );
+  expect(search.headers()["x-content-type-options"]).toBe("nosniff");
+  const etag = search.headers()["etag"];
+  expect(etag).toBeTruthy();
+  const body = await search.json();
+  expect(body.places).toHaveLength(1);
+  expect(Object.keys(body.places[0]).sort()).toEqual([
+    "id",
+    "modeledPriceCents",
+    "name",
+    "qualityLabel",
+    "sourceDate",
+    "sourceLabel",
+    "state",
+    "zip",
+  ]);
+  expect(Number.isInteger(body.places[0].modeledPriceCents)).toBe(true);
+
+  const revalidated = await request.get("/api/places?q=hamburg", {
+    headers: { "if-none-match": etag },
+  });
+  expect(revalidated.status()).toBe(304);
+  expect(revalidated.headers()["cache-control"]).toContain("public");
+
+  const head = await request.head("/api/places?q=hamburg");
+  expect(head.status()).toBe(200);
+  expect(head.headers()["cache-control"]).toContain("public");
+});
+
+test("places errors are never public-cached", async ({ request }) => {
+  const tooLong = await request.get(`/api/places?q=${"a".repeat(81)}`);
+  expect(tooLong.status()).toBe(400);
+  expect(tooLong.headers()["cache-control"]).toBe("private, no-store");
+  expect((await tooLong.json()).data.code).toBe("invalid-query");
+
+  const repeated = await request.get("/api/places?q=a&q=b");
+  expect(repeated.status()).toBe(400);
+  expect(repeated.headers()["cache-control"]).toBe("private, no-store");
+
+  const post = await request.post("/api/places?q=hamburg", { data: {} });
+  expect(post.status()).toBe(405);
+  expect(post.headers()["allow"]).toBe("GET, HEAD");
+  expect(post.headers()["cache-control"]).toBe("private, no-store");
+});

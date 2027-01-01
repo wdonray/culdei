@@ -1,0 +1,51 @@
+import {
+  apiError,
+  CALCULATE_CACHE_CONTROL,
+  etagFor,
+  ifNoneMatchMatches,
+  MAX_SEARCH_RESULTS,
+  parseSearchQuery,
+  PLACES_CACHE_CONTROL,
+} from "../utils/api-contract";
+import { applyApiHeaders, consumeRateLimit } from "../utils/api-guard";
+import { searchPlaces } from "../utils/places";
+
+/**
+ * Public place search (#127). Results carry no private numbers, so
+ * a successful response is shared-cacheable for an hour and may be
+ * served stale for a day while the cache revalidates; the ETag is
+ * over the exact body, so any data change revalidates to a fresh
+ * 200 instead of a stale 304. Errors are never public-cached.
+ */
+export default defineEventHandler((event) => {
+  applyApiHeaders(event, CALCULATE_CACHE_CONTROL);
+
+  const method = getMethod(event);
+  if (method !== "GET" && method !== "HEAD") {
+    setResponseHeader(event, "allow", "GET, HEAD");
+    setResponseStatus(event, 405, "Use GET to search places.");
+    return apiError(405, "method-not-allowed", "Use GET to search places.");
+  }
+
+  if (!consumeRateLimit(event, "places").allowed) {
+    setResponseStatus(event, 429, "Too many searches. Wait and retry.");
+    return apiError(429, "rate-limited", "Too many searches. Wait and retry.");
+  }
+
+  const parsed = parseSearchQuery(getQuery(event).q);
+  if (!parsed.ok) {
+    setResponseStatus(event, parsed.statusCode, parsed.statusMessage);
+    return apiError(parsed.statusCode, parsed.code, parsed.statusMessage);
+  }
+
+  const body = { places: searchPlaces(parsed.query, MAX_SEARCH_RESULTS) };
+  const etag = etagFor(JSON.stringify(body));
+  applyApiHeaders(event, PLACES_CACHE_CONTROL);
+  setResponseHeader(event, "etag", etag);
+
+  if (ifNoneMatchMatches(getRequestHeader(event, "if-none-match"), etag)) {
+    setResponseStatus(event, 304);
+    return "";
+  }
+  return body;
+});
