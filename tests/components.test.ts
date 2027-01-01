@@ -16,7 +16,8 @@ function fixture(
       state: "NJ",
       zip: "07419",
       modeledPriceCents: 36_300_000,
-      sourceLabel: "ACS 2020-2024 plus FHFA modeled estimate",
+      sourceLabel:
+        "Culdei sample seed. Real ACS and FHFA data is not displayed yet",
       sourceDate: "December 2026",
       qualityLabel: "Wider range than other places.",
     },
@@ -49,7 +50,8 @@ function fixture(
       termMonths: 360,
       maintenanceBps: 150,
       closingBps: 250,
-      sourceLabel: "ACS 2020-2024 plus FHFA modeled estimate",
+      sourceLabel:
+        "Culdei sample seed. Real ACS and FHFA data is not displayed yet",
       sourceDate: "December 2026",
     },
     nearby: [],

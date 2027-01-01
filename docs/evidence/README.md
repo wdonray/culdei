@@ -28,6 +28,9 @@ Realtor notice.
 
 - `modelled-price.md` — ACS + FHFA method, limits, rural/county gates.
 - `insurance-pmi-closing.md` — insurance bands, PMI matrix, closing citations.
+- `assumptions.md` — every assumption input: ratified seed methods,
+  fallback order, Hamburg deltas, label audit (#124, Jan 1, 2027).
+  Snapshot: `../../data/assumptions-evidence.json`.
 - `launch-places.md` — candidate selection, diversity, intro and SERP gates.
 - `../../data/evidence-gates.json` — machine-readable thresholds/assumptions.
 - `../../data/launch-places.json` — machine-readable candidates and gates.

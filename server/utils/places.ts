@@ -13,7 +13,12 @@ export interface PlaceRecord extends PlaceSummary {
   relativeMoeBps?: number | null;
 }
 
-const sourceLabel = "ACS 2020-2024 plus FHFA modeled estimate";
+// Truthful label (Jan 1, 2027, #124): these are sample seeds. The
+// Hamburg tax seed happens to equal the ACS median, but nearby-place
+// seeds do not, and no ACS/FHFA value is displayed yet, so the label
+// must not claim ACS/FHFA provenance. See docs/evidence/assumptions.md.
+const sourceLabel =
+  "Culdei sample seed. Real ACS and FHFA data is not displayed yet";
 const sourceDate = "December 2026";
 
 export const PLACES: readonly PlaceRecord[] = [

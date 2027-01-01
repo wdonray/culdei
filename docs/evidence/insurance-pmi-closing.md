@@ -1,5 +1,14 @@
 # Insurance bands, PMI matrix, closing citations (#118)
 
+Updated Jan 1, 2027 (#124): see `docs/evidence/assumptions.md` for
+the ratified methods and `data/assumptions-evidence.json` for the
+snapshot. The ACS B25141 interpolated median replaces the NAIC
+state-band plan as the seed source; NAIC is a cross-check only
+because its terms require written permission to store or
+reproduce its tables. The PMI matrix below is ratified. Closing
+keeps the 250 bps all-in default; no state adder until the
+base/adder double-count is decomposed.
+
 ## Homeowners insurance
 
 ### Verified
@@ -31,8 +40,14 @@
 
 ### Blocked
 
-- NAIC state table extraction (with vintage and amount-of-insurance basis)
-  has not been done. Verified state bands are blocked on that extraction.
+- NAIC state table storage is blocked on written permission or a
+  legal determination: the latest free report (2023 data, July
+  2026, https://content.naic.org/sites/default/files/publication-hmr-zu-homeowners-report.pdf)
+  is copyrighted with no reproduction, storage, or transmission
+  without written permission. It was read Jan 1, 2027 as a
+  cross-check only; no NAIC values are stored in this repo. The
+  ratified seed is the public-domain ACS B25141 interpolated
+  median (Sussex County $1,130 a year for Hamburg).
   Flood, wind-only, and other peril-specific policies are out of scope and
   must not be folded silently into the band.
 
@@ -62,9 +77,11 @@
 
 Annual bps of loan amount, in `data/evidence-gates.json`:
 80–85 LTV: 25 bps; 85–90: 40 bps; 90–95: 60 bps; 95–97: 85 bps.
-Zero at or below 80 LTV. This replaces the flat 50 bps assumption only when a
-backend ticket adopts it with tests, including the 80% boundary and a
-±25 bps sensitivity check at high LTV. Because real PMI varies by credit
+Zero at or below 80 LTV. Ratified Jan 1, 2027 (#124) over the flat
+50 bps runtime assumption, with boundary tests in
+`tests/assumptions-evidence.test.ts`; display wiring is a pending
+display-gate change (Hamburg sample +$28 a month, minimum cash
++$308 through the reserve). Because real PMI varies by credit
 score, copy must say the figure is an estimate that varies by credit and
 down payment.
 
