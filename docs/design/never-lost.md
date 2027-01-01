@@ -522,3 +522,63 @@ slots, privacy line with clear control, CTA, status line, and result
 hold approved geometry and tokens; no sideways overflow at 390px.
 Sample Hamburg result unchanged. Empty start holds: placeholders
 only, no preview amounts or verdict before submit.
+
+## Result screen audit (Jan 1, 2027, #134)
+
+Designer/PM justification, recorded before frontend changes. The
+approved hierarchy, tabs, copy slots, and geometry do not change.
+Audit defects are orientation, truthfulness, and focus defects,
+fixed inside the approved composition at desktop and 390px:
+
+- Nearby expansion keeps keyboard focus. Expanding or collapsing
+  replaces the pressed button, so focus moves to the successor
+  button ("Show fewer places" or the next expansion button) in
+  the same slot instead of dropping to the page body. The exact
+  count label is settled copy, so at 390px the expansion button
+  wraps to two lines inside its full-width, at-least-44px frame
+  instead of clipping and forcing sideways scroll.
+- Move context links must match the place. New Jersey tax and
+  NJ Transit links show only for New Jersey places. Other states
+  link to the official USA.gov state and local taxes page, and
+  the commute item says to check local transit schedules with no
+  wrong-state link. Context still never changes the verdict or
+  nearby order, and no score language is added.
+- Assumptions bounds match the calculate contract at the field:
+  utilities and HOA each accept blank or up to $5,000 a month,
+  with a one-line error and focus on the first invalid field,
+  instead of closing the dialog and failing the recalculation.
+  "Use modeled price" returns focus to the price field it
+  clears, so focus never leaves the modal dialog.
+- A new result clears the share status line. "Summary copied"
+  describes the previous numbers and must not pose as the state
+  of the new answer. Nearby expansion already resets the same
+  way; tab and view choices stay, because the reader chose them.
+- Chart and table parity: the breakdown table carries the same
+  "Paid through the lender" and "Other costs of owning"
+  subtotals the chart groups show, and cash-table cells that
+  are not part of the total say so in text a screen reader can
+  read, not an aria-label on an empty cell.
+
+Traceability: PRD two-axis verdict, breakdown, cash, nearby,
+assumptions, and context sections; frontend spec FE-003 result
+screen; calculate bounds in shared/contracts.ts; never-lost
+focus, 390px, and truthful-label rules above. Hamburg golden
+values, empty start, nearby staging, and sample/real labels
+are unchanged.
+
+Design review: full-page desktop and 390px screenshots of the
+Hamburg result, 390px nearby expanded, desktop dark cash, and
+390px assumptions dialog compared element by element before
+merge; pass requires identical geometry except the wrapped
+expansion button and the table subtotal rows above.
+
+Designer critic pass (Jan 1, #134): PASS. Full-page desktop and
+390px screenshots (Hamburg result, 390px nearby expanded, desktop
+dark cash, 390px assumptions dialog, saved outside the repo)
+compared element by element: header, hero, form, verdict,
+evidence tiles, tab bar, axis bands, panel cards, nearby cards
+and wrapped expansion button, assumptions dialog, share, sources,
+and footer hold approved geometry and tokens. No sideways
+overflow at 390px in any tab, light or dark; focus ring lands on
+"Show fewer places" after keyboard expansion. Sample Hamburg
+result unchanged ($3,727 a month, $35,108 cash needed).

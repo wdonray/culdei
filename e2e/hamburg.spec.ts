@@ -755,3 +755,30 @@ test("clarity labels, sanity hint, and your price (#187)", async ({ page }) => {
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText(/Sample modeled price:/)).toBeVisible();
 });
+
+test("nearby expansion label wraps at 390px with no sideways scroll (#134)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await revealResult(page);
+  await page.getByRole("tab", { name: "Nearby places" }).click();
+  await waitForScrollSettled(page);
+  const more = page.locator(".nearby-more");
+  await expect(more).toBeVisible();
+  const geometry = await more.evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    height: el.getBoundingClientRect().height,
+    pageScrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth);
+  expect(geometry.height).toBeGreaterThanOrEqual(44);
+  expect(geometry.pageScrollWidth).toBeLessThanOrEqual(geometry.innerWidth);
+  // Keyboard expansion keeps focus on the successor button.
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".nearby-less")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".nearby-more")).toBeFocused();
+});
