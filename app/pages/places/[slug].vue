@@ -82,7 +82,10 @@ const checking = ref(false);
 const answer = ref<CalculateResponse | null>(null);
 const answerError = ref("");
 const lastChecked = ref("");
-const currentCheck = computed(() => `${budgetInput.value}|${cashInput.value}`);
+const currentCheck = computed(
+  () =>
+    `${parseMoneyInput(budgetInput.value) ?? ""}|${parseMoneyInput(cashInput.value) ?? ""}`,
+);
 const answerDirty = computed(() =>
   Boolean(
     answer.value &&
@@ -90,6 +93,11 @@ const answerDirty = computed(() =>
     currentCheck.value !== lastChecked.value,
   ),
 );
+watch([budgetInput, cashInput], () => {
+  const budget = parseMoneyInput(budgetInput.value);
+  if (budget !== null && budget >= 10_000) budgetError.value = "";
+  if (parseMoneyInput(cashInput.value) !== null) cashError.value = "";
+});
 
 async function checkFit(): Promise<void> {
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
@@ -325,7 +333,7 @@ async function copyShareText(): Promise<void> {
         >
           <p class="step-eyebrow">Next step</p>
           <h2 id="place-next" class="tool-title">Check your fit</h2>
-          <p class="tool-sub">Change either number.</p>
+          <p class="tool-sub">Sample numbers. Change either number.</p>
           <div class="money-row">
             <MoneyField
               id="place-budget"
@@ -364,7 +372,12 @@ async function copyShareText(): Promise<void> {
             }}</span>
           </button>
           <div class="place-answer" aria-live="polite">
-            <h3 id="place-answer-heading" tabindex="-1">Your answer</h3>
+            <h3 id="place-answer-heading" tabindex="-1">
+              {{ answerDirty ? "Previous answer" : "Your answer" }}
+            </h3>
+            <Callout v-if="answerError" variant="warning" role="alert">
+              <p>{{ answerError }}</p>
+            </Callout>
             <Callout v-if="answerDirty" variant="warning" role="status">
               <p><strong>Your numbers changed.</strong> Previous answer.</p>
             </Callout>
@@ -399,11 +412,12 @@ async function copyShareText(): Promise<void> {
                 </a>
               </p>
             </template>
-            <p v-else-if="answerError" class="place-answer-error">
-              {{ answerError }}
-            </p>
             <p v-else class="place-answer-empty">
-              Your answer will appear here.
+              {{
+                budgetError || cashError
+                  ? "Enter both numbers. Your answer will appear here."
+                  : "Your answer will appear here."
+              }}
             </p>
           </div>
           <p class="content-cta place-share">

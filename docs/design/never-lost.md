@@ -163,3 +163,13 @@ use it. Do not add one-off banner/callout classes.
 Homepage initial state: prefilled sample numbers plus compact Sample
 preview in hero; full result hidden until explicit submit (saved
 numbers/hash may reveal). Do not pre-reveal full verdict below CTA.
+
+Cleared/edited input state (Jan 1, 2027): preview amounts show only for
+pristine sample or submitted-clean inputs. Editing or clearing before
+submit pauses the preview (no stale amounts or verdict words), CTA reads
+"See the result", status and placeholder name the next step truthfully,
+and validation focuses the first invalid field. After submit, editing or
+clearing pauses the preview, keeps the previous result labeled previous,
+and CTA reads "Update the result for Hamburg". Never "See the Hamburg
+sample" for a button that validates, and never "Update the result" when
+no result has been revealed.
