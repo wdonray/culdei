@@ -33,40 +33,60 @@ export function cashBand(cashCents: number, neededCents: number): CashBand {
   return "a-ways-off";
 }
 
+export interface HeadlineSegment {
+  text: string;
+  tone?: "teal" | "clay";
+}
+
+/**
+ * Headline always names both axes. Tiles are evidence, not a second
+ * verdict, so the cash axis can never live only in the tiles
+ * (Dec 31, 2026 hierarchy feedback).
+ */
 export function verdictHeadline(
   monthly: MonthlyBand,
   cash: CashBand,
-): { before: string; accent: string; after: string; tone: "teal" | "clay" } {
+): HeadlineSegment[] {
   if (monthly === "comfortable" && cash === "ready") {
-    return {
-      before: "",
-      accent: "Comfortable",
-      after: ", on both counts.",
-      tone: "teal",
-    };
+    return [
+      { text: "Comfortable", tone: "teal" },
+      { text: ", on both counts." },
+    ];
   }
-  if (monthly === "comfortable") {
-    return {
-      before: "Monthly fits. Cash is ",
-      accent: cash === "close" ? "close" : "a ways off",
-      after: ".",
-      tone: "clay",
-    };
-  }
-  if (monthly === "stretch") {
-    return {
-      before: "A ",
-      accent: "stretch",
-      after: ", not out of reach.",
-      tone: "clay",
-    };
-  }
-  return {
-    before: "",
-    accent: "Out of reach",
-    after: " for now.",
-    tone: "clay",
+  const monthlyPart: Record<MonthlyBand, HeadlineSegment[]> = {
+    comfortable: [
+      { text: "Monthly " },
+      { text: "comfortable", tone: "teal" },
+      { text: ". " },
+    ],
+    stretch: [
+      { text: "A " },
+      { text: "stretch", tone: "clay" },
+      { text: " monthly. " },
+    ],
+    "out-of-reach": [
+      { text: "Out of reach", tone: "clay" },
+      { text: " monthly. " },
+    ],
   };
+  const cashPart: Record<CashBand, HeadlineSegment[]> = {
+    ready: [
+      { text: "Cash is " },
+      { text: "ready", tone: "teal" },
+      { text: "." },
+    ],
+    close: [
+      { text: "Cash is " },
+      { text: "close", tone: "clay" },
+      { text: "." },
+    ],
+    "a-ways-off": [
+      { text: "Cash is " },
+      { text: "a ways off", tone: "clay" },
+      { text: "." },
+    ],
+  };
+  return [...monthlyPart[monthly], ...cashPart[cash]];
 }
 
 /** Minimum down payment implied by the backend minimum-cash total. */

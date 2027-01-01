@@ -20,15 +20,25 @@ Donray himself should not get lost in his own app.
   and header navigation, and a clear path to Check a place.
 - What is optional detail? Progressive disclosure after the answer:
   breakdown, cash, nearby, move context, assumptions, share.
-- Result detail is summary plus in-page tabs, not a segmented control
-  and not anchor scrollspy. Both verdict axes stay visible in summary
-  tiles above the tab bar; one panel shows at a time (Monthly, Cash,
+- Result detail is headline verdict plus evidence plus in-page tabs,
+  not a segmented control and not anchor scrollspy. The headline is
+  the focal answer and always names both axes; a labeled Why this
+  result evidence strip (money strongest, verdict word in the detail
+  line, transparent tiles, never white answer cards) sits above the
+  tab bar. One panel shows at a time (Monthly, Cash,
   Nearby, Context) with a Next footer guiding the reading order.
   Panels stay in the DOM hidden, never unmounted, for print,
   find-in-page, and crawling; print expands every panel. Assumptions,
   share, sources, and the disclaimer stay below the panels, always
   visible. Change numbers is an escape link, never a fifth tab. The
   tab bar sticks; there is no bottom sticky summary sandwiching content.
+  No border under the tab bar in any state; separation is shadow only
+  while stuck. Pointer tab clicks smooth-scroll only when the revealed
+  panel top is out of meaningful view (deep in a long panel, or tabs
+  near the viewport bottom), landing the bar stuck with the panel
+  below; no scroll at the result top, none on keyboard arrow
+  activation, already-selected click is a no-op, reduced motion
+  instant, focus stays on the tab.
 - Reduced motion and 390px: instant scroll, no spinner motion, one-line
   status, targets at least 44px, no sideways scroll.
 

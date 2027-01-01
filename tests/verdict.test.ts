@@ -21,11 +21,41 @@ describe("two-axis bands", () => {
     expect(cashBand(94, 100)).toBe("a-ways-off");
   });
 
-  it("headlines the Hamburg pair in words", () => {
-    const headline = verdictHeadline("stretch", "ready");
-    expect(`${headline.before}${headline.accent}${headline.after}`).toBe(
-      "A stretch, not out of reach.",
+  it("headlines both axes in every band combination", () => {
+    const text = (
+      m: Parameters<typeof verdictHeadline>[0],
+      c: Parameters<typeof verdictHeadline>[1],
+    ) =>
+      verdictHeadline(m, c)
+        .map((segment) => segment.text)
+        .join("");
+    expect(text("comfortable", "ready")).toBe("Comfortable, on both counts.");
+    expect(text("comfortable", "close")).toBe(
+      "Monthly comfortable. Cash is close.",
     );
+    expect(text("comfortable", "a-ways-off")).toBe(
+      "Monthly comfortable. Cash is a ways off.",
+    );
+    expect(text("stretch", "ready")).toBe("A stretch monthly. Cash is ready.");
+    expect(text("stretch", "close")).toBe("A stretch monthly. Cash is close.");
+    expect(text("stretch", "a-ways-off")).toBe(
+      "A stretch monthly. Cash is a ways off.",
+    );
+    expect(text("out-of-reach", "ready")).toBe(
+      "Out of reach monthly. Cash is ready.",
+    );
+    expect(text("out-of-reach", "close")).toBe(
+      "Out of reach monthly. Cash is close.",
+    );
+    expect(text("out-of-reach", "a-ways-off")).toBe(
+      "Out of reach monthly. Cash is a ways off.",
+    );
+    // Each axis word carries its own tone.
+    expect(
+      verdictHeadline("stretch", "ready")
+        .filter((s) => s.tone)
+        .map((s) => s.tone),
+    ).toEqual(["clay", "teal"]);
   });
 });
 

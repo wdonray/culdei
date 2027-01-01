@@ -52,35 +52,85 @@ const verdictHeading = ref<HTMLElement | null>(null);
 // print, find-in-page, and crawling.
 const activeTab = ref<ResultSectionId>("breakdown");
 const tablist = ref<HTMLElement | null>(null);
+const tabSentinel = ref<HTMLElement | null>(null);
+const tabsStuck = ref(false);
+let stuckObserver: IntersectionObserver | null = null;
 const tabRefs = ref<(HTMLElement | null)[]>([]);
 
-function selectTab(
+async function selectTab(
   id: ResultSectionId,
-  options: { push?: boolean; focusTab?: boolean; scrollToTabs?: boolean } = {},
-): void {
+  options: {
+    push?: boolean;
+    focusTab?: boolean;
+    scrollToTabs?: boolean;
+    revealPanel?: boolean;
+  } = {},
+): Promise<void> {
+  // Clicking the already-selected tab is a no-op, not a hidden
+  // scroll gesture.
+  if (options.revealPanel && id === activeTab.value) return;
   const focusWasInPanel =
     document.activeElement instanceof HTMLElement &&
     document.activeElement.closest('[role="tabpanel"]') !== null;
   activeTab.value = id;
-  if (options.push && window.location.hash !== `#${id}`) {
-    window.history.pushState(null, "", `#${id}`);
-  }
-  if (options.scrollToTabs) {
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    tablist.value?.scrollIntoView({
-      behavior: reduceMotion ? "auto" : "smooth",
-      block: "start",
-    });
-  }
   if (options.focusTab || focusWasInPanel) {
     const index = RESULT_SECTIONS.findIndex((section) => section.id === id);
-    requestAnimationFrame(() => tabRefs.value[index]?.focus());
+    // preventScroll: the explicit scroll below owns positioning, so
+    // native focus-scroll never races or cancels it.
+    requestAnimationFrame(() =>
+      tabRefs.value[index]?.focus({ preventScroll: true }),
+    );
   }
+  if (!options.push && !options.scrollToTabs && !options.revealPanel) return;
+  // Measure after the panel swap renders; the old panel height would
+  // give a wrong target. Last click wins on rapid switching.
+  await nextTick();
+  if (activeTab.value !== id) return;
+  if (options.push && window.location.hash !== `#${id}`) {
+    // Writing a hash that matches a panel section id can make the
+    // browser fragment-scroll to it once the panel unhides;
+    // positioning is ours to own, so restore before deciding.
+    const y = window.scrollY;
+    window.history.pushState(null, "", `#${id}`);
+    if (window.scrollY !== y) {
+      window.scrollTo({ top: y, behavior: "instant" });
+    }
+  }
+  if (!options.scrollToTabs && !options.revealPanel) return;
+  const panel = document.getElementById(`panel-${id}`);
+  const bar = tablist.value;
+  if (!panel || !bar) return;
+  const panelTop = panel.getBoundingClientRect().top;
+  // Pointer tab clicks scroll only when the revealed panel top is out
+  // of meaningful view: hidden above the sticky bar when deep in a
+  // long panel, or barely showing when tabs sit near the viewport
+  // bottom. At the result top the panel is already visible, so the
+  // page stays put and summary context is preserved. Tiles and Next
+  // buttons navigate from elsewhere, so they always scroll.
+  if (
+    options.revealPanel &&
+    panelTop >= bar.offsetHeight &&
+    panelTop <= window.innerHeight - 160
+  ) {
+    return;
+  }
+  // Computed target, not scrollIntoView on the sticky bar: a stuck
+  // bar is already rendered at the viewport top, so scrollIntoView
+  // can no-op and leave the reader mid-panel. The panel is not
+  // sticky, so its rect is reliable stuck or not. Landing puts the
+  // bar in its stuck position with the panel directly below.
+  const target = panelTop + window.scrollY - bar.offsetHeight;
+  if (Math.abs(window.scrollY - target) < 2) return;
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+  window.scrollTo({ top: target, behavior: reduceMotion ? "auto" : "smooth" });
 }
 
-function onTabKeydown(event: KeyboardEvent, index: number): void {
+async function onTabKeydown(
+  event: KeyboardEvent,
+  index: number,
+): Promise<void> {
   let nextIndex: number | null = null;
   if (event.key === "ArrowRight") {
     nextIndex = (index + 1) % RESULT_SECTIONS.length;
@@ -98,8 +148,12 @@ function onTabKeydown(event: KeyboardEvent, index: number): void {
   // Automatic activation: panels are local and cheap. Replace, not push,
   // so arrow browsing does not flood history; Back still restores tabs
   // chosen by click.
-  selectTab(section.id, { focusTab: true });
+  const y = window.scrollY;
+  await selectTab(section.id, { focusTab: true });
   window.history.replaceState(null, "", `#${section.id}`);
+  if (window.scrollY !== y) {
+    window.scrollTo({ top: y, behavior: "instant" });
+  }
 }
 
 function onHashChange(): void {
@@ -111,15 +165,38 @@ onMounted(() => {
   const id = sectionFromHash(window.location.hash);
   if (id) {
     activeTab.value = id;
-    requestAnimationFrame(() =>
-      tablist.value?.scrollIntoView({ block: "start" }),
+    // Deep link lands instantly; a shared link must not animate down
+    // the page on load, and focus is not stolen.
+    void nextTick(() => {
+      const panel = document.getElementById(`panel-${id}`);
+      const bar = tablist.value;
+      if (!panel || !bar) return;
+      window.scrollTo({
+        top:
+          panel.getBoundingClientRect().top + window.scrollY - bar.offsetHeight,
+        behavior: "instant",
+      });
+    });
+  }
+  // Stuck-state shadow only: no border under the tabs at rest, shadow
+  // separation only while the bar floats over panel content.
+  if (tabSentinel.value && tablist.value) {
+    stuckObserver = new IntersectionObserver(
+      ([entry]) => {
+        tabsStuck.value = entry
+          ? !entry.isIntersecting && entry.boundingClientRect.top < 0
+          : false;
+      },
+      { threshold: 0 },
     );
+    stuckObserver.observe(tabSentinel.value);
   }
   window.addEventListener("hashchange", onHashChange);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("hashchange", onHashChange);
+  stuckObserver?.disconnect();
 });
 
 const monthly = computed<MonthlyBand>(() =>
@@ -339,9 +416,12 @@ function clearSaved(): void {
       class="verdict-headline"
       tabindex="-1"
     >
-      {{ headline.before
-      }}<span :class="`tone-${headline.tone}`">{{ headline.accent }}</span
-      >{{ headline.after }}
+      <template v-for="(segment, index) in headline" :key="index">
+        <span v-if="segment.tone" :class="`tone-${segment.tone}`">{{
+          segment.text
+        }}</span>
+        <template v-else>{{ segment.text }}</template>
+      </template>
     </h2>
     <p class="say">
       Owning a typical home here costs about
@@ -373,6 +453,13 @@ function clearSaved(): void {
       <a href="#check-place" @click="focusTarget('place')">Update it above</a>
       to see the new answer.
     </p>
+    <p class="next-step">
+      <strong>Next:</strong> {{ directive }}
+      <a href="#check-place" @click="focusTarget('place')">Change numbers</a>
+      any time to update this answer.
+    </p>
+
+    <p class="why-label">Why this result</p>
     <div class="summary-tiles">
       <button
         type="button"
@@ -380,12 +467,15 @@ function clearSaved(): void {
         @click="selectTab('breakdown', { push: true, scrollToTabs: true })"
       >
         <span class="summary-tile-label"
-          >Monthly fit <PhArrowRight :size="20" aria-hidden="true"
+          >Monthly fit <PhArrowRight :size="16" aria-hidden="true"
         /></span>
-        <strong>{{ MONTHLY_LABELS[monthly] }}</strong>
+        <strong>{{ formatMoney(result.owningMonthlyCents) }}/mo</strong>
         <span>
-          {{ formatMoney(result.owningMonthlyCents) }} per month vs
-          {{ formatMoney(result.monthlyBudgetCents) }} budget
+          <span
+            :class="`tile-verdict tone-${monthly === 'comfortable' ? 'teal' : 'clay'}`"
+            >{{ MONTHLY_LABELS[monthly] }}</span
+          >
+          · {{ formatMoney(result.monthlyBudgetCents) }} budget
         </span>
       </button>
       <button
@@ -394,27 +484,32 @@ function clearSaved(): void {
         @click="selectTab('cash-needed', { push: true, scrollToTabs: true })"
       >
         <span class="summary-tile-label"
-          >Cash readiness <PhArrowRight :size="20" aria-hidden="true"
+          >Cash readiness <PhArrowRight :size="16" aria-hidden="true"
         /></span>
-        <strong>{{ CASH_LABELS[cash] }}</strong>
-        <span v-if="result.cashGapCents > 0">
-          {{ formatMoney(result.cashGapCents) }} gap of
-          {{ formatMoney(result.minimumCashCents) }} needed
-        </span>
-        <span v-else>
-          Covers the {{ formatMoney(result.minimumCashCents) }} needed
+        <strong v-if="result.cashGapCents > 0">
+          {{ formatMoney(result.cashGapCents) }} gap
+        </strong>
+        <strong v-else
+          >{{ formatMoney(result.minimumCashCents) }} needed</strong
+        >
+        <span>
+          <span
+            :class="`tile-verdict tone-${cash === 'ready' ? 'teal' : 'clay'}`"
+            >{{ CASH_LABELS[cash] }}</span
+          >
+          <template v-if="result.cashGapCents > 0">
+            · {{ formatMoney(result.minimumCashCents) }} needed
+          </template>
+          <template v-else>· covers it</template>
         </span>
       </button>
     </div>
-    <p class="next-step">
-      <strong>Next:</strong> {{ directive }}
-      <a href="#check-place" @click="focusTarget('place')">Change numbers</a>
-      any time to update this answer.
-    </p>
 
+    <div ref="tabSentinel" class="tab-sentinel" aria-hidden="true"></div>
     <div
       ref="tablist"
       class="result-tabs"
+      :class="{ 'is-stuck': tabsStuck }"
       role="tablist"
       aria-label="Result details"
     >
@@ -434,7 +529,7 @@ function clearSaved(): void {
         "
         :tabindex="activeTab === section.id ? 0 : -1"
         :class="{ 'is-selected': activeTab === section.id }"
-        @click="selectTab(section.id, { push: true })"
+        @click="selectTab(section.id, { push: true, revealPanel: true })"
         @keydown="onTabKeydown($event, index)"
       >
         {{ section.shortLabel }}
