@@ -184,6 +184,7 @@ test("external links warn that they open in a new tab", async ({ page }) => {
   await page
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();
+  await expect(page.locator("#verdict")).toBeVisible();
   const external = page.locator('a[target="_blank"]');
   const count = await external.count();
   expect(count).toBeGreaterThan(0);
