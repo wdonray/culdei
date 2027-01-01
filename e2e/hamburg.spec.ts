@@ -330,7 +330,13 @@ test("result tabs stick without a bottom summary sandwich", async ({
   await expect(page.getByTestId("sticky-summary")).toHaveCount(0);
   const tabs = page.getByRole("tablist", { name: "Result details" });
   await tabs.scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollBy({ top: 600, behavior: "instant" }));
+  // Scroll past the tab bar's document position, not a fixed delta:
+  // copy above the tabs changes height between slices.
+  await page.evaluate(() => {
+    const bar = document.querySelector(".result-tabs")!;
+    const y = bar.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: y + 600, behavior: "instant" });
+  });
   await waitForScrollSettled(page);
   await expect(tabs).toBeInViewport();
   const box = (await tabs.boundingBox())!;
@@ -668,7 +674,8 @@ test("cleared inputs pause preview and keep copy truthful", async ({
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
-  await expect(page.getByText("Your preview")).toBeAttached();
+  await expect(page.getByText("Your preview", { exact: true })).toBeAttached();
+  await expect(page.locator("#verdict-heading")).toBeVisible();
   await page.getByLabel("Monthly budget").fill("");
   await expect(
     page.getByText("Numbers changed", { exact: true }),
@@ -677,4 +684,48 @@ test("cleared inputs pause preview and keep copy truthful", async ({
     page.getByRole("button", { name: "Update the result for Hamburg" }),
   ).toBeVisible();
   await expect(page.getByText("2 · Previous result")).toBeVisible();
+});
+
+test("clarity labels, sanity hint, and your price (#187)", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Monthly budget").fill("30,000");
+  // Non-blocking hint names the yearly equivalent; submit proceeds.
+  await expect(page.getByText(/\$360,000\/year\. Extra zero\?/)).toBeVisible();
+  await page.getByLabel("Cash available").fill("170,000");
+  await page
+    .getByRole("button", { name: "See the result", exact: true })
+    .click();
+  await expect(page.getByText(/Sample modeled price:/)).toBeVisible();
+  await expect(page.getByText(/not a listing/).first()).toBeVisible();
+  // Cash composition and equity line.
+  await page.getByRole("tab", { name: /Cash needed/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Cash needed to buy" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Minimum to buy: 3% down \+ closing costs/),
+  ).toBeVisible();
+  await expect(page.getByText(/At purchase you would borrow/)).toBeVisible();
+  await expect(page.getByText(/own \d+% \(down payment/)).toBeVisible();
+  // Editable price switches provenance; reset restores modeled.
+  const opener = page.getByRole("button", { name: "Change assumptions" });
+  await opener.scrollIntoViewIfNeeded();
+  await opener.click();
+  await page.getByLabel("Home price").fill("610,000");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText(/Your price: \$610,000/)).toBeVisible();
+  await page.getByRole("tab", { name: /Nearby/ }).click();
+  await expect(
+    page.getByText(/Nearby places use modeled prices, not your price/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Distances are\s+straight-line from Hamburg/),
+  ).toBeVisible();
+  await expect(page.getByText(/mi from Hamburg/).first()).toBeVisible();
+  await opener.scrollIntoViewIfNeeded();
+  await opener.click();
+  await page.getByRole("button", { name: "Use modeled price" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText(/Sample modeled price:/)).toBeVisible();
 });

@@ -225,6 +225,28 @@ const placeLine = computed(() => {
   return `${place.name}, ${place.state}${zip} · ${source}`;
 });
 
+const priceLine = computed(() => {
+  const r = props.result;
+  const range =
+    r.place.priceRangeLowCents !== null && r.place.priceRangeHighCents !== null
+      ? ` Modeled range ${formatMoney(r.place.priceRangeLowCents)} to ${formatMoney(r.place.priceRangeHighCents)}.`
+      : "";
+  if (r.priceSource === "yours") {
+    return `Your price: ${formatMoney(r.priceCents)}. Modeled median-priced owner home, all sizes and types: ${formatMoney(r.place.modeledPriceCents)}, not a listing.${range}`;
+  }
+  if (r.dataMode === "real") {
+    return `Median-priced owner home, all sizes and types: ${formatMoney(r.priceCents)} modeled, not a listing.${range}`;
+  }
+  return `Sample modeled price: ${formatMoney(r.priceCents)}, not a listing.${range}`;
+});
+const equityLine = computed(() => {
+  const r = props.result;
+  const share =
+    r.priceCents > 0
+      ? Math.round((r.downPaymentCents / r.priceCents) * 100)
+      : 0;
+  return `At purchase you would borrow ${formatMoney(r.loanCents)} and own ${share}% (down payment ${formatMoney(r.downPaymentCents)}).`;
+});
 const percentOver = computed(() => {
   const ratio =
     props.result.owningMonthlyCents / props.result.monthlyBudgetCents - 1;
@@ -281,10 +303,12 @@ const lenderRows = computed<BreakdownRow[]>(() => {
       name: "Principal and interest",
       cents: b.principalAndInterestCents,
       note:
-        props.result.place.priceRangeLowCents !== null &&
-        props.result.place.priceRangeHighCents !== null
-          ? `Modeled price ${formatMoney(props.result.place.modeledPriceCents)} (range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
-          : `Modeled price ${formatMoney(props.result.place.modeledPriceCents)}. Rate in assumptions.`,
+        props.result.priceSource === "yours"
+          ? `Your price ${formatMoney(props.result.priceCents)}. Rate in assumptions.`
+          : props.result.place.priceRangeLowCents !== null &&
+              props.result.place.priceRangeHighCents !== null
+            ? `Median-priced owner home, all sizes and types: ${formatMoney(props.result.priceCents)} modeled, not a listing (modeled range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
+            : `Sample modeled price ${formatMoney(props.result.priceCents)}, not a listing. Rate in assumptions.`,
       tone: "teal",
     },
     {
@@ -384,7 +408,7 @@ function driverLine(nearby: CalculateResponse["nearby"][number]): string {
 }
 function distanceLabel(miles: number): string {
   const rounded = Math.round(miles * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} straight-line miles`;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} mi from ${props.result.place.name}`;
 }
 
 const taxShare = computed(() =>
@@ -397,7 +421,7 @@ async function copySummary(): Promise<void> {
   const r = props.result;
   const text = [
     `${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
-    `Typical total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities.`,
+    `Total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities. ${priceLine.value}`,
     r.dataMode === "real"
       ? `Modeled estimate from ACS 2020-2024 and FHFA county HPI through 2025. ${r.attribution.join(" ")}`
       : `Sample data. Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
@@ -461,6 +485,7 @@ function clearSaved(): void {
       <span class="result-ready-dot" aria-hidden="true"></span>
     </p>
     <p class="place-line">{{ placeLine }}</p>
+    <p class="price-line">{{ priceLine }}</p>
     <h2
       id="verdict-heading"
       ref="verdictHeading"
@@ -744,8 +769,13 @@ function clearSaved(): void {
       <AxisBand v-if="axes[1]" :axis="axes[1]" />
       <section id="cash-needed" class="card" aria-labelledby="cash-heading">
         <h3 id="cash-heading" class="card-title" tabindex="-1">
-          Cash needed before you move in
+          Cash needed to buy
         </h3>
+        <p class="card-sub">
+          Minimum to buy: 3% down + closing costs + moving and setup + reserve
+          to keep. Cash above the minimum goes to the down payment.
+        </p>
+        <p class="card-sub">{{ equityLine }}</p>
         <div class="segmented view-toggle" role="group" aria-label="Cash view">
           <button
             type="button"
@@ -772,7 +802,7 @@ function clearSaved(): void {
             <thead>
               <tr>
                 <th scope="col">Part</th>
-                <th scope="col">Share</th>
+                <th scope="col">Share of cash needed</th>
                 <th scope="col">Amount</th>
               </tr>
             </thead>
@@ -798,7 +828,7 @@ function clearSaved(): void {
                 <td>{{ formatMoney(result.cashGapCents) }}</td>
               </tr>
               <tr v-else>
-                <th scope="row">To spare</th>
+                <th scope="row">Above minimum</th>
                 <td aria-label="Not part of the total" />
                 <td>{{ formatMoney(cashChart.spareCents) }}</td>
               </tr>
@@ -815,7 +845,8 @@ function clearSaved(): void {
               The gap is {{ formatMoney(result.cashGapCents) }}.
             </template>
             <template v-else>
-              You have {{ formatMoney(cashChart.spareCents) }} to spare.
+              You have {{ formatMoney(cashChart.spareCents) }} above the
+              minimum, applied to the down payment.
             </template>
           </figcaption>
           <div class="cash-bar-head">
@@ -868,6 +899,12 @@ function clearSaved(): void {
             <span v-else> {{ formatMoney(result.cashCents) }} you have </span>
           </p>
           <ul class="cash-legend">
+            <li class="cash-legend-head" aria-hidden="true">
+              <span />
+              <span class="cash-legend-label" />
+              <span class="cash-legend-percent">% of cash needed</span>
+              <span />
+            </li>
             <li v-for="row in cashChart.parts" :key="row.label">
               <span
                 class="cash-swatch"
@@ -903,7 +940,7 @@ function clearSaved(): void {
                 aria-hidden="true"
               />
               <span class="cash-legend-label">
-                {{ result.cashGapCents > 0 ? "Gap" : "To spare" }}
+                {{ result.cashGapCents > 0 ? "Gap" : "Above minimum" }}
               </span>
               <span class="cash-legend-percent" aria-hidden="true" />
               <strong>
@@ -923,7 +960,10 @@ function clearSaved(): void {
             <strong>{{ formatMoney(result.cashGapCents) }} more needed.</strong>
           </p>
           <p v-else>
-            <strong>{{ formatMoney(cashChart.spareCents) }} to spare.</strong>
+            <strong
+              >{{ formatMoney(cashChart.spareCents) }} above the minimum,
+              applied to your down payment.</strong
+            >
           </p>
         </Callout>
         <ul class="source-chips" aria-label="Cash sources">
@@ -960,7 +1000,13 @@ function clearSaved(): void {
         <h3 id="nearby-heading" class="card-title" tabindex="-1">
           Nearby places that cost less
         </h3>
-        <p class="card-sub">Same budget and cash, lowest monthly cost first.</p>
+        <p class="card-sub">
+          Same budget and cash, lowest monthly cost first. Distances are
+          straight-line from {{ result.place.name }}.
+          <template v-if="result.priceSource === 'yours'">
+            Nearby places use modeled prices, not your price.
+          </template>
+        </p>
         <ul v-if="cheaperNearby.length" id="nearby-list" class="nearby-list">
           <li
             v-for="nearby in showAllNearby
@@ -972,6 +1018,9 @@ function clearSaved(): void {
             <div class="row-line">
               <span class="town">
                 {{ nearby.place.name }}, {{ nearby.place.state }}
+                <span class="nearby-distance">{{
+                  distanceLabel(nearby.distanceMiles)
+                }}</span>
               </span>
               <span class="nearby-cost">
                 {{ formatMoney(nearby.monthlyOwningCents) }}
@@ -982,7 +1031,6 @@ function clearSaved(): void {
             </p>
             <p class="nearby-meta">
               {{ driverLine(nearby) }}
-              {{ distanceLabel(nearby.distanceMiles) }} ·
               <template
                 v-if="nearby.monthlyOwningCents <= result.monthlyBudgetCents"
               >

@@ -14,6 +14,7 @@
 export type AssumptionConfidence = "high" | "medium" | "low";
 
 export type AssumptionKey =
+  | "home-price"
   | "mortgage-rate"
   | "property-tax"
   | "home-insurance"

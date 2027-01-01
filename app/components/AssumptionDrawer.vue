@@ -6,17 +6,22 @@ const props = defineProps<{
   rate: string;
   utilities: string;
   hoa: string;
+  price: string;
+  modeledPriceLabel: string;
 }>();
 
 const emit = defineEmits<{
-  done: [values: { rate: string; utilities: string; hoa: string }];
+  done: [
+    values: { rate: string; utilities: string; hoa: string; price: string },
+  ];
 }>();
 
 const open = ref(false);
 const draftRate = ref(props.rate);
 const draftUtilities = ref(props.utilities);
 const draftHoa = ref(props.hoa);
-const errors = reactive({ rate: "", utilities: "", hoa: "" });
+const draftPrice = ref(props.price);
+const errors = reactive({ rate: "", utilities: "", hoa: "", price: "" });
 const opener = ref<HTMLButtonElement | null>(null);
 const panel = ref<HTMLElement | null>(null);
 let previousBodyOverflow = "";
@@ -50,9 +55,11 @@ async function toggle(): Promise<void> {
   draftRate.value = props.rate;
   draftUtilities.value = props.utilities;
   draftHoa.value = props.hoa;
+  draftPrice.value = props.price;
   errors.rate = "";
   errors.utilities = "";
   errors.hoa = "";
+  errors.price = "";
   open.value = true;
   lockScroll();
   await nextTick();
@@ -73,6 +80,9 @@ function done(): void {
   const hoaCents = draftHoa.value.trim()
     ? parseMoneyInput(draftHoa.value)
     : null;
+  const priceCents = draftPrice.value.trim()
+    ? parseMoneyInput(draftPrice.value)
+    : null;
   errors.rate =
     rateBps !== null && rateBps <= 2_000 ? "" : "Enter a rate up to 20%.";
   errors.utilities =
@@ -83,14 +93,23 @@ function done(): void {
     draftHoa.value.trim() === "" || hoaCents !== null
       ? ""
       : "Enter HOA fees or leave blank.";
-  if (errors.rate || errors.utilities || errors.hoa) {
+  errors.price =
+    draftPrice.value.trim() === "" ||
+    (priceCents !== null &&
+      priceCents >= 1_000_000 &&
+      priceCents <= 500_000_000)
+      ? ""
+      : "Enter a price from $10,000 to $5,000,000, or leave blank.";
+  if (errors.rate || errors.utilities || errors.hoa || errors.price) {
     // Same rule as the main form: validation focuses the first error,
     // whose description announces the message once.
-    const firstError = errors.rate
-      ? "rate"
-      : errors.utilities
-        ? "utilities"
-        : "hoa";
+    const firstError = errors.price
+      ? "price"
+      : errors.rate
+        ? "rate"
+        : errors.utilities
+          ? "utilities"
+          : "hoa";
     document.getElementById(firstError)?.focus();
     return;
   }
@@ -100,6 +119,7 @@ function done(): void {
     rate: draftRate.value,
     utilities: draftUtilities.value,
     hoa: draftHoa.value,
+    price: draftPrice.value,
   });
   opener.value?.focus();
 }
@@ -169,6 +189,27 @@ function onKeydown(event: KeyboardEvent): void {
             <p class="assumptions-note">
               Estimates, not quotes. Done recalculates.
             </p>
+            <MoneyField
+              id="price"
+              v-model="draftPrice"
+              label="Home price"
+              :description="
+                modeledPriceLabel
+                  ? `Leave blank for modeled price ${modeledPriceLabel}`
+                  : 'Leave blank to use the modeled price'
+              "
+              :required="false"
+              prefix="$"
+              :error="errors.price"
+            />
+            <button
+              v-if="draftPrice.trim()"
+              type="button"
+              class="ghost-button reset-price"
+              @click="draftPrice = ''"
+            >
+              Use modeled price
+            </button>
             <MoneyField
               id="rate"
               v-model="draftRate"

@@ -70,6 +70,7 @@ const cashInput = ref("");
 const rateInput = ref("7.21");
 const utilitiesInput = ref("");
 const hoaInput = ref("");
+const priceInput = ref("");
 const errors = reactive({ place: "", budget: "", cash: "" });
 const statusOverride = ref("");
 const pending = ref(false);
@@ -91,6 +92,9 @@ const currentRequest = computed<CalculateRequest | null>(() => {
   const hoaCents = hoaInput.value.trim()
     ? parseMoneyInput(hoaInput.value)
     : null;
+  const priceCents = priceInput.value.trim()
+    ? parseMoneyInput(priceInput.value)
+    : null;
   if (
     !placeId ||
     monthlyBudgetCents === null ||
@@ -98,7 +102,8 @@ const currentRequest = computed<CalculateRequest | null>(() => {
     cashCents === null ||
     rateBps === null ||
     (utilitiesInput.value.trim() && utilitiesCents === null) ||
-    (hoaInput.value.trim() && hoaCents === null)
+    (hoaInput.value.trim() && hoaCents === null) ||
+    (priceInput.value.trim() && priceCents === null)
   ) {
     return null;
   }
@@ -109,6 +114,7 @@ const currentRequest = computed<CalculateRequest | null>(() => {
     rateBps,
     utilitiesCents,
     hoaCents,
+    priceCents,
   };
 });
 function sameRequest(
@@ -158,6 +164,19 @@ const status = computed(() => {
   return fieldsReady
     ? "Your numbers are ready. See the result."
     : "Enter your place, budget, and cash.";
+});
+// Non-blocking sanity hints (#187): a $30,000 budget typo once
+// produced a false "Comfortable." The hint names the yearly
+// equivalent and asks about an extra zero; submit always proceeds.
+const budgetHint = computed(() => {
+  const cents = parseMoneyInput(budgetInput.value);
+  if (cents === null || cents < 1_000_000) return "";
+  return `${formatMoney(cents * 12)}/year. Extra zero?`;
+});
+const cashHint = computed(() => {
+  const cents = parseMoneyInput(cashInput.value);
+  if (cents === null || cents < 50_000_000) return "";
+  return "Check for an extra zero.";
 });
 watch([placeInput, budgetInput, cashInput], () => {
   statusOverride.value = "";
@@ -325,6 +344,9 @@ function validate(): CalculateRequest | null {
   const hoaCents = hoaInput.value.trim()
     ? parseMoneyInput(hoaInput.value)
     : null;
+  const priceCents = priceInput.value.trim()
+    ? parseMoneyInput(priceInput.value)
+    : null;
 
   errors.place = placeId
     ? ""
@@ -355,6 +377,7 @@ function validate(): CalculateRequest | null {
     rateBps,
     utilitiesCents,
     hoaCents,
+    priceCents,
   };
 }
 
@@ -430,10 +453,12 @@ function applyAssumptions(values: {
   rate: string;
   utilities: string;
   hoa: string;
+  price: string;
 }): void {
   rateInput.value = values.rate;
   utilitiesInput.value = values.utilities;
   hoaInput.value = values.hoa;
+  priceInput.value = values.price;
   void submit(false);
 }
 </script>
@@ -469,7 +494,11 @@ function applyAssumptions(values: {
             <p class="preview-empty-body">{{ previewEmptyCopy.body }}</p>
           </div>
           <template v-else>
-            <p class="sample-preview-eyebrow">Your preview</p>
+            <p class="sample-preview-eyebrow">
+              Your preview<template v-if="result.priceSource === 'yours'">
+                · your price {{ formatMoney(result.priceCents) }}</template
+              >
+            </p>
             <dl>
               <div>
                 <dt>Monthly cost</dt>
@@ -488,7 +517,7 @@ function applyAssumptions(values: {
                 </dd>
               </div>
               <div>
-                <dt>Cash needed</dt>
+                <dt>Cash needed to buy</dt>
                 <dd>
                   <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
                   <span>{{
@@ -545,6 +574,7 @@ function applyAssumptions(values: {
             autocomplete="off"
             prefix="$"
             :error="errors.budget"
+            :hint="budgetHint"
           />
           <MoneyField
             id="cash"
@@ -555,6 +585,7 @@ function applyAssumptions(values: {
             autocomplete="off"
             prefix="$"
             :error="errors.cash"
+            :hint="cashHint"
           />
         </div>
 
@@ -607,6 +638,10 @@ function applyAssumptions(values: {
           :rate="rateInput"
           :utilities="utilitiesInput"
           :hoa="hoaInput"
+          :price="priceInput"
+          :modeled-price-label="
+            result ? formatMoney(result.place.modeledPriceCents) : ''
+          "
           @done="applyAssumptions"
         />
       </template>
