@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  MOE_INDEXABLE_MAX_BPS,
+  MOE_TOOL_ONLY_MAX_BPS,
+} from "../server/utils/eligibility";
 import { hashSnapshotRows, validateManifest } from "../server/utils/ingestion";
 import { PLACES } from "../server/utils/places";
 import {
@@ -49,8 +53,9 @@ const snapshot = readJson<SourceSnapshot>("data/source-snapshot.json");
 const evidence = readJson<{
   modelledPrice: {
     gates: {
-      acsCoefficientOfVariationPublishMax: number;
-      acsCoefficientOfVariationToolOnlyMax: number;
+      relativeMarginOfErrorIndexableMax: number;
+      relativeMarginOfErrorToolOnlyMax: number;
+      cvRole: string;
     };
   };
 }>("data/evidence-gates.json");
@@ -169,14 +174,21 @@ describe("FHFA annual county CSV parser", () => {
 });
 
 describe("coefficient of variation gate", () => {
-  it("matches the evidence-gate thresholds", () => {
-    expect(CV_PUBLISH_MAX_BPS).toBe(
-      evidence.modelledPrice.gates.acsCoefficientOfVariationPublishMax * 10_000,
+  it("keeps CV diagnostic-only; the ratified gate is relative MOE", () => {
+    // Jan 1, 2027 ratification (#123): one uncertainty gate, the
+    // relative MOE in eligibility.ts. CV bands remain diagnostics
+    // for the golden snapshot and must not be read as a gate.
+    expect(evidence.modelledPrice.gates.cvRole).toBe(
+      "diagnostic-only-not-a-gate",
     );
-    expect(CV_TOOL_ONLY_MAX_BPS).toBe(
-      evidence.modelledPrice.gates.acsCoefficientOfVariationToolOnlyMax *
-        10_000,
-    );
+    expect(
+      evidence.modelledPrice.gates.relativeMarginOfErrorIndexableMax * 10_000,
+    ).toBe(MOE_INDEXABLE_MAX_BPS);
+    expect(
+      evidence.modelledPrice.gates.relativeMarginOfErrorToolOnlyMax * 10_000,
+    ).toBe(MOE_TOOL_ONLY_MAX_BPS);
+    expect(CV_PUBLISH_MAX_BPS).toBe(1_500);
+    expect(CV_TOOL_ONLY_MAX_BPS).toBe(3_000);
   });
 
   it("computes CV from the 90% MOE and bands the boundaries", () => {

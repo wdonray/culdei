@@ -53,21 +53,84 @@ estimate, not held-out sale prices.
 | Multi-county place blocked, never assigned one county | Backend + Legal | Bethlehem spans two counties; picking one misstates the trend | `countyFips: null` plus a recorded blocker; modelled price stays null | Weighted county index or explicit exclusion must be ratified |
 | CV computed beside the relative-MOE eligibility gate | Backend + PM | Evidence gates define CV; `eligibility.ts` gates on relative MOE, which is stricter | Both values recorded; neither silently overrides the other | Reconcile formulas and thresholds before display |
 
+## Launch-candidate evidence snapshot (Jan 1, 2027, #123)
+
+`data/launch-evidence-snapshot.json`, built by
+`scripts/build-launch-evidence.ts` (exact commands in its header;
+raw downloads cached outside the repo, never committed), expands
+the same method to the 44 launch candidates plus Hamburg. It is
+non-displayed evidence only: no API, page, or sitemap reads it, no
+`launchReady`/status in `data/launch-places.json` changes, and the
+golden six-place snapshot and Hamburg sample are untouched.
+
+Resolution, never guessed:
+
+- GEOID from the Census 2024 Gazetteer place file: exact
+  descriptor-stripped name in state for 43 places; Nashville
+  (gazetteer: Nashville-Davidson metropolitan government (balance))
+  and Boise (Boise City city) resolve by unique prefix in state
+  and are flagged `unique-prefix-alias` per place. Zero ambiguous.
+- Counties from ACS summary level 155 place-county part rows in
+  the 2020-2024 file, which enumerate a place's counties even when
+  a part estimate is suppressed. Independent cities resolve to
+  their county-equivalent (Baltimore 24510, Richmond 51760,
+  St. Louis 29510). Houston's county set grew between vintages
+  (added Waller County 48473); recorded per place.
+- ACS B25077 both vintages and FHFA county HPI 2017/2022/2025 are
+  extracted with the existing parsers. Origin hashes match the
+  golden snapshot's ACS and FHFA origins exactly; all four sources
+  carry manifest, hash, row count, and license attribution in the
+  snapshot and are validated by `tests/launch-evidence.test.ts`.
+
+Result: 33 of 45 backtested, 12 blocked, every blocker
+multi-county (Raleigh, Charleston, Atlanta, Columbus, Birmingham,
+Houston, Dallas, Austin, Portland, Milwaukee, Kansas City,
+Des Moines). No missing, suppressed, or top-coded ACS rows and no
+missing county HPI years among the 45. Backtest absolute error
+against the 2020-2024 ACS median: median 4.60%, p90 12.05%
+(nearest-rank), max 17.45% (Buffalo), signed median -2.48%, all
+33 inside the 20% downgrade band. By metro class, median absolute
+error: large-metro 5.41% (18), mid-metro 1.94% (13), small-metro
+8.13% (1, Scranton), small-place 5.11% (1, Hamburg). Every place
+sits in the lowest CV band, so error by CV band has one populated
+band; the other bands are empty, not zero-error. This is a method
+check against a later survey estimate, not an accuracy claim.
+
+Vintage inconsistency, documented and contained:
+`buildPlaceBacktest` reports CV on the validation (current)
+vintage while its `eligibilityStatus` gates the backtest
+observation on the base vintage, so comparing those two fields
+mixes vintages. The launch snapshot therefore records CV and
+relative MOE on the same current vintage per place (plus base
+values), and gate decisions use only the same-vintage pair.
+
+### Gate decision
+
+| Decision | Who | Why | Implementation effect | Blockers |
+| -------- | --- | --- | --------------------- | -------- |
+| Relative MOE (MOE90 / estimate) at 15% / 30% is the single uncertainty gate; CV is diagnostic only | Backend + PM + Legal | Same-vintage comparison: all 45 pass both formulas (CV max 5.32%, relative MOE max 8.75%, zero disagreements), so nothing justifies loosening. Relative MOE is stricter by 1.645x and matches the propagated display range | `data/evidence-gates.json` ratified fields; `relativeMarginOfErrorBps`/`relativeMoeBand` beside the CV diagnostic; eligibility thresholds unchanged | Display still blocked below; thresholds bind small places, recheck when small-place coverage is proposed |
+| Multi-county candidates stay blocked; no weighted index yet | Backend + PM + Legal | 12 of 44 candidates span counties; a weighted index needs a ratified weighting basis (population, housing units, or value) that this slice does not have | `countyFips: null`, blocker recorded, modelled price null; county lists kept for a future weighted-index ticket | Weighted-index ratification or explicit exclusion per place |
+| Gazetteer plus ACS place-county parts as the resolution source | Backend + Legal | Free, public-domain, reproducible hashes; parts enumerate counties from the same file as the estimates | `scripts/build-launch-evidence.ts`; alias resolutions flagged, ambiguity blocks | National place-to-county and ZIP/ZCTA crosswalks for non-candidate places still not built |
+
 ## Blockers before any displayed widening
 
-- Reconcile the CV gate in `data/evidence-gates.json` with the
-  relative-MOE gate in `server/utils/eligibility.ts`.
+- ~~Reconcile the CV gate with the relative-MOE gate~~ Done Jan 1,
+  2027: relative MOE ratified as the single gate, CV diagnostic
+  only (above). The remaining blockers still gate display.
 - Ratify the dollar-year treatment: ACS values are inflation-adjusted
   to the final period year, while the trend starts at the period
   midpoint. The owner-estimated ACS median and the repeat-sales,
   conforming single-family FHFA index also measure different things;
   that mismatch must stay disclosed in any displayed label.
-- Decide multi-county handling (weighted index or exclusion) and
-  build the national place-to-county and ZIP/ZCTA crosswalks; this
-  slice hand-verifies six seed places only.
-- Backtest against held-out sale prices across CV bands and
-  rural/metro classes before claiming accuracy; five seed places
-  against a later ACS estimate cannot support an accuracy claim.
+- Decide multi-county handling (weighted index or exclusion): 12
+  of 44 launch candidates are blocked on it. Place-to-county
+  resolution now exists for the 45 evidence places via gazetteer
+  plus ACS place-county parts; national coverage for other places
+  and ZIP/ZCTA crosswalks are still not built.
+- Backtest against held-out sale prices across uncertainty bands
+  and rural/metro classes before claiming accuracy; 33 candidates
+  against a later ACS estimate cannot support an accuracy claim,
+  and the populated sample has no high-uncertainty band at all.
 - Automate download, extraction, diff review, and storage (DynamoDB
   provisioning remains gated on Donray approval in #141); refresh
   before the manifest staleness gate trips.

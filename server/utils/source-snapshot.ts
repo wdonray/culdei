@@ -19,6 +19,8 @@
  */
 import {
   evaluateEligibility,
+  MOE_INDEXABLE_MAX_BPS,
+  MOE_TOOL_ONLY_MAX_BPS,
   modeledPriceCents,
   type EligibilityStatus,
 } from "./eligibility";
@@ -400,10 +402,15 @@ export function parseFhfaCountyCsv(text: string): FhfaParseResult {
 }
 
 /**
- * Coefficient of variation in basis points, per the evidence gate:
- * CV = (MOE90 / 1.645) / estimate. This is not the relative MOE
- * (MOE / estimate) that `eligibility.ts` gates on; reconciling the
- * two thresholds is a recorded blocker before any display.
+ * Coefficient of variation in basis points:
+ * CV = (MOE90 / 1.645) / estimate. Ratified Jan 1, 2027 (#123,
+ * 45-place evidence in `data/launch-evidence-snapshot.json`): CV is
+ * a recorded diagnostic only, not a gate. The single uncertainty
+ * gate is the relative MOE (MOE / estimate) in `eligibility.ts`,
+ * which is stricter at the same numeric thresholds and matches the
+ * displayed range, which propagates the MOE itself. The CV bands
+ * below stay for the golden seed snapshot and diagnostics; their
+ * labels must not be read as publish permission.
  */
 export const CV_PUBLISH_MAX_BPS = 1_500;
 export const CV_TOOL_ONLY_MAX_BPS = 3_000;
@@ -430,6 +437,41 @@ export type CvBand = "publish-eligible" | "tool-only" | "excluded";
 export function cvBand(cvBps: number | null): CvBand {
   if (cvBps === null || cvBps > CV_TOOL_ONLY_MAX_BPS) return "excluded";
   return cvBps <= CV_PUBLISH_MAX_BPS ? "publish-eligible" : "tool-only";
+}
+
+/**
+ * Relative margin of error in basis points: MOE90 / estimate. This
+ * is the ratified uncertainty gate (Jan 1, 2027, #123): at the
+ * 15%/30% thresholds it is stricter than the CV diagnostic by the
+ * 1.645 factor, and it is the same quantity the displayed range
+ * propagates, so the gate and the range cannot disagree.
+ */
+export function relativeMarginOfErrorBps(
+  estimateCents: number,
+  marginOfErrorCents: number | null,
+): number | null {
+  if (
+    !Number.isInteger(estimateCents) ||
+    estimateCents <= 0 ||
+    marginOfErrorCents === null ||
+    !Number.isInteger(marginOfErrorCents) ||
+    marginOfErrorCents < 0
+  ) {
+    return null;
+  }
+  return Math.round((marginOfErrorCents * 10_000) / estimateCents);
+}
+
+export type RelativeMoeBand = "indexable" | "tool-only" | "ineligible";
+
+/** Missing MOE is ineligible, never treated as zero uncertainty. */
+export function relativeMoeBand(
+  relativeMoeBps: number | null,
+): RelativeMoeBand {
+  if (relativeMoeBps === null || relativeMoeBps > MOE_TOOL_ONLY_MAX_BPS) {
+    return "ineligible";
+  }
+  return relativeMoeBps <= MOE_INDEXABLE_MAX_BPS ? "indexable" : "tool-only";
 }
 
 export interface SnapshotPlace {
@@ -490,6 +532,14 @@ export interface BacktestInput {
  * non-overlapping ACS median. The validation median is a survey
  * estimate, not a sale price, so the error is a method check, not
  * an accuracy claim.
+ *
+ * Vintage note (the inconsistency recorded in #123): `cvBps` here
+ * describes the validation (current) vintage, while
+ * `eligibilityStatus` evaluates the backtest observation, so its
+ * relative-MOE gate uses the base vintage. Comparing those two
+ * fields directly mixes vintages. Any display-gate decision must
+ * compare CV and relative MOE on the same (current) vintage, as
+ * `data/launch-evidence-snapshot.json` does per place.
  */
 export function buildPlaceBacktest(input: BacktestInput): PlaceBacktest {
   const { place, acsBase, acsValidation } = input;

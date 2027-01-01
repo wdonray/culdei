@@ -1,25 +1,30 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-31",
+  "asOf": "2027-01-01",
   "statusLegend": {
     "verified": "Primary source checked 2026-12-31; cite in docs/evidence/.",
     "provisional": "Planning assumption for builders; must be replaced or re-ratified before launch data freeze.",
     "blocked": "Cannot be claimed until the named gate/source work is done."
   },
   "modelledPrice": {
-    "status": "provisional",
+    "status": "gate-ratified-method-provisional",
     "method": "ACS 5-year median home value (place) trended by FHFA annual county HPI ratio from ACS period midpoint to HPI year; label modeled estimate with source and date.",
     "gates": {
-      "acsCoefficientOfVariationPublishMax": 0.15,
-      "acsCoefficientOfVariationToolOnlyMax": 0.3,
+      "relativeMarginOfErrorIndexableMax": 0.15,
+      "relativeMarginOfErrorToolOnlyMax": 0.3,
+      "relativeMoeFormula": "marginOfError90 / estimate",
+      "ratifiedAt": "2027-01-01",
+      "ratifiedBy": "backend + product-manager + legal (#123, 45-place evidence in data/launch-evidence-snapshot.json)",
       "cvFormula": "(marginOfError90 / 1.645) / estimate",
+      "cvRole": "diagnostic-only-not-a-gate",
       "fhfaCountyIndexRequired": true,
       "fhfaSuppressedOrMissing": "tool-only-or-excluded-never-substitute-neighbor-county-silently",
       "ruralSmallPlaceDefault": "tool-only-unless-all-gates-pass"
     },
     "blocked": [
-      "True county HPI rerun against frozen ACS vintage has not been run in this lane.",
-      "No place-level modelled price is verified by this file."
+      "County HPI rerun is done for the 44 launch candidates plus Hamburg as non-displayed evidence (data/launch-evidence-snapshot.json); 12 multi-county candidates are blocked, and no displayed value is verified by this file.",
+      "No validation against held-out sale prices; backtest error distribution against a later ACS estimate is not an accuracy claim.",
+      "Dollar-year treatment, multi-county rule, automated refresh/storage, assumption inputs, and attribution placement still block display."
     ]
   },
   "insurance": {

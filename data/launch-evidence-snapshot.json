@@ -1,0 +1,4182 @@
+{
+  "schemaVersion": 1,
+  "status": "non-displayed-launch-evidence-only",
+  "runtimeDisplay": "sample-seeds-unchanged",
+  "retrievedAt": "2027-01-01T16:26:29Z",
+  "generatedBy": "scripts/build-launch-evidence.ts (see header for exact commands)",
+  "notes": [
+    "Evidence for the 44 launch candidates plus Hamburg. Nothing here is displayed, wired into an API, page, or sitemap, or changes launchReady/status in data/launch-places.json.",
+    "GEOID resolution: Census 2024 Gazetteer place file, exact normalized name in state, else unique-prefix alias flagged per place, else blocked. County resolution: ACS summary level 155 place-county part rows in the 2020-2024 file; multi-county places are blocked, never assigned one county.",
+    "CV and relative MOE are compared on the same current (2020-2024) vintage per place. eligibilityStatus is the backtest observation and uses the base vintage; do not compare it directly with cvBps.",
+    "Backtest validation is a later ACS survey estimate, not held-out sale prices. Error distribution is a method check, not an accuracy claim."
+  ],
+  "sources": [
+    {
+      "snapshotId": "acs-b25077-2015-2019-launch-evidence",
+      "sourceId": "census-acs",
+      "vintage": "ACS 2015-2019 5-year estimates, table B25077",
+      "retrievedAt": "2027-01-01T16:26:29Z",
+      "originUrl": "https://www2.census.gov/programs-surveys/acs/summary_file/2019/prototype/5YRData/acsdt5y2019-b25077.dat",
+      "originFileSha256": "4e57bc394123ad36d05d46fc80df02921502494c235fc5bdfce1d129248cbfbe",
+      "originRowCount": 509611,
+      "contentHash": "de6d351ef705523862d376c9ae3883dfe5e54baf176123e8196627d1679f1944",
+      "rowCount": 45,
+      "schemaVersion": 1,
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates, table B25077. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2026-12-31"
+      }
+    },
+    {
+      "snapshotId": "acs-b25077-2020-2024-launch-evidence",
+      "sourceId": "census-acs",
+      "vintage": "ACS 2020-2024 5-year estimates, table B25077",
+      "retrievedAt": "2027-01-01T16:26:29Z",
+      "originUrl": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25077.dat",
+      "originFileSha256": "89eb2153764a2330b23959d8bbc29b3a8f3016f087b990f2a8ea0d5096d9a816",
+      "originRowCount": 543579,
+      "contentHash": "e7681e616ba0bea78613db44dfc894832c00ec31fe2f0d5632c5b4541f9510ba",
+      "rowCount": 45,
+      "schemaVersion": 1,
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates, table B25077. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2026-12-31"
+      }
+    },
+    {
+      "snapshotId": "census-gazetteer-place-2024-launch-evidence",
+      "sourceId": "census-gazetteer",
+      "vintage": "Census 2024 Gazetteer, place national file",
+      "retrievedAt": "2027-01-01T16:26:29Z",
+      "originUrl": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_place_national.zip",
+      "originFileSha256": "cf262fc92b2326f7a8c62a89d156a60eb17d64d6d35f7a62310c43bb08972c06",
+      "originRowCount": 32333,
+      "contentHash": "3cd1edacbb6a0bac6ca233ccb2a874b440fcbcd79fe3fa07b9275da3cddc1473",
+      "rowCount": 45,
+      "schemaVersion": 1,
+      "license": {
+        "sourceId": "census-gazetteer",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/geography",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, 2024 Gazetteer place file. Derived values are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      }
+    },
+    {
+      "snapshotId": "fhfa-hpi-county-annual-2026-03-31-launch-evidence",
+      "sourceId": "fhfa-hpi-county",
+      "vintage": "FHFA annual county HPI, all-transactions, developmental, not seasonally adjusted; workbook last updated March 31, 2026; years through 2025",
+      "retrievedAt": "2027-01-01T16:26:29Z",
+      "originUrl": "https://www.fhfa.gov/hpi/download/annual/hpi_at_county.xlsx",
+      "originFileSha256": "534e9fd3224c4d9365300cc1be471bcfe4455b72311263a35e9cb50adf79afd1",
+      "originRowCount": 106252,
+      "contentHash": "5fe635ebb8a1209e87174e1af7ed9e294a8b0b8b73c9c5109a9dcdf44211b0cc",
+      "rowCount": 207,
+      "schemaVersion": 1,
+      "license": {
+        "sourceId": "fhfa-hpi-county",
+        "licenseName": "Public domain (U.S. federal work); FHFA HPI trademarks reserved",
+        "licenseUrl": "https://www.fhfa.gov/faqs/hpi",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
+        "reviewedAt": "2026-12-31"
+      }
+    }
+  ],
+  "places": [
+    {
+      "placeId": "allentown-pa",
+      "name": "Allentown",
+      "state": "PA",
+      "metroClass": "mid-metro",
+      "geoid": "4202000",
+      "gazetteerName": "Allentown city",
+      "nameResolution": "exact",
+      "countyFips": "42077",
+      "countyFipsList": [
+        "42077"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "scranton-pa",
+      "name": "Scranton",
+      "state": "PA",
+      "metroClass": "small-metro",
+      "geoid": "4269000",
+      "gazetteerName": "Scranton city",
+      "nameResolution": "exact",
+      "countyFips": "42069",
+      "countyFipsList": [
+        "42069"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "rochester-ny",
+      "name": "Rochester",
+      "state": "NY",
+      "metroClass": "mid-metro",
+      "geoid": "3663000",
+      "gazetteerName": "Rochester city",
+      "nameResolution": "exact",
+      "countyFips": "36055",
+      "countyFipsList": [
+        "36055"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "buffalo-ny",
+      "name": "Buffalo",
+      "state": "NY",
+      "metroClass": "mid-metro",
+      "geoid": "3611000",
+      "gazetteerName": "Buffalo city",
+      "nameResolution": "exact",
+      "countyFips": "36029",
+      "countyFipsList": [
+        "36029"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "syracuse-ny",
+      "name": "Syracuse",
+      "state": "NY",
+      "metroClass": "mid-metro",
+      "geoid": "3673000",
+      "gazetteerName": "Syracuse city",
+      "nameResolution": "exact",
+      "countyFips": "36067",
+      "countyFipsList": [
+        "36067"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "albany-ny",
+      "name": "Albany",
+      "state": "NY",
+      "metroClass": "mid-metro",
+      "geoid": "3601000",
+      "gazetteerName": "Albany city",
+      "nameResolution": "exact",
+      "countyFips": "36001",
+      "countyFipsList": [
+        "36001"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "newark-nj",
+      "name": "Newark",
+      "state": "NJ",
+      "metroClass": "large-metro",
+      "geoid": "3451000",
+      "gazetteerName": "Newark city",
+      "nameResolution": "exact",
+      "countyFips": "34013",
+      "countyFipsList": [
+        "34013"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "wilmington-de",
+      "name": "Wilmington",
+      "state": "DE",
+      "metroClass": "mid-metro",
+      "geoid": "1077580",
+      "gazetteerName": "Wilmington city",
+      "nameResolution": "exact",
+      "countyFips": "10003",
+      "countyFipsList": [
+        "10003"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "baltimore-md",
+      "name": "Baltimore",
+      "state": "MD",
+      "metroClass": "large-metro",
+      "geoid": "2404000",
+      "gazetteerName": "Baltimore city",
+      "nameResolution": "exact",
+      "countyFips": "24510",
+      "countyFipsList": [
+        "24510"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "richmond-va",
+      "name": "Richmond",
+      "state": "VA",
+      "metroClass": "mid-metro",
+      "geoid": "5167000",
+      "gazetteerName": "Richmond city",
+      "nameResolution": "exact",
+      "countyFips": "51760",
+      "countyFipsList": [
+        "51760"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "raleigh-nc",
+      "name": "Raleigh",
+      "state": "NC",
+      "metroClass": "large-metro",
+      "geoid": "3755000",
+      "gazetteerName": "Raleigh city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "37063",
+        "37183"
+      ],
+      "countyBlocker": "Place spans counties 37063, 37183; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "charlotte-nc",
+      "name": "Charlotte",
+      "state": "NC",
+      "metroClass": "large-metro",
+      "geoid": "3712000",
+      "gazetteerName": "Charlotte city",
+      "nameResolution": "exact",
+      "countyFips": "37119",
+      "countyFipsList": [
+        "37119"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "charleston-sc",
+      "name": "Charleston",
+      "state": "SC",
+      "metroClass": "mid-metro",
+      "geoid": "4513330",
+      "gazetteerName": "Charleston city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "45015",
+        "45019"
+      ],
+      "countyBlocker": "Place spans counties 45015, 45019; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "atlanta-ga",
+      "name": "Atlanta",
+      "state": "GA",
+      "metroClass": "large-metro",
+      "geoid": "1304000",
+      "gazetteerName": "Atlanta city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "13089",
+        "13121"
+      ],
+      "countyBlocker": "Place spans counties 13089, 13121; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "orlando-fl",
+      "name": "Orlando",
+      "state": "FL",
+      "metroClass": "large-metro",
+      "geoid": "1253000",
+      "gazetteerName": "Orlando city",
+      "nameResolution": "exact",
+      "countyFips": "12095",
+      "countyFipsList": [
+        "12095"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "tampa-fl",
+      "name": "Tampa",
+      "state": "FL",
+      "metroClass": "large-metro",
+      "geoid": "1271000",
+      "gazetteerName": "Tampa city",
+      "nameResolution": "exact",
+      "countyFips": "12057",
+      "countyFipsList": [
+        "12057"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "columbus-oh",
+      "name": "Columbus",
+      "state": "OH",
+      "metroClass": "large-metro",
+      "geoid": "3918000",
+      "gazetteerName": "Columbus city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "39041",
+        "39045",
+        "39049"
+      ],
+      "countyBlocker": "Place spans counties 39041, 39045, 39049; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "cleveland-oh",
+      "name": "Cleveland",
+      "state": "OH",
+      "metroClass": "large-metro",
+      "geoid": "3916000",
+      "gazetteerName": "Cleveland city",
+      "nameResolution": "exact",
+      "countyFips": "39035",
+      "countyFipsList": [
+        "39035"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "cincinnati-oh",
+      "name": "Cincinnati",
+      "state": "OH",
+      "metroClass": "large-metro",
+      "geoid": "3915000",
+      "gazetteerName": "Cincinnati city",
+      "nameResolution": "exact",
+      "countyFips": "39061",
+      "countyFipsList": [
+        "39061"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "pittsburgh-pa",
+      "name": "Pittsburgh",
+      "state": "PA",
+      "metroClass": "large-metro",
+      "geoid": "4261000",
+      "gazetteerName": "Pittsburgh city",
+      "nameResolution": "exact",
+      "countyFips": "42003",
+      "countyFipsList": [
+        "42003"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "indianapolis-in",
+      "name": "Indianapolis",
+      "state": "IN",
+      "metroClass": "large-metro",
+      "geoid": "1836003",
+      "gazetteerName": "Indianapolis city (balance)",
+      "nameResolution": "exact",
+      "countyFips": "18097",
+      "countyFipsList": [
+        "18097"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "nashville-tn",
+      "name": "Nashville",
+      "state": "TN",
+      "metroClass": "large-metro",
+      "geoid": "4752006",
+      "gazetteerName": "Nashville-Davidson metropolitan government (balance)",
+      "nameResolution": "unique-prefix-alias",
+      "countyFips": "47037",
+      "countyFipsList": [
+        "47037"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "birmingham-al",
+      "name": "Birmingham",
+      "state": "AL",
+      "metroClass": "mid-metro",
+      "geoid": "0107000",
+      "gazetteerName": "Birmingham city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "01073",
+        "01117"
+      ],
+      "countyBlocker": "Place spans counties 01073, 01117; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "new-orleans-la",
+      "name": "New Orleans",
+      "state": "LA",
+      "metroClass": "mid-metro",
+      "geoid": "2255000",
+      "gazetteerName": "New Orleans city",
+      "nameResolution": "exact",
+      "countyFips": "22071",
+      "countyFipsList": [
+        "22071"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "houston-tx",
+      "name": "Houston",
+      "state": "TX",
+      "metroClass": "large-metro",
+      "geoid": "4835000",
+      "gazetteerName": "Houston city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "48157",
+        "48201",
+        "48339",
+        "48473"
+      ],
+      "countyBlocker": "Place spans counties 48157, 48201, 48339, 48473; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": true
+    },
+    {
+      "placeId": "dallas-tx",
+      "name": "Dallas",
+      "state": "TX",
+      "metroClass": "large-metro",
+      "geoid": "4819000",
+      "gazetteerName": "Dallas city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "48085",
+        "48113",
+        "48121",
+        "48257",
+        "48397"
+      ],
+      "countyBlocker": "Place spans counties 48085, 48113, 48121, 48257, 48397; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "austin-tx",
+      "name": "Austin",
+      "state": "TX",
+      "metroClass": "large-metro",
+      "geoid": "4805000",
+      "gazetteerName": "Austin city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "48021",
+        "48209",
+        "48453",
+        "48491"
+      ],
+      "countyBlocker": "Place spans counties 48021, 48209, 48453, 48491; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "phoenix-az",
+      "name": "Phoenix",
+      "state": "AZ",
+      "metroClass": "large-metro",
+      "geoid": "0455000",
+      "gazetteerName": "Phoenix city",
+      "nameResolution": "exact",
+      "countyFips": "04013",
+      "countyFipsList": [
+        "04013"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "las-vegas-nv",
+      "name": "Las Vegas",
+      "state": "NV",
+      "metroClass": "large-metro",
+      "geoid": "3240000",
+      "gazetteerName": "Las Vegas city",
+      "nameResolution": "exact",
+      "countyFips": "32003",
+      "countyFipsList": [
+        "32003"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "denver-co",
+      "name": "Denver",
+      "state": "CO",
+      "metroClass": "large-metro",
+      "geoid": "0820000",
+      "gazetteerName": "Denver city",
+      "nameResolution": "exact",
+      "countyFips": "08031",
+      "countyFipsList": [
+        "08031"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "colorado-springs-co",
+      "name": "Colorado Springs",
+      "state": "CO",
+      "metroClass": "mid-metro",
+      "geoid": "0816000",
+      "gazetteerName": "Colorado Springs city",
+      "nameResolution": "exact",
+      "countyFips": "08041",
+      "countyFipsList": [
+        "08041"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "salt-lake-city-ut",
+      "name": "Salt Lake City",
+      "state": "UT",
+      "metroClass": "large-metro",
+      "geoid": "4967000",
+      "gazetteerName": "Salt Lake City city",
+      "nameResolution": "exact",
+      "countyFips": "49035",
+      "countyFipsList": [
+        "49035"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "boise-id",
+      "name": "Boise",
+      "state": "ID",
+      "metroClass": "mid-metro",
+      "geoid": "1608830",
+      "gazetteerName": "Boise City city",
+      "nameResolution": "unique-prefix-alias",
+      "countyFips": "16001",
+      "countyFipsList": [
+        "16001"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "portland-or",
+      "name": "Portland",
+      "state": "OR",
+      "metroClass": "large-metro",
+      "geoid": "4159000",
+      "gazetteerName": "Portland city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "41005",
+        "41051",
+        "41067"
+      ],
+      "countyBlocker": "Place spans counties 41005, 41051, 41067; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "spokane-wa",
+      "name": "Spokane",
+      "state": "WA",
+      "metroClass": "mid-metro",
+      "geoid": "5367000",
+      "gazetteerName": "Spokane city",
+      "nameResolution": "exact",
+      "countyFips": "53063",
+      "countyFipsList": [
+        "53063"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "sacramento-ca",
+      "name": "Sacramento",
+      "state": "CA",
+      "metroClass": "large-metro",
+      "geoid": "0664000",
+      "gazetteerName": "Sacramento city",
+      "nameResolution": "exact",
+      "countyFips": "06067",
+      "countyFipsList": [
+        "06067"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "fresno-ca",
+      "name": "Fresno",
+      "state": "CA",
+      "metroClass": "mid-metro",
+      "geoid": "0627000",
+      "gazetteerName": "Fresno city",
+      "nameResolution": "exact",
+      "countyFips": "06019",
+      "countyFipsList": [
+        "06019"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "minneapolis-mn",
+      "name": "Minneapolis",
+      "state": "MN",
+      "metroClass": "large-metro",
+      "geoid": "2743000",
+      "gazetteerName": "Minneapolis city",
+      "nameResolution": "exact",
+      "countyFips": "27053",
+      "countyFipsList": [
+        "27053"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "detroit-mi",
+      "name": "Detroit",
+      "state": "MI",
+      "metroClass": "large-metro",
+      "geoid": "2622000",
+      "gazetteerName": "Detroit city",
+      "nameResolution": "exact",
+      "countyFips": "26163",
+      "countyFipsList": [
+        "26163"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "milwaukee-wi",
+      "name": "Milwaukee",
+      "state": "WI",
+      "metroClass": "large-metro",
+      "geoid": "5553000",
+      "gazetteerName": "Milwaukee city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "55079",
+        "55131",
+        "55133"
+      ],
+      "countyBlocker": "Place spans counties 55079, 55131, 55133; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "st-louis-mo",
+      "name": "St. Louis",
+      "state": "MO",
+      "metroClass": "large-metro",
+      "geoid": "2965000",
+      "gazetteerName": "St. Louis city",
+      "nameResolution": "exact",
+      "countyFips": "29510",
+      "countyFipsList": [
+        "29510"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "kansas-city-mo",
+      "name": "Kansas City",
+      "state": "MO",
+      "metroClass": "large-metro",
+      "geoid": "2938000",
+      "gazetteerName": "Kansas City city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "29037",
+        "29047",
+        "29095",
+        "29165"
+      ],
+      "countyBlocker": "Place spans counties 29037, 29047, 29095, 29165; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "des-moines-ia",
+      "name": "Des Moines",
+      "state": "IA",
+      "metroClass": "mid-metro",
+      "geoid": "1921000",
+      "gazetteerName": "Des Moines city",
+      "nameResolution": "exact",
+      "countyFips": null,
+      "countyFipsList": [
+        "19153",
+        "19181"
+      ],
+      "countyBlocker": "Place spans counties 19153, 19181; no single county index may be picked silently.",
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "omaha-ne",
+      "name": "Omaha",
+      "state": "NE",
+      "metroClass": "mid-metro",
+      "geoid": "3137000",
+      "gazetteerName": "Omaha city",
+      "nameResolution": "exact",
+      "countyFips": "31055",
+      "countyFipsList": [
+        "31055"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    },
+    {
+      "placeId": "hamburg-nj",
+      "name": "Hamburg",
+      "state": "NJ",
+      "metroClass": "small-place",
+      "geoid": "3429220",
+      "gazetteerName": "Hamburg borough",
+      "nameResolution": "exact",
+      "countyFips": "34037",
+      "countyFipsList": [
+        "34037"
+      ],
+      "countyBlocker": null,
+      "countySetChangedBetweenVintages": false
+    }
+  ],
+  "acsBaseRows": [
+    {
+      "geoid": "4202000",
+      "estimateCents": 13130000,
+      "marginOfErrorCents": 359100
+    },
+    {
+      "geoid": "4269000",
+      "estimateCents": 10300000,
+      "marginOfErrorCents": 267300
+    },
+    {
+      "geoid": "3663000",
+      "estimateCents": 8310000,
+      "marginOfErrorCents": 192900
+    },
+    {
+      "geoid": "3611000",
+      "estimateCents": 8980000,
+      "marginOfErrorCents": 279500
+    },
+    {
+      "geoid": "3673000",
+      "estimateCents": 9440000,
+      "marginOfErrorCents": 168100
+    },
+    {
+      "geoid": "3601000",
+      "estimateCents": 17910000,
+      "marginOfErrorCents": 492200
+    },
+    {
+      "geoid": "3451000",
+      "estimateCents": 24520000,
+      "marginOfErrorCents": 862700
+    },
+    {
+      "geoid": "1077580",
+      "estimateCents": 16800000,
+      "marginOfErrorCents": 529500
+    },
+    {
+      "geoid": "2404000",
+      "estimateCents": 16010000,
+      "marginOfErrorCents": 170500
+    },
+    {
+      "geoid": "5167000",
+      "estimateCents": 23050000,
+      "marginOfErrorCents": 450800
+    },
+    {
+      "geoid": "3755000",
+      "estimateCents": 24830000,
+      "marginOfErrorCents": 329500
+    },
+    {
+      "geoid": "3712000",
+      "estimateCents": 22030000,
+      "marginOfErrorCents": 306800
+    },
+    {
+      "geoid": "4513330",
+      "estimateCents": 33060000,
+      "marginOfErrorCents": 708300
+    },
+    {
+      "geoid": "1304000",
+      "estimateCents": 29040000,
+      "marginOfErrorCents": 776700
+    },
+    {
+      "geoid": "1253000",
+      "estimateCents": 24000000,
+      "marginOfErrorCents": 676400
+    },
+    {
+      "geoid": "1271000",
+      "estimateCents": 23890000,
+      "marginOfErrorCents": 485100
+    },
+    {
+      "geoid": "3918000",
+      "estimateCents": 15160000,
+      "marginOfErrorCents": 146200
+    },
+    {
+      "geoid": "3916000",
+      "estimateCents": 6960000,
+      "marginOfErrorCents": 106400
+    },
+    {
+      "geoid": "3915000",
+      "estimateCents": 13800000,
+      "marginOfErrorCents": 308900
+    },
+    {
+      "geoid": "4261000",
+      "estimateCents": 12500000,
+      "marginOfErrorCents": 262500
+    },
+    {
+      "geoid": "1836003",
+      "estimateCents": 13700000,
+      "marginOfErrorCents": 134200
+    },
+    {
+      "geoid": "4752006",
+      "estimateCents": 23900000,
+      "marginOfErrorCents": 257600
+    },
+    {
+      "geoid": "0107000",
+      "estimateCents": 9110000,
+      "marginOfErrorCents": 255700
+    },
+    {
+      "geoid": "2255000",
+      "estimateCents": 23150000,
+      "marginOfErrorCents": 374900
+    },
+    {
+      "geoid": "4835000",
+      "estimateCents": 17180000,
+      "marginOfErrorCents": 143400
+    },
+    {
+      "geoid": "4819000",
+      "estimateCents": 18810000,
+      "marginOfErrorCents": 372300
+    },
+    {
+      "geoid": "4805000",
+      "estimateCents": 33740000,
+      "marginOfErrorCents": 314600
+    },
+    {
+      "geoid": "0455000",
+      "estimateCents": 23540000,
+      "marginOfErrorCents": 179300
+    },
+    {
+      "geoid": "3240000",
+      "estimateCents": 25860000,
+      "marginOfErrorCents": 267900
+    },
+    {
+      "geoid": "0820000",
+      "estimateCents": 39060000,
+      "marginOfErrorCents": 394600
+    },
+    {
+      "geoid": "0816000",
+      "estimateCents": 26980000,
+      "marginOfErrorCents": 231600
+    },
+    {
+      "geoid": "4967000",
+      "estimateCents": 31450000,
+      "marginOfErrorCents": 710100
+    },
+    {
+      "geoid": "1608830",
+      "estimateCents": 25340000,
+      "marginOfErrorCents": 458900
+    },
+    {
+      "geoid": "4159000",
+      "estimateCents": 41200000,
+      "marginOfErrorCents": 378500
+    },
+    {
+      "geoid": "5367000",
+      "estimateCents": 18760000,
+      "marginOfErrorCents": 248800
+    },
+    {
+      "geoid": "0664000",
+      "estimateCents": 33690000,
+      "marginOfErrorCents": 385500
+    },
+    {
+      "geoid": "0627000",
+      "estimateCents": 24200000,
+      "marginOfErrorCents": 267500
+    },
+    {
+      "geoid": "2743000",
+      "estimateCents": 25160000,
+      "marginOfErrorCents": 316000
+    },
+    {
+      "geoid": "2622000",
+      "estimateCents": 4920000,
+      "marginOfErrorCents": 87400
+    },
+    {
+      "geoid": "5553000",
+      "estimateCents": 12210000,
+      "marginOfErrorCents": 122700
+    },
+    {
+      "geoid": "2965000",
+      "estimateCents": 13870000,
+      "marginOfErrorCents": 273900
+    },
+    {
+      "geoid": "2938000",
+      "estimateCents": 15460000,
+      "marginOfErrorCents": 179900
+    },
+    {
+      "geoid": "1921000",
+      "estimateCents": 13320000,
+      "marginOfErrorCents": 196800
+    },
+    {
+      "geoid": "3137000",
+      "estimateCents": 15970000,
+      "marginOfErrorCents": 124900
+    },
+    {
+      "geoid": "3429220",
+      "estimateCents": 18250000,
+      "marginOfErrorCents": 999600
+    }
+  ],
+  "acsValidationRows": [
+    {
+      "geoid": "4202000",
+      "estimateCents": 20660000,
+      "marginOfErrorCents": 630200
+    },
+    {
+      "geoid": "4269000",
+      "estimateCents": 15810000,
+      "marginOfErrorCents": 393500
+    },
+    {
+      "geoid": "3663000",
+      "estimateCents": 13960000,
+      "marginOfErrorCents": 477300
+    },
+    {
+      "geoid": "3611000",
+      "estimateCents": 16420000,
+      "marginOfErrorCents": 544600
+    },
+    {
+      "geoid": "3673000",
+      "estimateCents": 13840000,
+      "marginOfErrorCents": 515800
+    },
+    {
+      "geoid": "3601000",
+      "estimateCents": 23470000,
+      "marginOfErrorCents": 688400
+    },
+    {
+      "geoid": "3451000",
+      "estimateCents": 37370000,
+      "marginOfErrorCents": 1085700
+    },
+    {
+      "geoid": "1077580",
+      "estimateCents": 23140000,
+      "marginOfErrorCents": 945100
+    },
+    {
+      "geoid": "2404000",
+      "estimateCents": 22960000,
+      "marginOfErrorCents": 342500
+    },
+    {
+      "geoid": "5167000",
+      "estimateCents": 35300000,
+      "marginOfErrorCents": 757600
+    },
+    {
+      "geoid": "3755000",
+      "estimateCents": 41580000,
+      "marginOfErrorCents": 772000
+    },
+    {
+      "geoid": "3712000",
+      "estimateCents": 38570000,
+      "marginOfErrorCents": 426600
+    },
+    {
+      "geoid": "4513330",
+      "estimateCents": 50970000,
+      "marginOfErrorCents": 1764200
+    },
+    {
+      "geoid": "1304000",
+      "estimateCents": 43960000,
+      "marginOfErrorCents": 1066800
+    },
+    {
+      "geoid": "1253000",
+      "estimateCents": 39410000,
+      "marginOfErrorCents": 997300
+    },
+    {
+      "geoid": "1271000",
+      "estimateCents": 42040000,
+      "marginOfErrorCents": 843800
+    },
+    {
+      "geoid": "3918000",
+      "estimateCents": 25290000,
+      "marginOfErrorCents": 329500
+    },
+    {
+      "geoid": "3916000",
+      "estimateCents": 10200000,
+      "marginOfErrorCents": 275000
+    },
+    {
+      "geoid": "3915000",
+      "estimateCents": 23090000,
+      "marginOfErrorCents": 774400
+    },
+    {
+      "geoid": "4261000",
+      "estimateCents": 20580000,
+      "marginOfErrorCents": 506100
+    },
+    {
+      "geoid": "1836003",
+      "estimateCents": 22480000,
+      "marginOfErrorCents": 228900
+    },
+    {
+      "geoid": "4752006",
+      "estimateCents": 41360000,
+      "marginOfErrorCents": 584800
+    },
+    {
+      "geoid": "0107000",
+      "estimateCents": 15880000,
+      "marginOfErrorCents": 882400
+    },
+    {
+      "geoid": "2255000",
+      "estimateCents": 31570000,
+      "marginOfErrorCents": 741700
+    },
+    {
+      "geoid": "4835000",
+      "estimateCents": 27780000,
+      "marginOfErrorCents": 340300
+    },
+    {
+      "geoid": "4819000",
+      "estimateCents": 32070000,
+      "marginOfErrorCents": 546100
+    },
+    {
+      "geoid": "4805000",
+      "estimateCents": 55530000,
+      "marginOfErrorCents": 801700
+    },
+    {
+      "geoid": "0455000",
+      "estimateCents": 42070000,
+      "marginOfErrorCents": 343100
+    },
+    {
+      "geoid": "3240000",
+      "estimateCents": 42790000,
+      "marginOfErrorCents": 335200
+    },
+    {
+      "geoid": "0820000",
+      "estimateCents": 61600000,
+      "marginOfErrorCents": 670000
+    },
+    {
+      "geoid": "0816000",
+      "estimateCents": 45260000,
+      "marginOfErrorCents": 301300
+    },
+    {
+      "geoid": "4967000",
+      "estimateCents": 53950000,
+      "marginOfErrorCents": 1400200
+    },
+    {
+      "geoid": "1608830",
+      "estimateCents": 48480000,
+      "marginOfErrorCents": 563100
+    },
+    {
+      "geoid": "4159000",
+      "estimateCents": 58150000,
+      "marginOfErrorCents": 594500
+    },
+    {
+      "geoid": "5367000",
+      "estimateCents": 36350000,
+      "marginOfErrorCents": 451000
+    },
+    {
+      "geoid": "0664000",
+      "estimateCents": 50630000,
+      "marginOfErrorCents": 893800
+    },
+    {
+      "geoid": "0627000",
+      "estimateCents": 37480000,
+      "marginOfErrorCents": 495200
+    },
+    {
+      "geoid": "2743000",
+      "estimateCents": 36220000,
+      "marginOfErrorCents": 423200
+    },
+    {
+      "geoid": "2622000",
+      "estimateCents": 8390000,
+      "marginOfErrorCents": 131700
+    },
+    {
+      "geoid": "5553000",
+      "estimateCents": 18400000,
+      "marginOfErrorCents": 270300
+    },
+    {
+      "geoid": "2965000",
+      "estimateCents": 19750000,
+      "marginOfErrorCents": 630200
+    },
+    {
+      "geoid": "2938000",
+      "estimateCents": 24290000,
+      "marginOfErrorCents": 333200
+    },
+    {
+      "geoid": "1921000",
+      "estimateCents": 19470000,
+      "marginOfErrorCents": 337200
+    },
+    {
+      "geoid": "3137000",
+      "estimateCents": 24550000,
+      "marginOfErrorCents": 235300
+    },
+    {
+      "geoid": "3429220",
+      "estimateCents": 28090000,
+      "marginOfErrorCents": 2457700
+    }
+  ],
+  "fhfaRows": [
+    {
+      "state": "AL",
+      "county": "Jefferson",
+      "countyFips": "01073",
+      "year": 2017,
+      "annualChangeBps": 437,
+      "hpi": 424.84,
+      "hpi1990Base": 202.41,
+      "hpi2000Base": 137.18
+    },
+    {
+      "state": "AL",
+      "county": "Jefferson",
+      "countyFips": "01073",
+      "year": 2022,
+      "annualChangeBps": 1315,
+      "hpi": 601.51,
+      "hpi1990Base": 286.59,
+      "hpi2000Base": 194.23
+    },
+    {
+      "state": "AL",
+      "county": "Jefferson",
+      "countyFips": "01073",
+      "year": 2025,
+      "annualChangeBps": 221,
+      "hpi": 674.58,
+      "hpi1990Base": 321.4,
+      "hpi2000Base": 217.82
+    },
+    {
+      "state": "AL",
+      "county": "Shelby",
+      "countyFips": "01117",
+      "year": 2017,
+      "annualChangeBps": 265,
+      "hpi": 353.15,
+      "hpi1990Base": 176.2,
+      "hpi2000Base": 127.74
+    },
+    {
+      "state": "AL",
+      "county": "Shelby",
+      "countyFips": "01117",
+      "year": 2022,
+      "annualChangeBps": 1730,
+      "hpi": 530.65,
+      "hpi1990Base": 264.76,
+      "hpi2000Base": 191.94
+    },
+    {
+      "state": "AL",
+      "county": "Shelby",
+      "countyFips": "01117",
+      "year": 2025,
+      "annualChangeBps": 401,
+      "hpi": 607.29,
+      "hpi1990Base": 303,
+      "hpi2000Base": 219.66
+    },
+    {
+      "state": "AZ",
+      "county": "Maricopa",
+      "countyFips": "04013",
+      "year": 2017,
+      "annualChangeBps": 777,
+      "hpi": 628.33,
+      "hpi1990Base": 279.62,
+      "hpi2000Base": 182.5
+    },
+    {
+      "state": "AZ",
+      "county": "Maricopa",
+      "countyFips": "04013",
+      "year": 2022,
+      "annualChangeBps": 2274,
+      "hpi": 1145.64,
+      "hpi1990Base": 509.83,
+      "hpi2000Base": 332.76
+    },
+    {
+      "state": "AZ",
+      "county": "Maricopa",
+      "countyFips": "04013",
+      "year": 2025,
+      "annualChangeBps": 65,
+      "hpi": 1214.17,
+      "hpi1990Base": 540.33,
+      "hpi2000Base": 352.66
+    },
+    {
+      "state": "CA",
+      "county": "Fresno",
+      "countyFips": "06019",
+      "year": 2017,
+      "annualChangeBps": 791,
+      "hpi": 670.2,
+      "hpi1990Base": 232.5,
+      "hpi2000Base": 195.9
+    },
+    {
+      "state": "CA",
+      "county": "Fresno",
+      "countyFips": "06019",
+      "year": 2022,
+      "annualChangeBps": 1725,
+      "hpi": 1052.1,
+      "hpi1990Base": 364.99,
+      "hpi2000Base": 307.53
+    },
+    {
+      "state": "CA",
+      "county": "Fresno",
+      "countyFips": "06019",
+      "year": 2025,
+      "annualChangeBps": 228,
+      "hpi": 1164.97,
+      "hpi1990Base": 404.14,
+      "hpi2000Base": 340.52
+    },
+    {
+      "state": "CA",
+      "county": "Sacramento",
+      "countyFips": "06067",
+      "year": 2017,
+      "annualChangeBps": 966,
+      "hpi": 960.13,
+      "hpi1990Base": 221.24,
+      "hpi2000Base": 201.56
+    },
+    {
+      "state": "CA",
+      "county": "Sacramento",
+      "countyFips": "06067",
+      "year": 2022,
+      "annualChangeBps": 1427,
+      "hpi": 1481.13,
+      "hpi1990Base": 341.29,
+      "hpi2000Base": 310.93
+    },
+    {
+      "state": "CA",
+      "county": "Sacramento",
+      "countyFips": "06067",
+      "year": 2025,
+      "annualChangeBps": 57,
+      "hpi": 1529.2,
+      "hpi1990Base": 352.37,
+      "hpi2000Base": 321.02
+    },
+    {
+      "state": "CO",
+      "county": "Denver",
+      "countyFips": "08031",
+      "year": 2017,
+      "annualChangeBps": 984,
+      "hpi": 1391.69,
+      "hpi1990Base": 520.67,
+      "hpi2000Base": 211.91
+    },
+    {
+      "state": "CO",
+      "county": "Denver",
+      "countyFips": "08031",
+      "year": 2022,
+      "annualChangeBps": 1487,
+      "hpi": 2043.94,
+      "hpi1990Base": 764.69,
+      "hpi2000Base": 311.23
+    },
+    {
+      "state": "CO",
+      "county": "Denver",
+      "countyFips": "08031",
+      "year": 2025,
+      "annualChangeBps": -43,
+      "hpi": 2077.49,
+      "hpi1990Base": 777.25,
+      "hpi2000Base": 316.34
+    },
+    {
+      "state": "CO",
+      "county": "El Paso",
+      "countyFips": "08041",
+      "year": 2017,
+      "annualChangeBps": 938,
+      "hpi": 732.73,
+      "hpi1990Base": 286.02,
+      "hpi2000Base": 160.88
+    },
+    {
+      "state": "CO",
+      "county": "El Paso",
+      "countyFips": "08041",
+      "year": 2022,
+      "annualChangeBps": 1654,
+      "hpi": 1244.23,
+      "hpi1990Base": 485.69,
+      "hpi2000Base": 273.19
+    },
+    {
+      "state": "CO",
+      "county": "El Paso",
+      "countyFips": "08041",
+      "year": 2025,
+      "annualChangeBps": 53,
+      "hpi": 1277.58,
+      "hpi1990Base": 498.71,
+      "hpi2000Base": 280.51
+    },
+    {
+      "state": "DE",
+      "county": "New Castle",
+      "countyFips": "10003",
+      "year": 2017,
+      "annualChangeBps": 149,
+      "hpi": 531.58,
+      "hpi1990Base": 178.6,
+      "hpi2000Base": 155.1
+    },
+    {
+      "state": "DE",
+      "county": "New Castle",
+      "countyFips": "10003",
+      "year": 2022,
+      "annualChangeBps": 1305,
+      "hpi": 735.52,
+      "hpi1990Base": 247.12,
+      "hpi2000Base": 214.61
+    },
+    {
+      "state": "DE",
+      "county": "New Castle",
+      "countyFips": "10003",
+      "year": 2025,
+      "annualChangeBps": 282,
+      "hpi": 883.54,
+      "hpi1990Base": 296.85,
+      "hpi2000Base": 257.8
+    },
+    {
+      "state": "FL",
+      "county": "Hillsborough",
+      "countyFips": "12057",
+      "year": 2017,
+      "annualChangeBps": 970,
+      "hpi": 638.89,
+      "hpi1990Base": 262.08,
+      "hpi2000Base": 193.57
+    },
+    {
+      "state": "FL",
+      "county": "Hillsborough",
+      "countyFips": "12057",
+      "year": 2022,
+      "annualChangeBps": 2350,
+      "hpi": 1125.72,
+      "hpi1990Base": 461.78,
+      "hpi2000Base": 341.07
+    },
+    {
+      "state": "FL",
+      "county": "Hillsborough",
+      "countyFips": "12057",
+      "year": 2025,
+      "annualChangeBps": 166,
+      "hpi": 1278.6,
+      "hpi1990Base": 524.49,
+      "hpi2000Base": 387.39
+    },
+    {
+      "state": "FL",
+      "county": "Orange",
+      "countyFips": "12095",
+      "year": 2017,
+      "annualChangeBps": 900,
+      "hpi": 725.3,
+      "hpi1990Base": 233.81,
+      "hpi2000Base": 181.45
+    },
+    {
+      "state": "FL",
+      "county": "Orange",
+      "countyFips": "12095",
+      "year": 2022,
+      "annualChangeBps": 2012,
+      "hpi": 1177.41,
+      "hpi1990Base": 379.56,
+      "hpi2000Base": 294.55
+    },
+    {
+      "state": "FL",
+      "county": "Orange",
+      "countyFips": "12095",
+      "year": 2025,
+      "annualChangeBps": 81,
+      "hpi": 1359.29,
+      "hpi1990Base": 438.19,
+      "hpi2000Base": 340.05
+    },
+    {
+      "state": "GA",
+      "county": "DeKalb",
+      "countyFips": "13089",
+      "year": 2017,
+      "annualChangeBps": 695,
+      "hpi": 531.55,
+      "hpi1990Base": 223.72,
+      "hpi2000Base": 141.61
+    },
+    {
+      "state": "GA",
+      "county": "DeKalb",
+      "countyFips": "13089",
+      "year": 2022,
+      "annualChangeBps": 1670,
+      "hpi": 791.58,
+      "hpi1990Base": 333.17,
+      "hpi2000Base": 210.88
+    },
+    {
+      "state": "GA",
+      "county": "DeKalb",
+      "countyFips": "13089",
+      "year": 2025,
+      "annualChangeBps": 69,
+      "hpi": 868.92,
+      "hpi1990Base": 365.72,
+      "hpi2000Base": 231.49
+    },
+    {
+      "state": "GA",
+      "county": "Fulton",
+      "countyFips": "13121",
+      "year": 2017,
+      "annualChangeBps": 618,
+      "hpi": 638.79,
+      "hpi1990Base": 234.58,
+      "hpi2000Base": 153.16
+    },
+    {
+      "state": "GA",
+      "county": "Fulton",
+      "countyFips": "13121",
+      "year": 2022,
+      "annualChangeBps": 1788,
+      "hpi": 988.2,
+      "hpi1990Base": 362.89,
+      "hpi2000Base": 236.93
+    },
+    {
+      "state": "GA",
+      "county": "Fulton",
+      "countyFips": "13121",
+      "year": 2025,
+      "annualChangeBps": 124,
+      "hpi": 1102.47,
+      "hpi1990Base": 404.85,
+      "hpi2000Base": 264.33
+    },
+    {
+      "state": "ID",
+      "county": "Ada",
+      "countyFips": "16001",
+      "year": 2017,
+      "annualChangeBps": 1164,
+      "hpi": 668.71,
+      "hpi1990Base": 292.08,
+      "hpi2000Base": 188.34
+    },
+    {
+      "state": "ID",
+      "county": "Ada",
+      "countyFips": "16001",
+      "year": 2022,
+      "annualChangeBps": 1530,
+      "hpi": 1338.22,
+      "hpi1990Base": 584.5,
+      "hpi2000Base": 376.92
+    },
+    {
+      "state": "ID",
+      "county": "Ada",
+      "countyFips": "16001",
+      "year": 2025,
+      "annualChangeBps": 271,
+      "hpi": 1381.41,
+      "hpi1990Base": 603.37,
+      "hpi2000Base": 389.08
+    },
+    {
+      "state": "IN",
+      "county": "Marion",
+      "countyFips": "18097",
+      "year": 2017,
+      "annualChangeBps": 636,
+      "hpi": 445.24,
+      "hpi1990Base": 177.2,
+      "hpi2000Base": 127.53
+    },
+    {
+      "state": "IN",
+      "county": "Marion",
+      "countyFips": "18097",
+      "year": 2022,
+      "annualChangeBps": 1529,
+      "hpi": 704.07,
+      "hpi1990Base": 280.21,
+      "hpi2000Base": 201.67
+    },
+    {
+      "state": "IN",
+      "county": "Marion",
+      "countyFips": "18097",
+      "year": 2025,
+      "annualChangeBps": 342,
+      "hpi": 802.03,
+      "hpi1990Base": 319.2,
+      "hpi2000Base": 229.73
+    },
+    {
+      "state": "IA",
+      "county": "Polk",
+      "countyFips": "19153",
+      "year": 2017,
+      "annualChangeBps": 501,
+      "hpi": 459.9,
+      "hpi1990Base": 219.98,
+      "hpi2000Base": 143.98
+    },
+    {
+      "state": "IA",
+      "county": "Polk",
+      "countyFips": "19153",
+      "year": 2022,
+      "annualChangeBps": 1261,
+      "hpi": 620.04,
+      "hpi1990Base": 296.58,
+      "hpi2000Base": 194.11
+    },
+    {
+      "state": "IA",
+      "county": "Polk",
+      "countyFips": "19153",
+      "year": 2025,
+      "annualChangeBps": 170,
+      "hpi": 708.52,
+      "hpi1990Base": 338.9,
+      "hpi2000Base": 221.81
+    },
+    {
+      "state": "IA",
+      "county": "Warren",
+      "countyFips": "19181",
+      "year": 2017,
+      "annualChangeBps": 604,
+      "hpi": 398.07,
+      "hpi1990Base": 221.98,
+      "hpi2000Base": 140.5
+    },
+    {
+      "state": "IA",
+      "county": "Warren",
+      "countyFips": "19181",
+      "year": 2022,
+      "annualChangeBps": 1560,
+      "hpi": 533.88,
+      "hpi1990Base": 297.71,
+      "hpi2000Base": 188.43
+    },
+    {
+      "state": "IA",
+      "county": "Warren",
+      "countyFips": "19181",
+      "year": 2025,
+      "annualChangeBps": 121,
+      "hpi": 603.44,
+      "hpi1990Base": 336.5,
+      "hpi2000Base": 212.98
+    },
+    {
+      "state": "LA",
+      "county": "Orleans",
+      "countyFips": "22071",
+      "year": 2017,
+      "annualChangeBps": 292,
+      "hpi": 667.23,
+      "hpi1990Base": 321.56,
+      "hpi2000Base": 201.64
+    },
+    {
+      "state": "LA",
+      "county": "Orleans",
+      "countyFips": "22071",
+      "year": 2022,
+      "annualChangeBps": 795,
+      "hpi": 827.88,
+      "hpi1990Base": 398.98,
+      "hpi2000Base": 250.19
+    },
+    {
+      "state": "LA",
+      "county": "Orleans",
+      "countyFips": "22071",
+      "year": 2025,
+      "annualChangeBps": -139,
+      "hpi": 795.43,
+      "hpi1990Base": 383.34,
+      "hpi2000Base": 240.39
+    },
+    {
+      "state": "MD",
+      "county": "Baltimore City",
+      "countyFips": "24510",
+      "year": 2017,
+      "annualChangeBps": 218,
+      "hpi": 815.35,
+      "hpi1990Base": 255,
+      "hpi2000Base": 196.65
+    },
+    {
+      "state": "MD",
+      "county": "Baltimore City",
+      "countyFips": "24510",
+      "year": 2022,
+      "annualChangeBps": 985,
+      "hpi": 1028.36,
+      "hpi1990Base": 321.63,
+      "hpi2000Base": 248.03
+    },
+    {
+      "state": "MD",
+      "county": "Baltimore City",
+      "countyFips": "24510",
+      "year": 2025,
+      "annualChangeBps": 262,
+      "hpi": 1134.96,
+      "hpi1990Base": 354.97,
+      "hpi2000Base": 273.74
+    },
+    {
+      "state": "MI",
+      "county": "Wayne",
+      "countyFips": "26163",
+      "year": 2017,
+      "annualChangeBps": 714,
+      "hpi": 430.6,
+      "hpi1990Base": 177.81,
+      "hpi2000Base": 99.44
+    },
+    {
+      "state": "MI",
+      "county": "Wayne",
+      "countyFips": "26163",
+      "year": 2022,
+      "annualChangeBps": 1201,
+      "hpi": 622.85,
+      "hpi1990Base": 257.2,
+      "hpi2000Base": 143.83
+    },
+    {
+      "state": "MI",
+      "county": "Wayne",
+      "countyFips": "26163",
+      "year": 2025,
+      "annualChangeBps": 527,
+      "hpi": 746.68,
+      "hpi1990Base": 308.34,
+      "hpi2000Base": 172.43
+    },
+    {
+      "state": "MN",
+      "county": "Hennepin",
+      "countyFips": "27053",
+      "year": 2017,
+      "annualChangeBps": 654,
+      "hpi": 678.81,
+      "hpi1990Base": 257.73,
+      "hpi2000Base": 155.42
+    },
+    {
+      "state": "MN",
+      "county": "Hennepin",
+      "countyFips": "27053",
+      "year": 2022,
+      "annualChangeBps": 1034,
+      "hpi": 924.45,
+      "hpi1990Base": 350.99,
+      "hpi2000Base": 211.66
+    },
+    {
+      "state": "MN",
+      "county": "Hennepin",
+      "countyFips": "27053",
+      "year": 2025,
+      "annualChangeBps": 301,
+      "hpi": 1002.1,
+      "hpi1990Base": 380.47,
+      "hpi2000Base": 229.44
+    },
+    {
+      "state": "MO",
+      "county": "Cass",
+      "countyFips": "29037",
+      "year": 2017,
+      "annualChangeBps": 670,
+      "hpi": 393.33,
+      "hpi1990Base": 205.97,
+      "hpi2000Base": 138.51
+    },
+    {
+      "state": "MO",
+      "county": "Cass",
+      "countyFips": "29037",
+      "year": 2022,
+      "annualChangeBps": 1521,
+      "hpi": 611.87,
+      "hpi1990Base": 320.42,
+      "hpi2000Base": 215.48
+    },
+    {
+      "state": "MO",
+      "county": "Cass",
+      "countyFips": "29037",
+      "year": 2025,
+      "annualChangeBps": 254,
+      "hpi": 712.2,
+      "hpi1990Base": 372.96,
+      "hpi2000Base": 250.81
+    },
+    {
+      "state": "MO",
+      "county": "Clay",
+      "countyFips": "29047",
+      "year": 2017,
+      "annualChangeBps": 734,
+      "hpi": 415.17,
+      "hpi1990Base": 192.25,
+      "hpi2000Base": 132.98
+    },
+    {
+      "state": "MO",
+      "county": "Clay",
+      "countyFips": "29047",
+      "year": 2022,
+      "annualChangeBps": 1568,
+      "hpi": 646.33,
+      "hpi1990Base": 299.28,
+      "hpi2000Base": 207.02
+    },
+    {
+      "state": "MO",
+      "county": "Clay",
+      "countyFips": "29047",
+      "year": 2025,
+      "annualChangeBps": 181,
+      "hpi": 764.21,
+      "hpi1990Base": 353.87,
+      "hpi2000Base": 244.77
+    },
+    {
+      "state": "MO",
+      "county": "Jackson",
+      "countyFips": "29095",
+      "year": 2017,
+      "annualChangeBps": 757,
+      "hpi": 394.39,
+      "hpi1990Base": 204.92,
+      "hpi2000Base": 138.6
+    },
+    {
+      "state": "MO",
+      "county": "Jackson",
+      "countyFips": "29095",
+      "year": 2022,
+      "annualChangeBps": 1492,
+      "hpi": 619.74,
+      "hpi1990Base": 322.01,
+      "hpi2000Base": 217.8
+    },
+    {
+      "state": "MO",
+      "county": "Jackson",
+      "countyFips": "29095",
+      "year": 2025,
+      "annualChangeBps": 315,
+      "hpi": 716.69,
+      "hpi1990Base": 372.38,
+      "hpi2000Base": 251.87
+    },
+    {
+      "state": "MO",
+      "county": "Platte",
+      "countyFips": "29165",
+      "year": 2017,
+      "annualChangeBps": 581,
+      "hpi": 416.05,
+      "hpi1990Base": 197.61,
+      "hpi2000Base": 136.96
+    },
+    {
+      "state": "MO",
+      "county": "Platte",
+      "countyFips": "29165",
+      "year": 2022,
+      "annualChangeBps": 1699,
+      "hpi": 642.71,
+      "hpi1990Base": 305.26,
+      "hpi2000Base": 211.57
+    },
+    {
+      "state": "MO",
+      "county": "Platte",
+      "countyFips": "29165",
+      "year": 2025,
+      "annualChangeBps": 509,
+      "hpi": 753.65,
+      "hpi1990Base": 357.95,
+      "hpi2000Base": 248.09
+    },
+    {
+      "state": "MO",
+      "county": "Saint Louis City",
+      "countyFips": "29510",
+      "year": 2017,
+      "annualChangeBps": 497,
+      "hpi": 502.01,
+      "hpi1990Base": 234.94,
+      "hpi2000Base": 163.29
+    },
+    {
+      "state": "MO",
+      "county": "Saint Louis City",
+      "countyFips": "29510",
+      "year": 2022,
+      "annualChangeBps": 1161,
+      "hpi": 697.11,
+      "hpi1990Base": 326.24,
+      "hpi2000Base": 226.75
+    },
+    {
+      "state": "MO",
+      "county": "Saint Louis City",
+      "countyFips": "29510",
+      "year": 2025,
+      "annualChangeBps": 153,
+      "hpi": 787,
+      "hpi1990Base": 368.31,
+      "hpi2000Base": 255.99
+    },
+    {
+      "state": "NE",
+      "county": "Douglas",
+      "countyFips": "31055",
+      "year": 2017,
+      "annualChangeBps": 661,
+      "hpi": 486.04,
+      "hpi1990Base": 218.84,
+      "hpi2000Base": 140.37
+    },
+    {
+      "state": "NE",
+      "county": "Douglas",
+      "countyFips": "31055",
+      "year": 2022,
+      "annualChangeBps": 1470,
+      "hpi": 730.05,
+      "hpi1990Base": 328.71,
+      "hpi2000Base": 210.85
+    },
+    {
+      "state": "NE",
+      "county": "Douglas",
+      "countyFips": "31055",
+      "year": 2025,
+      "annualChangeBps": 222,
+      "hpi": 837.89,
+      "hpi1990Base": 377.27,
+      "hpi2000Base": 241.99
+    },
+    {
+      "state": "NV",
+      "county": "Clark",
+      "countyFips": "32003",
+      "year": 2017,
+      "annualChangeBps": 1048,
+      "hpi": 574.87,
+      "hpi1990Base": 200.75,
+      "hpi2000Base": 158.21
+    },
+    {
+      "state": "NV",
+      "county": "Clark",
+      "countyFips": "32003",
+      "year": 2022,
+      "annualChangeBps": 2042,
+      "hpi": 1008.55,
+      "hpi1990Base": 352.19,
+      "hpi2000Base": 277.56
+    },
+    {
+      "state": "NV",
+      "county": "Clark",
+      "countyFips": "32003",
+      "year": 2025,
+      "annualChangeBps": 163,
+      "hpi": 1113.19,
+      "hpi1990Base": 388.73,
+      "hpi2000Base": 306.36
+    },
+    {
+      "state": "NJ",
+      "county": "Essex",
+      "countyFips": "34013",
+      "year": 2017,
+      "annualChangeBps": 385,
+      "hpi": 969.35,
+      "hpi1990Base": 226.5,
+      "hpi2000Base": 180.81
+    },
+    {
+      "state": "NJ",
+      "county": "Essex",
+      "countyFips": "34013",
+      "year": 2022,
+      "annualChangeBps": 1213,
+      "hpi": 1319.49,
+      "hpi1990Base": 308.32,
+      "hpi2000Base": 246.12
+    },
+    {
+      "state": "NJ",
+      "county": "Essex",
+      "countyFips": "34013",
+      "year": 2025,
+      "annualChangeBps": 581,
+      "hpi": 1695.16,
+      "hpi1990Base": 396.1,
+      "hpi2000Base": 316.19
+    },
+    {
+      "state": "NJ",
+      "county": "Sussex",
+      "countyFips": "34037",
+      "year": 2017,
+      "annualChangeBps": 212,
+      "hpi": 626.27,
+      "hpi1990Base": 155.37,
+      "hpi2000Base": 136.13
+    },
+    {
+      "state": "NJ",
+      "county": "Sussex",
+      "countyFips": "34037",
+      "year": 2022,
+      "annualChangeBps": 1356,
+      "hpi": 914.73,
+      "hpi1990Base": 226.93,
+      "hpi2000Base": 198.83
+    },
+    {
+      "state": "NJ",
+      "county": "Sussex",
+      "countyFips": "34037",
+      "year": 2025,
+      "annualChangeBps": 657,
+      "hpi": 1181.94,
+      "hpi1990Base": 293.22,
+      "hpi2000Base": 256.92
+    },
+    {
+      "state": "NY",
+      "county": "Albany",
+      "countyFips": "36001",
+      "year": 2017,
+      "annualChangeBps": 318,
+      "hpi": 502.73,
+      "hpi1990Base": 171,
+      "hpi2000Base": 171.23
+    },
+    {
+      "state": "NY",
+      "county": "Albany",
+      "countyFips": "36001",
+      "year": 2022,
+      "annualChangeBps": 1172,
+      "hpi": 661.75,
+      "hpi1990Base": 225.09,
+      "hpi2000Base": 225.4
+    },
+    {
+      "state": "NY",
+      "county": "Albany",
+      "countyFips": "36001",
+      "year": 2025,
+      "annualChangeBps": 501,
+      "hpi": 817.26,
+      "hpi1990Base": 277.99,
+      "hpi2000Base": 278.36
+    },
+    {
+      "state": "NY",
+      "county": "Erie",
+      "countyFips": "36029",
+      "year": 2017,
+      "annualChangeBps": 572,
+      "hpi": 497.48,
+      "hpi1990Base": 180.93,
+      "hpi2000Base": 163.79
+    },
+    {
+      "state": "NY",
+      "county": "Erie",
+      "countyFips": "36029",
+      "year": 2022,
+      "annualChangeBps": 1453,
+      "hpi": 750.9,
+      "hpi1990Base": 273.09,
+      "hpi2000Base": 247.22
+    },
+    {
+      "state": "NY",
+      "county": "Erie",
+      "countyFips": "36029",
+      "year": 2025,
+      "annualChangeBps": 622,
+      "hpi": 919.68,
+      "hpi1990Base": 334.47,
+      "hpi2000Base": 302.79
+    },
+    {
+      "state": "NY",
+      "county": "Monroe",
+      "countyFips": "36055",
+      "year": 2017,
+      "annualChangeBps": 410,
+      "hpi": 397.56,
+      "hpi1990Base": 143.69,
+      "hpi2000Base": 134.51
+    },
+    {
+      "state": "NY",
+      "county": "Monroe",
+      "countyFips": "36055",
+      "year": 2022,
+      "annualChangeBps": 1539,
+      "hpi": 591.89,
+      "hpi1990Base": 213.93,
+      "hpi2000Base": 200.26
+    },
+    {
+      "state": "NY",
+      "county": "Monroe",
+      "countyFips": "36055",
+      "year": 2025,
+      "annualChangeBps": 660,
+      "hpi": 771.57,
+      "hpi1990Base": 278.87,
+      "hpi2000Base": 261.06
+    },
+    {
+      "state": "NY",
+      "county": "Onondaga",
+      "countyFips": "36067",
+      "year": 2017,
+      "annualChangeBps": 370,
+      "hpi": 406.6,
+      "hpi1990Base": 151.11,
+      "hpi2000Base": 149.97
+    },
+    {
+      "state": "NY",
+      "county": "Onondaga",
+      "countyFips": "36067",
+      "year": 2022,
+      "annualChangeBps": 1326,
+      "hpi": 587.15,
+      "hpi1990Base": 218.21,
+      "hpi2000Base": 216.57
+    },
+    {
+      "state": "NY",
+      "county": "Onondaga",
+      "countyFips": "36067",
+      "year": 2025,
+      "annualChangeBps": 751,
+      "hpi": 779.06,
+      "hpi1990Base": 289.53,
+      "hpi2000Base": 287.35
+    },
+    {
+      "state": "NC",
+      "county": "Durham",
+      "countyFips": "37063",
+      "year": 2017,
+      "annualChangeBps": 914,
+      "hpi": 536.45,
+      "hpi1990Base": 214.45,
+      "hpi2000Base": 155.88
+    },
+    {
+      "state": "NC",
+      "county": "Durham",
+      "countyFips": "37063",
+      "year": 2022,
+      "annualChangeBps": 2297,
+      "hpi": 900.14,
+      "hpi1990Base": 359.83,
+      "hpi2000Base": 261.56
+    },
+    {
+      "state": "NC",
+      "county": "Durham",
+      "countyFips": "37063",
+      "year": 2025,
+      "annualChangeBps": 133,
+      "hpi": 1007.16,
+      "hpi1990Base": 402.61,
+      "hpi2000Base": 292.66
+    },
+    {
+      "state": "NC",
+      "county": "Mecklenburg",
+      "countyFips": "37119",
+      "year": 2017,
+      "annualChangeBps": 900,
+      "hpi": 637.81,
+      "hpi1990Base": 228.28,
+      "hpi2000Base": 162.22
+    },
+    {
+      "state": "NC",
+      "county": "Mecklenburg",
+      "countyFips": "37119",
+      "year": 2022,
+      "annualChangeBps": 2070,
+      "hpi": 1056.25,
+      "hpi1990Base": 378.05,
+      "hpi2000Base": 268.64
+    },
+    {
+      "state": "NC",
+      "county": "Mecklenburg",
+      "countyFips": "37119",
+      "year": 2025,
+      "annualChangeBps": 245,
+      "hpi": 1234.42,
+      "hpi1990Base": 441.82,
+      "hpi2000Base": 313.95
+    },
+    {
+      "state": "NC",
+      "county": "Wake",
+      "countyFips": "37183",
+      "year": 2017,
+      "annualChangeBps": 704,
+      "hpi": 583.71,
+      "hpi1990Base": 223.39,
+      "hpi2000Base": 153.97
+    },
+    {
+      "state": "NC",
+      "county": "Wake",
+      "countyFips": "37183",
+      "year": 2022,
+      "annualChangeBps": 2369,
+      "hpi": 948.32,
+      "hpi1990Base": 362.93,
+      "hpi2000Base": 250.14
+    },
+    {
+      "state": "NC",
+      "county": "Wake",
+      "countyFips": "37183",
+      "year": 2025,
+      "annualChangeBps": 101,
+      "hpi": 1058.7,
+      "hpi1990Base": 405.17,
+      "hpi2000Base": 279.26
+    },
+    {
+      "state": "OH",
+      "county": "Cuyahoga",
+      "countyFips": "39035",
+      "year": 2017,
+      "annualChangeBps": 486,
+      "hpi": 356.74,
+      "hpi1990Base": 150.66,
+      "hpi2000Base": 104.47
+    },
+    {
+      "state": "OH",
+      "county": "Cuyahoga",
+      "countyFips": "39035",
+      "year": 2022,
+      "annualChangeBps": 1301,
+      "hpi": 521.22,
+      "hpi1990Base": 220.12,
+      "hpi2000Base": 152.64
+    },
+    {
+      "state": "OH",
+      "county": "Cuyahoga",
+      "countyFips": "39035",
+      "year": 2025,
+      "annualChangeBps": 573,
+      "hpi": 634.56,
+      "hpi1990Base": 267.99,
+      "hpi2000Base": 185.83
+    },
+    {
+      "state": "OH",
+      "county": "Delaware",
+      "countyFips": "39041",
+      "year": 2017,
+      "annualChangeBps": 668,
+      "hpi": 479.75,
+      "hpi1990Base": 197.72,
+      "hpi2000Base": 135.06
+    },
+    {
+      "state": "OH",
+      "county": "Delaware",
+      "countyFips": "39041",
+      "year": 2022,
+      "annualChangeBps": 1745,
+      "hpi": 700.28,
+      "hpi1990Base": 288.61,
+      "hpi2000Base": 197.15
+    },
+    {
+      "state": "OH",
+      "county": "Delaware",
+      "countyFips": "39041",
+      "year": 2025,
+      "annualChangeBps": 632,
+      "hpi": 850.87,
+      "hpi1990Base": 350.67,
+      "hpi2000Base": 239.54
+    },
+    {
+      "state": "OH",
+      "county": "Fairfield",
+      "countyFips": "39045",
+      "year": 2017,
+      "annualChangeBps": 587,
+      "hpi": 443.17,
+      "hpi1990Base": 189.05,
+      "hpi2000Base": 124.1
+    },
+    {
+      "state": "OH",
+      "county": "Fairfield",
+      "countyFips": "39045",
+      "year": 2022,
+      "annualChangeBps": 1730,
+      "hpi": 695.78,
+      "hpi1990Base": 296.8,
+      "hpi2000Base": 194.83
+    },
+    {
+      "state": "OH",
+      "county": "Fairfield",
+      "countyFips": "39045",
+      "year": 2025,
+      "annualChangeBps": 519,
+      "hpi": 840.28,
+      "hpi1990Base": 358.44,
+      "hpi2000Base": 235.3
+    },
+    {
+      "state": "OH",
+      "county": "Franklin",
+      "countyFips": "39049",
+      "year": 2017,
+      "annualChangeBps": 716,
+      "hpi": 482.62,
+      "hpi1990Base": 199.59,
+      "hpi2000Base": 139.5
+    },
+    {
+      "state": "OH",
+      "county": "Franklin",
+      "countyFips": "39049",
+      "year": 2022,
+      "annualChangeBps": 1536,
+      "hpi": 746.6,
+      "hpi1990Base": 308.76,
+      "hpi2000Base": 215.81
+    },
+    {
+      "state": "OH",
+      "county": "Franklin",
+      "countyFips": "39049",
+      "year": 2025,
+      "annualChangeBps": 319,
+      "hpi": 874.25,
+      "hpi1990Base": 361.55,
+      "hpi2000Base": 252.71
+    },
+    {
+      "state": "OH",
+      "county": "Hamilton",
+      "countyFips": "39061",
+      "year": 2017,
+      "annualChangeBps": 522,
+      "hpi": 438.44,
+      "hpi1990Base": 180.57,
+      "hpi2000Base": 122.59
+    },
+    {
+      "state": "OH",
+      "county": "Hamilton",
+      "countyFips": "39061",
+      "year": 2022,
+      "annualChangeBps": 1480,
+      "hpi": 655.32,
+      "hpi1990Base": 269.89,
+      "hpi2000Base": 183.23
+    },
+    {
+      "state": "OH",
+      "county": "Hamilton",
+      "countyFips": "39061",
+      "year": 2025,
+      "annualChangeBps": 395,
+      "hpi": 794.04,
+      "hpi1990Base": 327.02,
+      "hpi2000Base": 222.02
+    },
+    {
+      "state": "OR",
+      "county": "Clackamas",
+      "countyFips": "41005",
+      "year": 2017,
+      "annualChangeBps": 848,
+      "hpi": 966.7,
+      "hpi1990Base": 367.44,
+      "hpi2000Base": 194.73
+    },
+    {
+      "state": "OR",
+      "county": "Clackamas",
+      "countyFips": "41005",
+      "year": 2022,
+      "annualChangeBps": 1450,
+      "hpi": 1413.29,
+      "hpi1990Base": 537.19,
+      "hpi2000Base": 284.69
+    },
+    {
+      "state": "OR",
+      "county": "Clackamas",
+      "countyFips": "41005",
+      "year": 2025,
+      "annualChangeBps": 161,
+      "hpi": 1485.18,
+      "hpi1990Base": 564.51,
+      "hpi2000Base": 299.17
+    },
+    {
+      "state": "OR",
+      "county": "Multnomah",
+      "countyFips": "41051",
+      "year": 2017,
+      "annualChangeBps": 731,
+      "hpi": 1290.96,
+      "hpi1990Base": 491.35,
+      "hpi2000Base": 228.59
+    },
+    {
+      "state": "OR",
+      "county": "Multnomah",
+      "countyFips": "41051",
+      "year": 2022,
+      "annualChangeBps": 1044,
+      "hpi": 1706.51,
+      "hpi1990Base": 649.51,
+      "hpi2000Base": 302.17
+    },
+    {
+      "state": "OR",
+      "county": "Multnomah",
+      "countyFips": "41051",
+      "year": 2025,
+      "annualChangeBps": 33,
+      "hpi": 1698.16,
+      "hpi1990Base": 646.33,
+      "hpi2000Base": 300.69
+    },
+    {
+      "state": "OR",
+      "county": "Washington",
+      "countyFips": "41067",
+      "year": 2017,
+      "annualChangeBps": 805,
+      "hpi": 898.27,
+      "hpi1990Base": 356.49,
+      "hpi2000Base": 200.59
+    },
+    {
+      "state": "OR",
+      "county": "Washington",
+      "countyFips": "41067",
+      "year": 2022,
+      "annualChangeBps": 1621,
+      "hpi": 1313.87,
+      "hpi1990Base": 521.43,
+      "hpi2000Base": 293.4
+    },
+    {
+      "state": "OR",
+      "county": "Washington",
+      "countyFips": "41067",
+      "year": 2025,
+      "annualChangeBps": -54,
+      "hpi": 1333.12,
+      "hpi1990Base": 529.07,
+      "hpi2000Base": 297.69
+    },
+    {
+      "state": "PA",
+      "county": "Allegheny",
+      "countyFips": "42003",
+      "year": 2017,
+      "annualChangeBps": 461,
+      "hpi": 496.4,
+      "hpi1990Base": 216.32,
+      "hpi2000Base": 160.73
+    },
+    {
+      "state": "PA",
+      "county": "Allegheny",
+      "countyFips": "42003",
+      "year": 2022,
+      "annualChangeBps": 1124,
+      "hpi": 701.19,
+      "hpi1990Base": 305.56,
+      "hpi2000Base": 227.05
+    },
+    {
+      "state": "PA",
+      "county": "Allegheny",
+      "countyFips": "42003",
+      "year": 2025,
+      "annualChangeBps": 319,
+      "hpi": 802.36,
+      "hpi1990Base": 349.65,
+      "hpi2000Base": 259.81
+    },
+    {
+      "state": "PA",
+      "county": "Lackawanna",
+      "countyFips": "42069",
+      "year": 2017,
+      "annualChangeBps": 87,
+      "hpi": 302.21,
+      "hpi1990Base": 158.91,
+      "hpi2000Base": 129.86
+    },
+    {
+      "state": "PA",
+      "county": "Lackawanna",
+      "countyFips": "42069",
+      "year": 2022,
+      "annualChangeBps": 1473,
+      "hpi": 426.16,
+      "hpi1990Base": 224.09,
+      "hpi2000Base": 183.13
+    },
+    {
+      "state": "PA",
+      "county": "Lackawanna",
+      "countyFips": "42069",
+      "year": 2025,
+      "annualChangeBps": 491,
+      "hpi": 515.78,
+      "hpi1990Base": 271.21,
+      "hpi2000Base": 221.63
+    },
+    {
+      "state": "PA",
+      "county": "Lehigh",
+      "countyFips": "42077",
+      "year": 2017,
+      "annualChangeBps": 354,
+      "hpi": 384.48,
+      "hpi1990Base": 159.93,
+      "hpi2000Base": 153.31
+    },
+    {
+      "state": "PA",
+      "county": "Lehigh",
+      "countyFips": "42077",
+      "year": 2022,
+      "annualChangeBps": 1566,
+      "hpi": 566.54,
+      "hpi1990Base": 235.66,
+      "hpi2000Base": 225.9
+    },
+    {
+      "state": "PA",
+      "county": "Lehigh",
+      "countyFips": "42077",
+      "year": 2025,
+      "annualChangeBps": 612,
+      "hpi": 705.68,
+      "hpi1990Base": 293.54,
+      "hpi2000Base": 281.38
+    },
+    {
+      "state": "SC",
+      "county": "Berkeley",
+      "countyFips": "45015",
+      "year": 2017,
+      "annualChangeBps": 913,
+      "hpi": 410.4,
+      "hpi1990Base": 216.09,
+      "hpi2000Base": 163.26
+    },
+    {
+      "state": "SC",
+      "county": "Berkeley",
+      "countyFips": "45015",
+      "year": 2022,
+      "annualChangeBps": 1852,
+      "hpi": 662.63,
+      "hpi1990Base": 348.91,
+      "hpi2000Base": 263.61
+    },
+    {
+      "state": "SC",
+      "county": "Berkeley",
+      "countyFips": "45015",
+      "year": 2025,
+      "annualChangeBps": 204,
+      "hpi": 769.4,
+      "hpi1990Base": 405.13,
+      "hpi2000Base": 306.08
+    },
+    {
+      "state": "SC",
+      "county": "Charleston",
+      "countyFips": "45019",
+      "year": 2017,
+      "annualChangeBps": 891,
+      "hpi": 982.53,
+      "hpi1990Base": 342.81,
+      "hpi2000Base": 202.24
+    },
+    {
+      "state": "SC",
+      "county": "Charleston",
+      "countyFips": "45019",
+      "year": 2022,
+      "annualChangeBps": 2085,
+      "hpi": 1513.44,
+      "hpi1990Base": 528.04,
+      "hpi2000Base": 311.52
+    },
+    {
+      "state": "SC",
+      "county": "Charleston",
+      "countyFips": "45019",
+      "year": 2025,
+      "annualChangeBps": 230,
+      "hpi": 1898.17,
+      "hpi1990Base": 662.27,
+      "hpi2000Base": 390.72
+    },
+    {
+      "state": "TN",
+      "county": "Davidson",
+      "countyFips": "47037",
+      "year": 2017,
+      "annualChangeBps": 983,
+      "hpi": 809.84,
+      "hpi1990Base": 315.65,
+      "hpi2000Base": 205.38
+    },
+    {
+      "state": "TN",
+      "county": "Davidson",
+      "countyFips": "47037",
+      "year": 2022,
+      "annualChangeBps": 2115,
+      "hpi": 1319.64,
+      "hpi1990Base": 514.35,
+      "hpi2000Base": 334.66
+    },
+    {
+      "state": "TN",
+      "county": "Davidson",
+      "countyFips": "47037",
+      "year": 2025,
+      "annualChangeBps": 101,
+      "hpi": 1435.34,
+      "hpi1990Base": 559.45,
+      "hpi2000Base": 364
+    },
+    {
+      "state": "TX",
+      "county": "Bastrop",
+      "countyFips": "48021",
+      "year": 2017,
+      "annualChangeBps": 764,
+      "hpi": 282.06,
+      "hpi1990Base": 333.04,
+      "hpi2000Base": 179.6
+    },
+    {
+      "state": "TX",
+      "county": "Bastrop",
+      "countyFips": "48021",
+      "year": 2022,
+      "annualChangeBps": 2458,
+      "hpi": 509.28,
+      "hpi1990Base": 601.33,
+      "hpi2000Base": 324.28
+    },
+    {
+      "state": "TX",
+      "county": "Bastrop",
+      "countyFips": "48021",
+      "year": 2025,
+      "annualChangeBps": 157,
+      "hpi": 521.94,
+      "hpi1990Base": 616.27,
+      "hpi2000Base": 332.34
+    },
+    {
+      "state": "TX",
+      "county": "Collin",
+      "countyFips": "48085",
+      "year": 2017,
+      "annualChangeBps": 986,
+      "hpi": 513.46,
+      "hpi1990Base": 232.68,
+      "hpi2000Base": 185.73
+    },
+    {
+      "state": "TX",
+      "county": "Collin",
+      "countyFips": "48085",
+      "year": 2022,
+      "annualChangeBps": 2431,
+      "hpi": 803.99,
+      "hpi1990Base": 364.34,
+      "hpi2000Base": 290.83
+    },
+    {
+      "state": "TX",
+      "county": "Collin",
+      "countyFips": "48085",
+      "year": 2025,
+      "annualChangeBps": -75,
+      "hpi": 851.85,
+      "hpi1990Base": 386.03,
+      "hpi2000Base": 308.14
+    },
+    {
+      "state": "TX",
+      "county": "Dallas",
+      "countyFips": "48113",
+      "year": 2017,
+      "annualChangeBps": 948,
+      "hpi": 600.09,
+      "hpi1990Base": 257.2,
+      "hpi2000Base": 186.62
+    },
+    {
+      "state": "TX",
+      "county": "Dallas",
+      "countyFips": "48113",
+      "year": 2022,
+      "annualChangeBps": 1975,
+      "hpi": 912.76,
+      "hpi1990Base": 391.21,
+      "hpi2000Base": 283.86
+    },
+    {
+      "state": "TX",
+      "county": "Dallas",
+      "countyFips": "48113",
+      "year": 2025,
+      "annualChangeBps": -12,
+      "hpi": 986.07,
+      "hpi1990Base": 422.63,
+      "hpi2000Base": 306.66
+    },
+    {
+      "state": "TX",
+      "county": "Denton",
+      "countyFips": "48121",
+      "year": 2017,
+      "annualChangeBps": 1022,
+      "hpi": 497.15,
+      "hpi1990Base": 238.2,
+      "hpi2000Base": 179.2
+    },
+    {
+      "state": "TX",
+      "county": "Denton",
+      "countyFips": "48121",
+      "year": 2022,
+      "annualChangeBps": 2137,
+      "hpi": 783.18,
+      "hpi1990Base": 375.24,
+      "hpi2000Base": 282.3
+    },
+    {
+      "state": "TX",
+      "county": "Denton",
+      "countyFips": "48121",
+      "year": 2025,
+      "annualChangeBps": -88,
+      "hpi": 824.55,
+      "hpi1990Base": 395.06,
+      "hpi2000Base": 297.21
+    },
+    {
+      "state": "TX",
+      "county": "Fort Bend",
+      "countyFips": "48157",
+      "year": 2017,
+      "annualChangeBps": 368,
+      "hpi": 403.35,
+      "hpi1990Base": 224.27,
+      "hpi2000Base": 175.73
+    },
+    {
+      "state": "TX",
+      "county": "Fort Bend",
+      "countyFips": "48157",
+      "year": 2022,
+      "annualChangeBps": 2076,
+      "hpi": 592.41,
+      "hpi1990Base": 329.39,
+      "hpi2000Base": 258.1
+    },
+    {
+      "state": "TX",
+      "county": "Fort Bend",
+      "countyFips": "48157",
+      "year": 2025,
+      "annualChangeBps": 596,
+      "hpi": 690.31,
+      "hpi1990Base": 383.83,
+      "hpi2000Base": 300.76
+    },
+    {
+      "state": "TX",
+      "county": "Harris",
+      "countyFips": "48201",
+      "year": 2017,
+      "annualChangeBps": 333,
+      "hpi": 533.9,
+      "hpi1990Base": 274.68,
+      "hpi2000Base": 200.44
+    },
+    {
+      "state": "TX",
+      "county": "Harris",
+      "countyFips": "48201",
+      "year": 2022,
+      "annualChangeBps": 1227,
+      "hpi": 706.31,
+      "hpi1990Base": 363.38,
+      "hpi2000Base": 265.17
+    },
+    {
+      "state": "TX",
+      "county": "Harris",
+      "countyFips": "48201",
+      "year": 2025,
+      "annualChangeBps": 62,
+      "hpi": 774.1,
+      "hpi1990Base": 398.26,
+      "hpi2000Base": 290.62
+    },
+    {
+      "state": "TX",
+      "county": "Hays",
+      "countyFips": "48209",
+      "year": 2017,
+      "annualChangeBps": 778,
+      "hpi": 481.81,
+      "hpi1990Base": 331.28,
+      "hpi2000Base": 188.92
+    },
+    {
+      "state": "TX",
+      "county": "Hays",
+      "countyFips": "48209",
+      "year": 2022,
+      "annualChangeBps": 2636,
+      "hpi": 852.4,
+      "hpi1990Base": 586.09,
+      "hpi2000Base": 334.24
+    },
+    {
+      "state": "TX",
+      "county": "Hays",
+      "countyFips": "48209",
+      "year": 2025,
+      "annualChangeBps": -13,
+      "hpi": 808.55,
+      "hpi1990Base": 555.95,
+      "hpi2000Base": 317.05
+    },
+    {
+      "state": "TX",
+      "county": "Kaufman",
+      "countyFips": "48257",
+      "year": 2017,
+      "annualChangeBps": 1193,
+      "hpi": 232.31,
+      "hpi1990Base": 224.15,
+      "hpi2000Base": 163.7
+    },
+    {
+      "state": "TX",
+      "county": "Kaufman",
+      "countyFips": "48257",
+      "year": 2022,
+      "annualChangeBps": 2287,
+      "hpi": 383.48,
+      "hpi1990Base": 370,
+      "hpi2000Base": 270.22
+    },
+    {
+      "state": "TX",
+      "county": "Kaufman",
+      "countyFips": "48257",
+      "year": 2025,
+      "annualChangeBps": 119,
+      "hpi": 405.93,
+      "hpi1990Base": 391.67,
+      "hpi2000Base": 286.04
+    },
+    {
+      "state": "TX",
+      "county": "Montgomery",
+      "countyFips": "48339",
+      "year": 2017,
+      "annualChangeBps": 380,
+      "hpi": 370.72,
+      "hpi1990Base": 246.26,
+      "hpi2000Base": 176.13
+    },
+    {
+      "state": "TX",
+      "county": "Montgomery",
+      "countyFips": "48339",
+      "year": 2022,
+      "annualChangeBps": 2067,
+      "hpi": 558.78,
+      "hpi1990Base": 371.18,
+      "hpi2000Base": 265.47
+    },
+    {
+      "state": "TX",
+      "county": "Montgomery",
+      "countyFips": "48339",
+      "year": 2025,
+      "annualChangeBps": 222,
+      "hpi": 636.55,
+      "hpi1990Base": 422.84,
+      "hpi2000Base": 302.42
+    },
+    {
+      "state": "TX",
+      "county": "Rockwall",
+      "countyFips": "48397",
+      "year": 2017,
+      "annualChangeBps": 968,
+      "hpi": 346.59,
+      "hpi1990Base": 210.84,
+      "hpi2000Base": 164.42
+    },
+    {
+      "state": "TX",
+      "county": "Rockwall",
+      "countyFips": "48397",
+      "year": 2022,
+      "annualChangeBps": 2346,
+      "hpi": 558.45,
+      "hpi1990Base": 339.72,
+      "hpi2000Base": 264.93
+    },
+    {
+      "state": "TX",
+      "county": "Rockwall",
+      "countyFips": "48397",
+      "year": 2025,
+      "annualChangeBps": -87,
+      "hpi": 572.66,
+      "hpi1990Base": 348.36,
+      "hpi2000Base": 271.67
+    },
+    {
+      "state": "TX",
+      "county": "Travis",
+      "countyFips": "48453",
+      "year": 2017,
+      "annualChangeBps": 720,
+      "hpi": 946.15,
+      "hpi1990Base": 427.41,
+      "hpi2000Base": 227.06
+    },
+    {
+      "state": "TX",
+      "county": "Travis",
+      "countyFips": "48453",
+      "year": 2022,
+      "annualChangeBps": 2164,
+      "hpi": 1649.82,
+      "hpi1990Base": 745.29,
+      "hpi2000Base": 395.93
+    },
+    {
+      "state": "TX",
+      "county": "Travis",
+      "countyFips": "48453",
+      "year": 2025,
+      "annualChangeBps": -170,
+      "hpi": 1484.77,
+      "hpi1990Base": 670.73,
+      "hpi2000Base": 356.32
+    },
+    {
+      "state": "TX",
+      "county": "Waller",
+      "countyFips": "48473",
+      "year": 2017,
+      "annualChangeBps": 588,
+      "hpi": 244.25,
+      "hpi1990Base": null,
+      "hpi2000Base": 186.76
+    },
+    {
+      "state": "TX",
+      "county": "Waller",
+      "countyFips": "48473",
+      "year": 2022,
+      "annualChangeBps": 1568,
+      "hpi": 361.4,
+      "hpi1990Base": null,
+      "hpi2000Base": 276.34
+    },
+    {
+      "state": "TX",
+      "county": "Waller",
+      "countyFips": "48473",
+      "year": 2025,
+      "annualChangeBps": 433,
+      "hpi": 435.41,
+      "hpi1990Base": null,
+      "hpi2000Base": 332.93
+    },
+    {
+      "state": "TX",
+      "county": "Williamson",
+      "countyFips": "48491",
+      "year": 2017,
+      "annualChangeBps": 672,
+      "hpi": 683.4,
+      "hpi1990Base": 326.51,
+      "hpi2000Base": 184.81
+    },
+    {
+      "state": "TX",
+      "county": "Williamson",
+      "countyFips": "48491",
+      "year": 2022,
+      "annualChangeBps": 2476,
+      "hpi": 1270.44,
+      "hpi1990Base": 606.99,
+      "hpi2000Base": 343.57
+    },
+    {
+      "state": "TX",
+      "county": "Williamson",
+      "countyFips": "48491",
+      "year": 2025,
+      "annualChangeBps": -104,
+      "hpi": 1168.68,
+      "hpi1990Base": 558.37,
+      "hpi2000Base": 316.05
+    },
+    {
+      "state": "UT",
+      "county": "Salt Lake",
+      "countyFips": "49035",
+      "year": 2017,
+      "annualChangeBps": 919,
+      "hpi": 805.17,
+      "hpi1990Base": 371.98,
+      "hpi2000Base": 183.09
+    },
+    {
+      "state": "UT",
+      "county": "Salt Lake",
+      "countyFips": "49035",
+      "year": 2022,
+      "annualChangeBps": 1936,
+      "hpi": 1400.09,
+      "hpi1990Base": 646.82,
+      "hpi2000Base": 318.36
+    },
+    {
+      "state": "UT",
+      "county": "Salt Lake",
+      "countyFips": "49035",
+      "year": 2025,
+      "annualChangeBps": 259,
+      "hpi": 1502.14,
+      "hpi1990Base": 693.97,
+      "hpi2000Base": 341.57
+    },
+    {
+      "state": "VA",
+      "county": "Richmond City",
+      "countyFips": "51760",
+      "year": 2017,
+      "annualChangeBps": 804,
+      "hpi": 760.65,
+      "hpi1990Base": 278.97,
+      "hpi2000Base": 197.92
+    },
+    {
+      "state": "VA",
+      "county": "Richmond City",
+      "countyFips": "51760",
+      "year": 2022,
+      "annualChangeBps": 1533,
+      "hpi": 1155.93,
+      "hpi1990Base": 423.93,
+      "hpi2000Base": 300.77
+    },
+    {
+      "state": "VA",
+      "county": "Richmond City",
+      "countyFips": "51760",
+      "year": 2025,
+      "annualChangeBps": 226,
+      "hpi": 1377.68,
+      "hpi1990Base": 505.26,
+      "hpi2000Base": 358.47
+    },
+    {
+      "state": "WA",
+      "county": "Spokane",
+      "countyFips": "53063",
+      "year": 2017,
+      "annualChangeBps": 917,
+      "hpi": 636.24,
+      "hpi1990Base": 276.61,
+      "hpi2000Base": 180.79
+    },
+    {
+      "state": "WA",
+      "county": "Spokane",
+      "countyFips": "53063",
+      "year": 2022,
+      "annualChangeBps": 1851,
+      "hpi": 1208.9,
+      "hpi1990Base": 525.59,
+      "hpi2000Base": 343.51
+    },
+    {
+      "state": "WA",
+      "county": "Spokane",
+      "countyFips": "53063",
+      "year": 2025,
+      "annualChangeBps": 260,
+      "hpi": 1277.19,
+      "hpi1990Base": 555.28,
+      "hpi2000Base": 362.92
+    },
+    {
+      "state": "WI",
+      "county": "Milwaukee",
+      "countyFips": "55079",
+      "year": 2017,
+      "annualChangeBps": 472,
+      "hpi": 453.22,
+      "hpi1990Base": 206.67,
+      "hpi2000Base": 134.2
+    },
+    {
+      "state": "WI",
+      "county": "Milwaukee",
+      "countyFips": "55079",
+      "year": 2022,
+      "annualChangeBps": 1339,
+      "hpi": 652.81,
+      "hpi1990Base": 297.68,
+      "hpi2000Base": 193.3
+    },
+    {
+      "state": "WI",
+      "county": "Milwaukee",
+      "countyFips": "55079",
+      "year": 2025,
+      "annualChangeBps": 580,
+      "hpi": 816.37,
+      "hpi1990Base": 372.26,
+      "hpi2000Base": 241.73
+    },
+    {
+      "state": "WI",
+      "county": "Washington",
+      "countyFips": "55131",
+      "year": 2017,
+      "annualChangeBps": 439,
+      "hpi": 472.13,
+      "hpi1990Base": 221.81,
+      "hpi2000Base": 134.52
+    },
+    {
+      "state": "WI",
+      "county": "Washington",
+      "countyFips": "55131",
+      "year": 2022,
+      "annualChangeBps": 1402,
+      "hpi": 660.03,
+      "hpi1990Base": 310.09,
+      "hpi2000Base": 188.06
+    },
+    {
+      "state": "WI",
+      "county": "Washington",
+      "countyFips": "55131",
+      "year": 2025,
+      "annualChangeBps": 589,
+      "hpi": 815.26,
+      "hpi1990Base": 383.01,
+      "hpi2000Base": 232.29
+    },
+    {
+      "state": "WI",
+      "county": "Waukesha",
+      "countyFips": "55133",
+      "year": 2017,
+      "annualChangeBps": 484,
+      "hpi": 523.32,
+      "hpi1990Base": 221.94,
+      "hpi2000Base": 140.37
+    },
+    {
+      "state": "WI",
+      "county": "Waukesha",
+      "countyFips": "55133",
+      "year": 2022,
+      "annualChangeBps": 1371,
+      "hpi": 722.49,
+      "hpi1990Base": 306.4,
+      "hpi2000Base": 193.79
+    },
+    {
+      "state": "WI",
+      "county": "Waukesha",
+      "countyFips": "55133",
+      "year": 2025,
+      "annualChangeBps": 536,
+      "hpi": 889.67,
+      "hpi1990Base": 377.3,
+      "hpi2000Base": 238.63
+    }
+  ],
+  "backtest": {
+    "baseVintage": "ACS 2015-2019 5-year",
+    "baseMidpointYear": 2017,
+    "validationVintage": "ACS 2020-2024 5-year",
+    "validationMidpointYear": 2022,
+    "currentYear": 2025,
+    "method": "Trend the base ACS median by FHFA county HPI growth between ACS period midpoints; compare with the non-overlapping validation ACS median.",
+    "results": [
+      {
+        "placeId": "allentown-pa",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 185,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 305,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 166,
+        "baseRelativeMoeBps": 273,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 19347353,
+        "backtestSignedErrorBps": -635,
+        "modeledCurrentCents": 25734015
+      },
+      {
+        "placeId": "scranton-pa",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 151,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 249,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 158,
+        "baseRelativeMoeBps": 260,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 14524496,
+        "backtestSignedErrorBps": -813,
+        "modeledCurrentCents": 19134789
+      },
+      {
+        "placeId": "rochester-ny",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 208,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 342,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 141,
+        "baseRelativeMoeBps": 232,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 12371984,
+        "backtestSignedErrorBps": -1138,
+        "modeledCurrentCents": 18197836
+      },
+      {
+        "placeId": "buffalo-ny",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 202,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 332,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 189,
+        "baseRelativeMoeBps": 311,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 13554479,
+        "backtestSignedErrorBps": -1745,
+        "modeledCurrentCents": 20110728
+      },
+      {
+        "placeId": "syracuse-ny",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 227,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 373,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 108,
+        "baseRelativeMoeBps": 178,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 13631815,
+        "backtestSignedErrorBps": -150,
+        "modeledCurrentCents": 18363605
+      },
+      {
+        "placeId": "albany-ny",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 178,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 293,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 167,
+        "baseRelativeMoeBps": 275,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 23575165,
+        "backtestSignedErrorBps": 45,
+        "modeledCurrentCents": 28985406
+      },
+      {
+        "placeId": "newark-nj",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 177,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 291,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 214,
+        "baseRelativeMoeBps": 352,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 33376897,
+        "backtestSignedErrorBps": -1069,
+        "modeledCurrentCents": 48009556
+      },
+      {
+        "placeId": "wilmington-de",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 248,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 408,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 192,
+        "baseRelativeMoeBps": 315,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 23245299,
+        "backtestSignedErrorBps": 46,
+        "modeledCurrentCents": 27796818
+      },
+      {
+        "placeId": "baltimore-md",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 91,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 149,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 65,
+        "baseRelativeMoeBps": 106,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 20192609,
+        "backtestSignedErrorBps": -1205,
+        "modeledCurrentCents": 25340038
+      },
+      {
+        "placeId": "richmond-va",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 130,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 215,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 119,
+        "baseRelativeMoeBps": 196,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 35028182,
+        "backtestSignedErrorBps": -77,
+        "modeledCurrentCents": 42071842
+      },
+      {
+        "placeId": "raleigh-nc",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 113,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 186,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 81,
+        "baseRelativeMoeBps": 133,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "charlotte-nc",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 67,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 111,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 85,
+        "baseRelativeMoeBps": 139,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 36482946,
+        "backtestSignedErrorBps": -541,
+        "modeledCurrentCents": 45076052
+      },
+      {
+        "placeId": "charleston-sc",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 210,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 346,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 130,
+        "baseRelativeMoeBps": 214,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "atlanta-ga",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 148,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 243,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 163,
+        "baseRelativeMoeBps": 267,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "orlando-fl",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 154,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 253,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 171,
+        "baseRelativeMoeBps": 282,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 38960210,
+        "backtestSignedErrorBps": -114,
+        "modeledCurrentCents": 45497846
+      },
+      {
+        "placeId": "tampa-fl",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 122,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 201,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 123,
+        "baseRelativeMoeBps": 203,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 42094024,
+        "backtestSignedErrorBps": 13,
+        "modeledCurrentCents": 47749302
+      },
+      {
+        "placeId": "columbus-oh",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 79,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 130,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 59,
+        "baseRelativeMoeBps": 96,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "cleveland-oh",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 164,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 270,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 93,
+        "baseRelativeMoeBps": 153,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 10169006,
+        "backtestSignedErrorBps": -30,
+        "modeledCurrentCents": 12418004
+      },
+      {
+        "placeId": "cincinnati-oh",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 204,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 335,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 136,
+        "baseRelativeMoeBps": 224,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 20626348,
+        "backtestSignedErrorBps": -1067,
+        "modeledCurrentCents": 27977757
+      },
+      {
+        "placeId": "pittsburgh-pa",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 149,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 246,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 128,
+        "baseRelativeMoeBps": 210,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 17656880,
+        "backtestSignedErrorBps": -1420,
+        "modeledCurrentCents": 23549350
+      },
+      {
+        "placeId": "indianapolis-in",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 62,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 102,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 60,
+        "baseRelativeMoeBps": 98,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 21664179,
+        "backtestSignedErrorBps": -363,
+        "modeledCurrentCents": 25607730
+      },
+      {
+        "placeId": "nashville-tn",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 86,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 141,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 66,
+        "baseRelativeMoeBps": 108,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 38945219,
+        "backtestSignedErrorBps": -584,
+        "modeledCurrentCents": 44986256
+      },
+      {
+        "placeId": "birmingham-al",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 338,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 556,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 171,
+        "baseRelativeMoeBps": 281,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "new-orleans-la",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 143,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 235,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 98,
+        "baseRelativeMoeBps": 162,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 28723861,
+        "backtestSignedErrorBps": -902,
+        "modeledCurrentCents": 30332566
+      },
+      {
+        "placeId": "houston-tx",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 74,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 122,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 51,
+        "baseRelativeMoeBps": 83,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "dallas-tx",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 104,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 170,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 120,
+        "baseRelativeMoeBps": 198,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "austin-tx",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 88,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 144,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 57,
+        "baseRelativeMoeBps": 93,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "phoenix-az",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 50,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 82,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 46,
+        "baseRelativeMoeBps": 76,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 42920703,
+        "backtestSignedErrorBps": 202,
+        "modeledCurrentCents": 44586547
+      },
+      {
+        "placeId": "las-vegas-nv",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 48,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 78,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 63,
+        "baseRelativeMoeBps": 104,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 45368697,
+        "backtestSignedErrorBps": 603,
+        "modeledCurrentCents": 47229587
+      },
+      {
+        "placeId": "denver-co",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 66,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 109,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 61,
+        "baseRelativeMoeBps": 101,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 57366437,
+        "backtestSignedErrorBps": -687,
+        "modeledCurrentCents": 62611126
+      },
+      {
+        "placeId": "colorado-springs-co",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 40,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 67,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 52,
+        "baseRelativeMoeBps": 86,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 45814045,
+        "backtestSignedErrorBps": 122,
+        "modeledCurrentCents": 46473137
+      },
+      {
+        "placeId": "salt-lake-city-ut",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 158,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 260,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 137,
+        "baseRelativeMoeBps": 226,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 54687619,
+        "backtestSignedErrorBps": 137,
+        "modeledCurrentCents": 57882317
+      },
+      {
+        "placeId": "boise-id",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 71,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 116,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 110,
+        "baseRelativeMoeBps": 181,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 50710315,
+        "backtestSignedErrorBps": 460,
+        "modeledCurrentCents": 50044654
+      },
+      {
+        "placeId": "portland-or",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 62,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 102,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 56,
+        "baseRelativeMoeBps": 92,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "spokane-wa",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 75,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 124,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 81,
+        "baseRelativeMoeBps": 133,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 35645297,
+        "backtestSignedErrorBps": -194,
+        "modeledCurrentCents": 38403389
+      },
+      {
+        "placeId": "sacramento-ca",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 107,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 177,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 70,
+        "baseRelativeMoeBps": 114,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 51971368,
+        "backtestSignedErrorBps": 265,
+        "modeledCurrentCents": 52273194
+      },
+      {
+        "placeId": "fresno-ca",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 80,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 132,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 67,
+        "baseRelativeMoeBps": 111,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 37989884,
+        "backtestSignedErrorBps": 136,
+        "modeledCurrentCents": 41500880
+      },
+      {
+        "placeId": "minneapolis-mn",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 71,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 117,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 76,
+        "baseRelativeMoeBps": 126,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 34264613,
+        "backtestSignedErrorBps": -540,
+        "modeledCurrentCents": 39262331
+      },
+      {
+        "placeId": "detroit-mi",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 95,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 157,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 108,
+        "baseRelativeMoeBps": 178,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 7116633,
+        "backtestSignedErrorBps": -1518,
+        "modeledCurrentCents": 10058032
+      },
+      {
+        "placeId": "milwaukee-wi",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 89,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 147,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 61,
+        "baseRelativeMoeBps": 100,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "st-louis-mo",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 194,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 319,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 120,
+        "baseRelativeMoeBps": 197,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 19260405,
+        "backtestSignedErrorBps": -248,
+        "modeledCurrentCents": 22296696
+      },
+      {
+        "placeId": "kansas-city-mo",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 83,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 137,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 71,
+        "baseRelativeMoeBps": 116,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "des-moines-ia",
+        "status": "blocked",
+        "blockers": [
+          "multi-county-place"
+        ],
+        "cvBps": 105,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 173,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 90,
+        "baseRelativeMoeBps": 148,
+        "eligibilityStatus": null,
+        "backtestPredictedCents": null,
+        "backtestSignedErrorBps": null,
+        "modeledCurrentCents": null
+      },
+      {
+        "placeId": "omaha-ne",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 58,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 96,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 48,
+        "baseRelativeMoeBps": 78,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 23987529,
+        "backtestSignedErrorBps": -229,
+        "modeledCurrentCents": 28176426
+      },
+      {
+        "placeId": "hamburg-nj",
+        "status": "backtested",
+        "blockers": [],
+        "cvBps": 532,
+        "cvBand": "publish-eligible",
+        "relativeMoeBps": 875,
+        "relativeMoeBand": "indexable",
+        "gateDisagreement": false,
+        "baseCvBps": 333,
+        "baseRelativeMoeBps": 548,
+        "eligibilityStatus": "indexable",
+        "backtestPredictedCents": 26655951,
+        "backtestSignedErrorBps": -511,
+        "modeledCurrentCents": 36295622
+      }
+    ]
+  },
+  "summary": {
+    "placeCount": 45,
+    "backtestedCount": 33,
+    "blockedCount": 12,
+    "blockerCounts": {
+      "multi-county-place": 12
+    },
+    "multiCountyCount": 12,
+    "nameAmbiguousCount": 0,
+    "aliasResolvedCount": 2,
+    "countySetChangedCount": 1,
+    "gateDisagreementCount": 0,
+    "acsParseIssueCodes": {
+      "base": [],
+      "validation": []
+    },
+    "fhfaMissingIndexRowCount": 1057,
+    "backtestAbsError": {
+      "count": 33,
+      "medianAbsErrorBps": 460,
+      "p90AbsErrorBps": 1205,
+      "maxAbsErrorBps": 1745
+    },
+    "backtestSignedErrorMedianBps": -248,
+    "backtestWithin2000BpsCount": 33,
+    "byMetroClass": {
+      "mid-metro": {
+        "count": 13,
+        "medianAbsErrorBps": 194,
+        "p90AbsErrorBps": 1138,
+        "maxAbsErrorBps": 1745
+      },
+      "small-metro": {
+        "count": 1,
+        "medianAbsErrorBps": 813,
+        "p90AbsErrorBps": 813,
+        "maxAbsErrorBps": 813
+      },
+      "large-metro": {
+        "count": 18,
+        "medianAbsErrorBps": 541,
+        "p90AbsErrorBps": 1420,
+        "maxAbsErrorBps": 1518
+      },
+      "small-place": {
+        "count": 1,
+        "medianAbsErrorBps": 511,
+        "p90AbsErrorBps": 511,
+        "maxAbsErrorBps": 511
+      }
+    },
+    "byCvBand": {
+      "publish-eligible": {
+        "count": 33,
+        "medianAbsErrorBps": 460,
+        "p90AbsErrorBps": 1205,
+        "maxAbsErrorBps": 1745
+      },
+      "tool-only": {
+        "count": 0,
+        "medianAbsErrorBps": null,
+        "p90AbsErrorBps": null,
+        "maxAbsErrorBps": null
+      },
+      "excluded": {
+        "count": 0,
+        "medianAbsErrorBps": null,
+        "p90AbsErrorBps": null,
+        "maxAbsErrorBps": null
+      }
+    },
+    "cvBpsRange": {
+      "min": 40,
+      "max": 532
+    },
+    "relativeMoeBpsRange": {
+      "min": 67,
+      "max": 875
+    }
+  },
+  "gateDecision": {
+    "ratifiedAt": "2027-01-01",
+    "decidedBy": "backend + product-manager + legal",
+    "formula": "relativeMoe = marginOfError90 / estimate",
+    "indexableMaxBps": 1500,
+    "toolOnlyMaxBps": 3000,
+    "cvRole": "diagnostic-only-not-a-gate",
+    "rationale": "On the same current vintage all 45 places pass both formulas with wide margin, so the distribution gives no evidence to loosen either threshold. Relative MOE is stricter by the 1.645 factor and is the quantity the displayed range propagates, so gate and range cannot disagree. CV stays recorded as a diagnostic."
+  },
+  "blockers": [
+    "Multi-county places need a ratified weighted county index or explicit exclusion before any displayed value; never pick one county silently.",
+    "ACS dollar values are inflation-adjusted to the final period year while the trend starts at the period midpoint; the dollar-year treatment must be ratified before display. The signed backtest median is negative, consistent with that mismatch, and must not be corrected by an unratified fudge factor.",
+    "Backtest validation is a later ACS survey estimate, not held-out sale prices; no accuracy claim may be made from it.",
+    "Automated download, extraction, diff review, and storage are not built; DynamoDB provisioning remains gated on Donray approval in #141.",
+    "Tax, insurance, closing, utilities, and mortgage-rate inputs remain sample or assumption based; a real price alone does not widen what may be displayed.",
+    "Census and FHFA attribution, including the FHFA non-endorsement notice, must be placed wherever a derived value is ever shown.",
+    "SERP review, unique intros, and nearby coverage gates in data/launch-places.json are untouched by this snapshot; no candidate is launch-ready."
+  ]
+}

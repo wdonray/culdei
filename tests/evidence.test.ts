@@ -25,8 +25,9 @@ interface LaunchPlaces {
 interface EvidenceGates {
   modelledPrice: {
     gates: {
-      acsCoefficientOfVariationPublishMax: number;
-      acsCoefficientOfVariationToolOnlyMax: number;
+      relativeMarginOfErrorIndexableMax: number;
+      relativeMarginOfErrorToolOnlyMax: number;
+      cvRole: string;
     };
   };
   insurance: {
@@ -102,13 +103,16 @@ describe("launch place candidates (#119)", () => {
 });
 
 describe("evidence gates (#118)", () => {
-  it("orders ACS CV thresholds publish < tool-only < 1", () => {
+  it("orders ratified relative-MOE thresholds indexable < tool-only < 1", () => {
     const gates = evidence.modelledPrice.gates;
-    expect(gates.acsCoefficientOfVariationPublishMax).toBeGreaterThan(0);
-    expect(gates.acsCoefficientOfVariationPublishMax).toBeLessThan(
-      gates.acsCoefficientOfVariationToolOnlyMax,
+    expect(gates.relativeMarginOfErrorIndexableMax).toBeGreaterThan(0);
+    expect(gates.relativeMarginOfErrorIndexableMax).toBeLessThan(
+      gates.relativeMarginOfErrorToolOnlyMax,
     );
-    expect(gates.acsCoefficientOfVariationToolOnlyMax).toBeLessThan(1);
+    expect(gates.relativeMarginOfErrorToolOnlyMax).toBeLessThan(1);
+    // CV is a diagnostic only since the Jan 1, 2027 ratification;
+    // it must not come back as a second gate.
+    expect(gates.cvRole).toBe("diagnostic-only-not-a-gate");
   });
 
   it("keeps insurance bands ordered and positive", () => {
