@@ -30,7 +30,7 @@ withDefaults(
   },
 );
 
-defineEmits<{ "update:modelValue": [value: string] }>();
+defineEmits<{ "update:modelValue": [value: string]; blur: [] }>();
 </script>
 
 <template>
@@ -57,6 +57,7 @@ defineEmits<{ "update:modelValue": [value: string] }>();
         @input="
           $emit('update:modelValue', ($event.target as HTMLInputElement).value)
         "
+        @blur="$emit('blur')"
       />
       <span v-if="suffix" class="input-suffix" aria-hidden="true">
         {{ suffix }}

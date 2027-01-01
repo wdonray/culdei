@@ -125,7 +125,7 @@ test("invalid budget shows one-line error without layout shift or losing result"
   await page
     .getByRole("button", { name: "Update the result for Hamburg" })
     .click();
-  await expect(page.getByText("Enter a monthly budget.")).toBeVisible();
+  await expect(page.getByText("Use numbers only, like 3,500.")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
   ).toBeVisible();
@@ -139,9 +139,7 @@ test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
-  await expect(
-    page.getByText("Enter a covered city and state, like Phoenix, AZ."),
-  ).toBeVisible();
+  await expect(page.getByText("That place is not covered yet.")).toBeVisible();
   await expect(page.getByLabel("Place", { exact: true })).toBeFocused();
 
   await page.route("**/api/calculate", (route) =>
@@ -194,7 +192,7 @@ test("appearance segmented toggle persists and budget stays local", async ({
     .click();
   await expect(page.getByText(/Result ready below/)).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Monthly budget")).toHaveValue("4000");
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("4,000");
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await expect(page.getByRole("radio", { name: "Dark" })).toHaveAttribute(
     "aria-checked",

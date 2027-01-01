@@ -17,6 +17,18 @@ import {
   cashBand,
   monthlyBand,
 } from "~/composables/verdict";
+import {
+  budgetError,
+  cashError,
+  formatMoneyEntry,
+  locationErrorMessage,
+  normalizePlaceInput,
+  parseSavedInputs,
+  placeLabel,
+  resolvePlaceMatches,
+  roundCoordinate,
+  type PlaceOption,
+} from "~/composables/homepageTool";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { track } from "~/composables/useAnalytics";
 import { buildSeo, isStaleData } from "~/data/site";
@@ -62,9 +74,13 @@ usePageSeo(
 // Empty start (#187): no prefilled place, budget, or cash. Examples
 // live in placeholder attributes only. Saved inputs restore below.
 const placeInput = ref("");
-const resolvedPlace = ref<{ id: string; name: string; state: string } | null>(
-  null,
-);
+const resolvedPlace = ref<PlaceOption | null>(null);
+const placeField = ref<{
+  openWith: (matches: PlaceOption[]) => void;
+  close: () => void;
+} | null>(null);
+const locating = ref(false);
+const hasSaved = ref(false);
 const budgetInput = ref("");
 const cashInput = ref("");
 const rateInput = ref("7.21");
@@ -98,8 +114,9 @@ const currentRequest = computed<CalculateRequest | null>(() => {
   if (
     !placeId ||
     monthlyBudgetCents === null ||
-    monthlyBudgetCents < 10_000 ||
+    budgetError(budgetInput.value) ||
     cashCents === null ||
+    cashError(cashInput.value) ||
     rateBps === null ||
     (utilitiesInput.value.trim() && utilitiesCents === null) ||
     (hoaInput.value.trim() && hoaCents === null) ||
@@ -159,8 +176,8 @@ const status = computed(() => {
   if (hasSubmitted.value) return "Result ready below.";
   const fieldsReady =
     placeInput.value.trim() !== "" &&
-    (parseMoneyInput(budgetInput.value) ?? 0) >= 10_000 &&
-    parseMoneyInput(cashInput.value) !== null;
+    !budgetError(budgetInput.value) &&
+    !cashError(cashInput.value);
   return fieldsReady
     ? "Your numbers are ready. See the result."
     : "Enter your place, budget, and cash.";
@@ -178,20 +195,21 @@ const cashHint = computed(() => {
   if (cents === null || cents < 50_000_000) return "";
   return "Check for an extra zero.";
 });
+// Programmatic field changes (locate, clear, restore) set their own
+// status sentence; the watcher must not wipe it on the same flush.
+let keepStatusOnNextInputChange = false;
 watch([placeInput, budgetInput, cashInput], () => {
-  statusOverride.value = "";
+  if (keepStatusOnNextInputChange) {
+    keepStatusOnNextInputChange = false;
+  } else {
+    statusOverride.value = "";
+  }
   resultUpdated.value = false;
   // Errors clear live once the field is fixed; empty stays guidance, not red,
   // until a submit attempt.
   if (errors.place && currentRequest.value) errors.place = "";
-  if (
-    errors.budget &&
-    parseMoneyInput(budgetInput.value) !== null &&
-    (parseMoneyInput(budgetInput.value) ?? 0) >= 10_000
-  )
-    errors.budget = "";
-  if (errors.cash && parseMoneyInput(cashInput.value) !== null)
-    errors.cash = "";
+  if (errors.budget && !budgetError(budgetInput.value)) errors.budget = "";
+  if (errors.cash && !cashError(cashInput.value)) errors.cash = "";
   if (placeMatchesResolved(placeInput.value)) errors.place = "";
 });
 
@@ -218,13 +236,15 @@ const placeholderCopy = computed(() =>
 
 onMounted(() => {
   // A bare hash reveals nothing; only the user's own saved inputs
-  // restore, and they recalculate below.
+  // restore, and they recalculate below. Restore never steals
+  // focus, even when the saved place is no longer covered (#133).
   const saved = readSavedInputs();
   if (!saved) return;
+  hasSaved.value = true;
   placeInput.value = saved.place;
   budgetInput.value = saved.budget;
   cashInput.value = saved.cash;
-  void submit(false);
+  void submit(false, false);
 });
 
 function readSavedInputs(): {
@@ -234,32 +254,25 @@ function readSavedInputs(): {
 } | null {
   try {
     const raw = localStorage.getItem("culdei-inputs");
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const record = parsed as Record<string, unknown>;
-    if (
-      typeof record.place !== "string" ||
-      typeof record.budget !== "string" ||
-      typeof record.cash !== "string" ||
-      record.place.length > 80 ||
-      parseMoneyInput(record.budget) === null ||
-      parseMoneyInput(record.cash) === null
-    ) {
-      return null;
+    const saved = parseSavedInputs(raw);
+    if (raw && !saved) {
+      // Corrupt or out-of-bounds saved data is discarded whole.
+      try {
+        localStorage.removeItem("culdei-inputs");
+      } catch {
+        // Storage is unavailable; the empty start still stands.
+      }
     }
-    return {
-      place: record.place,
-      budget: record.budget,
-      cash: record.cash,
-    };
+    return saved;
   } catch {
+    // Blocked storage: empty start, no error shown on load.
     return null;
   }
 }
 
 function saveInputs(): void {
   try {
+    // Place name and money only. Coordinates are never saved.
     localStorage.setItem(
       "culdei-inputs",
       JSON.stringify({
@@ -268,69 +281,150 @@ function saveInputs(): void {
         cash: cashInput.value,
       }),
     );
+    hasSaved.value = true;
   } catch {
     statusOverride.value = "This browser could not save your numbers.";
   }
 }
 
+/**
+ * Clear saved numbers resets storage and screen (#133): on a shared
+ * device the numbers must not stay visible after clearing.
+ */
 function clearSaved(): void {
   try {
     localStorage.removeItem("culdei-inputs");
   } catch {
     // Nothing to clear if storage is unavailable.
   }
+  hasSaved.value = false;
+  keepStatusOnNextInputChange = true;
+  placeInput.value = "";
+  budgetInput.value = "";
+  cashInput.value = "";
+  resolvedPlace.value = null;
+  errors.place = "";
+  errors.budget = "";
+  errors.cash = "";
+  result.value = null;
+  lastSubmitted.value = null;
+  hasSubmitted.value = false;
+  resultRevealed.value = false;
+  resultUpdated.value = false;
+  statusOverride.value = "Saved numbers cleared.";
+  document.getElementById("place")?.focus();
+}
+
+function onPlaceSelect(place: PlaceOption): void {
+  resolvedPlace.value = place;
+  errors.place = "";
 }
 
 function placeMatchesResolved(input: string): boolean {
-  const place = input.trim().toLowerCase();
-  const resolved = resolvedPlace.value;
-  if (!resolved) return false;
+  // Label or ZIP only: a bare name may be ambiguous (Springfield),
+  // so it must never keep an earlier resolution alive. Submit
+  // resolves bare names through search and normalizes to the label.
+  if (!resolvedPlace.value) return false;
+  const normalized = normalizePlaceInput(input).toLowerCase();
   return (
-    place === `${resolved.name}, ${resolved.state}`.toLowerCase() ||
-    place === resolved.name.toLowerCase() ||
-    (resolved.id === "hamburg-nj" && place === "07419")
+    normalized === placeLabel(resolvedPlace.value).toLowerCase() ||
+    (resolvedPlace.value.zip !== "" && normalized === resolvedPlace.value.zip)
   );
 }
 
-async function resolvePlaceInput(): Promise<boolean> {
-  if (placeMatchesResolved(placeInput.value)) return true;
+type PlaceOutcome = "resolved" | "ambiguous" | "uncovered" | "failed";
+
+async function resolvePlaceInput(): Promise<PlaceOutcome> {
+  if (placeMatchesResolved(placeInput.value)) return "resolved";
+  if (!normalizePlaceInput(placeInput.value)) return "uncovered";
   try {
-    const input = placeInput.value.trim().toLowerCase();
+    const input = normalizePlaceInput(placeInput.value);
     // Search by full entry, then by name part: sample-mode search
     // matches names/ZIPs, not "City, ST" strings.
-    const queries = [
-      placeInput.value.trim(),
-      placeInput.value.split(",")[0]?.trim() ?? "",
-    ].filter((q, i, all) => q && all.indexOf(q) === i);
-    let places: { id: string; name: string; state: string; zip: string }[] = [];
+    const queries = [input, input.split(",")[0]?.trim() ?? ""].filter(
+      (q, i, all) => q && all.indexOf(q) === i,
+    );
+    let places: PlaceOption[] = [];
     for (const q of queries) {
-      const response = await $fetch<{ places: typeof places }>("/api/places", {
+      const response = await $fetch<{ places: PlaceOption[] }>("/api/places", {
         query: { q },
       });
       places = response.places;
       if (places.length) break;
     }
-    const exact = places.filter(
-      (place) =>
-        input === `${place.name}, ${place.state}`.toLowerCase() ||
-        input === place.name.toLowerCase() ||
-        (place.zip !== "" && input === place.zip),
-    );
-    if (exact.length === 1) {
-      resolvedPlace.value = {
-        id: exact[0]!.id,
-        name: exact[0]!.name,
-        state: exact[0]!.state,
-      };
-      return true;
+    const resolution = resolvePlaceMatches(input, places);
+    if (resolution.kind === "resolved") {
+      resolvedPlace.value = resolution.place;
+      return "resolved";
     }
+    if (resolution.kind === "ambiguous") {
+      // Same name, several states: let the user choose from the
+      // listbox instead of guessing or erroring generically.
+      placeField.value?.openWith(resolution.matches);
+      return "ambiguous";
+    }
+    return "uncovered";
   } catch {
-    // Resolution failure is a validation error below, not a crash.
+    // A failed check is not "not covered": wording tells the user
+    // to retry rather than retype a correct place.
+    return "failed";
   }
-  return false;
 }
 
-function validate(): CalculateRequest | null {
+/**
+ * Location runs only from the place field button press, never on
+ * load. Coordinates are rounded to about 1 km before sending, used
+ * once to find the nearest covered place, and never saved.
+ */
+function locate(): void {
+  if (locating.value) return;
+  if (!("geolocation" in navigator)) {
+    statusOverride.value = "Location is unavailable. Type your place instead.";
+    return;
+  }
+  locating.value = true;
+  statusOverride.value = "Finding your place.";
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      void (async () => {
+        try {
+          const response = await $fetch<{ place: PlaceOption | null }>(
+            "/api/nearest-place",
+            {
+              method: "POST",
+              body: {
+                lat: roundCoordinate(position.coords.latitude),
+                lng: roundCoordinate(position.coords.longitude),
+              },
+            },
+          );
+          if (response.place) {
+            resolvedPlace.value = response.place;
+            keepStatusOnNextInputChange = true;
+            placeInput.value = placeLabel(response.place);
+            errors.place = "";
+            statusOverride.value = `Nearest covered place: ${placeLabel(response.place)}.`;
+          } else {
+            statusOverride.value =
+              "No covered place near you yet. Type a place instead.";
+          }
+        } catch {
+          statusOverride.value =
+            "We could not check your location. Type your place instead.";
+        } finally {
+          locating.value = false;
+        }
+      })();
+    },
+    (error) => {
+      locating.value = false;
+      statusOverride.value = locationErrorMessage(error.code);
+    },
+    { timeout: 10_000, maximumAge: 300_000 },
+  );
+}
+
+function validate(placeOutcome: PlaceOutcome): CalculateRequest | null {
   const placeId =
     placeMatchesResolved(placeInput.value) && resolvedPlace.value
       ? resolvedPlace.value.id
@@ -350,14 +444,15 @@ function validate(): CalculateRequest | null {
 
   errors.place = placeId
     ? ""
-    : "Enter a covered city and state, like Phoenix, AZ.";
-  errors.budget =
-    monthlyBudgetCents === null
-      ? "Enter a monthly budget."
-      : monthlyBudgetCents >= 10_000
-        ? ""
-        : "Enter at least $100 per month.";
-  errors.cash = cashCents !== null ? "" : "Enter cash available.";
+    : placeOutcome === "ambiguous"
+      ? `Choose which ${normalizePlaceInput(placeInput.value).split(",")[0]}.`
+      : placeOutcome === "failed"
+        ? "We could not check that place. Try again."
+        : placeInput.value.trim()
+          ? "That place is not covered yet."
+          : "Enter a city and state, like Phoenix, AZ.";
+  errors.budget = budgetError(budgetInput.value);
+  errors.cash = cashError(cashInput.value);
 
   if (
     !placeId ||
@@ -365,7 +460,8 @@ function validate(): CalculateRequest | null {
     cashCents === null ||
     rateBps === null ||
     (utilitiesInput.value.trim() && utilitiesCents === null) ||
-    errors.budget
+    errors.budget ||
+    errors.cash
   ) {
     statusOverride.value = "Check the highlighted fields.";
     return null;
@@ -381,18 +477,31 @@ function validate(): CalculateRequest | null {
   };
 }
 
-async function submit(scrollToResult = true): Promise<void> {
+async function submit(
+  scrollToResult = true,
+  focusErrors = true,
+): Promise<void> {
   if (pending.value) return;
-  await resolvePlaceInput();
-  const request = validate();
+  const placeOutcome = await resolvePlaceInput();
+  const request = validate(placeOutcome);
   if (!request) {
-    const firstError = errors.place
-      ? "place"
-      : errors.budget
-        ? "budget"
-        : "cash";
-    document.getElementById(firstError)?.focus();
+    if (focusErrors) {
+      const firstError = errors.place
+        ? "place"
+        : errors.budget
+          ? "budget"
+          : "cash";
+      document.getElementById(firstError)?.focus();
+    }
     return;
+  }
+  placeField.value?.close();
+  if (
+    resolvedPlace.value &&
+    placeInput.value !== placeLabel(resolvedPlace.value)
+  ) {
+    keepStatusOnNextInputChange = true;
+    placeInput.value = placeLabel(resolvedPlace.value);
   }
   pending.value = true;
   resultUpdated.value = false;
@@ -553,15 +662,13 @@ function applyAssumptions(values: {
         <h2 class="tool-title">Your numbers</h2>
         <p class="tool-sub">Your numbers. Nothing is prefilled.</p>
 
-        <MoneyField
-          id="place"
+        <PlaceField
+          ref="placeField"
           v-model="placeInput"
-          label="Place"
-          description="City and state, or ZIP"
-          placeholder="Phoenix, AZ"
-          inputmode="text"
-          autocomplete="off"
           :error="errors.place"
+          :locating="locating"
+          @select="onPlaceSelect"
+          @locate="locate"
         />
 
         <div class="money-row">
@@ -575,6 +682,7 @@ function applyAssumptions(values: {
             prefix="$"
             :error="errors.budget"
             :hint="budgetHint"
+            @blur="budgetInput = formatMoneyEntry(budgetInput)"
           />
           <MoneyField
             id="cash"
@@ -586,13 +694,24 @@ function applyAssumptions(values: {
             prefix="$"
             :error="errors.cash"
             :hint="cashHint"
+            @blur="cashInput = formatMoneyEntry(cashInput)"
           />
         </div>
 
-        <p class="privacy-note">
-          Not stored or logged. Saved only in this browser.
-          <a href="/privacy">Privacy</a>
-        </p>
+        <div class="privacy-row">
+          <p class="privacy-note">
+            Not stored or logged. Saved only in this browser.
+            <a href="/privacy">Privacy</a>
+          </p>
+          <button
+            v-if="hasSaved"
+            type="button"
+            class="clear-saved-button"
+            @click="clearSaved"
+          >
+            Clear saved numbers
+          </button>
+        </div>
 
         <button
           class="primary-button"

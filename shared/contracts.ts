@@ -156,6 +156,12 @@ export const DEFAULT_REQUEST: CalculateRequest = {
   priceCents: null,
 };
 
+/** Input bounds shared by the API contract and the homepage fields (#133). */
+export const BUDGET_MIN_CENTS = 10_000;
+export const BUDGET_MAX_CENTS = 5_000_000;
+export const CASH_MIN_CENTS = 0;
+export const CASH_MAX_CENTS = 100_000_000;
+
 const CALCULATE_REQUEST_KEYS = new Set([
   "placeId",
   "monthlyBudgetCents",
@@ -183,8 +189,12 @@ export function isCalculateRequest(value: unknown): value is CalculateRequest {
     typeof request.placeId === "string" &&
     request.placeId.length <= 64 &&
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(request.placeId) &&
-    isIntegerInRange(request.monthlyBudgetCents, 10_000, 5_000_000) &&
-    isIntegerInRange(request.cashCents, 0, 100_000_000) &&
+    isIntegerInRange(
+      request.monthlyBudgetCents,
+      BUDGET_MIN_CENTS,
+      BUDGET_MAX_CENTS,
+    ) &&
+    isIntegerInRange(request.cashCents, CASH_MIN_CENTS, CASH_MAX_CENTS) &&
     isIntegerInRange(request.rateBps, 0, 2_000) &&
     (request.utilitiesCents === undefined ||
       request.utilitiesCents === null ||
