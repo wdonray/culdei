@@ -7,6 +7,10 @@ import {
   PhWarningCircle,
 } from "@phosphor-icons/vue";
 import { DEFAULT_REQUEST, type CalculateResponse } from "#shared/contracts";
+import {
+  OUTBOUND_LINK_REL,
+  renderableListingLinks,
+} from "#shared/trust-contracts";
 import { formatMoney, parseMoneyInput } from "~/composables/format";
 import { usePageSeo } from "~/composables/usePageSeo";
 import {
@@ -16,6 +20,9 @@ import {
   placeSeo,
   placeShareText,
 } from "~/data/site";
+
+// Zero-link fallback: renders nothing if no listing link is allowed.
+const listingLink = renderableListingLinks()[0];
 
 const route = useRoute();
 const slug = typeof route.params.slug === "string" ? route.params.slug : "";
@@ -429,9 +436,9 @@ async function copyShareText(): Promise<void> {
           <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
         </form>
 
-        <p class="share-note place-outbound">
+        <p v-if="listingLink" class="share-note place-outbound">
           Culdei does not list homes.
-          <a href="https://www.homes.com/" target="_blank" rel="noopener"
+          <a :href="listingLink.url" target="_blank" :rel="OUTBOUND_LINK_REL"
             >See current listings on Homes.com<span class="sr-only">
               (opens in new tab)</span
             ></a
