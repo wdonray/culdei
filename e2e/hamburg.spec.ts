@@ -1,6 +1,35 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator } from "@playwright/test";
 
+// The page smooth-scrolls (CSS scroll-behavior plus explicit smooth
+// scrolls on submit/tab reveal). Measuring geometry mid-animation is
+// the CI flake class behind #120: local runs settle fast, contended
+// CI runners do not. Wait for scrollY to hold still across frames
+// instead of sleeping a guessed duration.
+async function waitForScrollSettled(page: import("@playwright/test").Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = window.scrollY;
+        let stableFrames = 0;
+        let frames = 0;
+        const tick = () => {
+          frames += 1;
+          if (window.scrollY === last) {
+            stableFrames += 1;
+            if (stableFrames >= 10) return resolve();
+          } else {
+            last = window.scrollY;
+            stableFrames = 0;
+          }
+          if (frames >= 900) return resolve();
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
 async function revealResult(page: import("@playwright/test").Page) {
   await page.goto("/");
   await expect(page.getByText("2 · Your result")).toBeVisible();
@@ -13,6 +42,7 @@ async function revealResult(page: import("@playwright/test").Page) {
   await expect(
     page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
   ).toBeVisible();
+  await waitForScrollSettled(page);
 }
 
 async function documentY(locator: Locator): Promise<number> {
@@ -276,7 +306,8 @@ test("result tabs stick without a bottom summary sandwich", async ({
   await expect(page.getByTestId("sticky-summary")).toHaveCount(0);
   const tabs = page.getByRole("tablist", { name: "Result details" });
   await tabs.scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollBy(0, 600));
+  await page.evaluate(() => window.scrollBy({ top: 600, behavior: "instant" }));
+  await waitForScrollSettled(page);
   await expect(tabs).toBeInViewport();
   const box = (await tabs.boundingBox())!;
   expect(box.y).toBeLessThanOrEqual(1);
@@ -461,19 +492,25 @@ test("tab click reveals panel only when it is out of view", async ({
 
   // With the panel already meaningfully visible, clicking a tab
   // swaps the panel without yanking the page.
-  await page.evaluate(() => {
-    const tabsEl = document.querySelector(".result-tabs")!;
-    const y = tabsEl.getBoundingClientRect().top + window.scrollY - 200;
-    window.scrollTo({ top: y, behavior: "instant" });
-  });
-  await page.waitForFunction(() => {
-    const tabsEl = document.querySelector(".result-tabs")!;
-    return Math.abs(tabsEl.getBoundingClientRect().top - 200) <= 2;
-  });
+  // Re-aim on every poll: a late font/layout settle in CI can move
+  // the bar after a single scroll, and waiting for an exact offset
+  // that nothing will restore times out instead of converging.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const tabsEl = document.querySelector(".result-tabs")!;
+          const y = tabsEl.getBoundingClientRect().top + window.scrollY - 200;
+          window.scrollTo({ top: y, behavior: "instant" });
+          return Math.abs(tabsEl.getBoundingClientRect().top - 200);
+        }),
+      { timeout: 5000 },
+    )
+    .toBeLessThanOrEqual(2);
   const beforeY = await page.evaluate(() => window.scrollY);
   await page.getByRole("tab", { name: "Cash needed" }).click();
   await expect(page.locator("#panel-cash-needed")).toBeVisible();
-  await page.waitForTimeout(600);
+  await waitForScrollSettled(page);
   const afterY = await page.evaluate(() => window.scrollY);
   expect(Math.abs(afterY - beforeY)).toBeLessThanOrEqual(2);
 
@@ -481,8 +518,8 @@ test("tab click reveals panel only when it is out of view", async ({
   // smooth-scrolls back so the revealed panel top is in view.
   await page.getByRole("tab", { name: "Monthly cost" }).click();
   await expect(page.locator("#panel-breakdown")).toBeVisible();
-  await page.evaluate(() => window.scrollBy(0, 900));
-  await page.waitForTimeout(100);
+  await page.evaluate(() => window.scrollBy({ top: 900, behavior: "instant" }));
+  await waitForScrollSettled(page);
   await page.getByRole("tab", { name: "Nearby places" }).click();
   await expect(page.locator("#panel-places")).toBeVisible();
   await expect
@@ -521,14 +558,14 @@ test("tab click reveals panel only when it is out of view", async ({
   await page
     .getByRole("tab", { name: "Nearby places" })
     .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
-  await page.waitForTimeout(100);
+  await waitForScrollSettled(page);
   const yBeforeArrows = await page.evaluate(() => window.scrollY);
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("tab", { name: "Cash needed" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  await page.waitForTimeout(600);
+  await waitForScrollSettled(page);
   const yAfterArrows = await page.evaluate(() => window.scrollY);
   expect(Math.abs(yAfterArrows - yBeforeArrows)).toBeLessThanOrEqual(2);
 });

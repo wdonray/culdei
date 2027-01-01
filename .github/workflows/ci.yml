@@ -1,12 +1,24 @@
 name: CI
 
-# Manual until Jan 1, 2027 Actions reset. Enable pull_request after first green run.
+# Enabled Jan 1, 2027 after the Actions reset (#120). The first manual
+# run failed on a fragile exact-offset scroll wait in one e2e test;
+# that test now re-aims while polling. Pull requests are gated by the
+# same check that gates local merges (npm run check).
 on:
+  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
