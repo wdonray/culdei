@@ -461,15 +461,21 @@ test("tab click reveals panel only when it is out of view", async ({
 
   // With the panel already meaningfully visible, clicking a tab
   // swaps the panel without yanking the page.
-  await page.evaluate(() => {
-    const tabsEl = document.querySelector(".result-tabs")!;
-    const y = tabsEl.getBoundingClientRect().top + window.scrollY - 200;
-    window.scrollTo({ top: y, behavior: "instant" });
-  });
-  await page.waitForFunction(() => {
-    const tabsEl = document.querySelector(".result-tabs")!;
-    return Math.abs(tabsEl.getBoundingClientRect().top - 200) <= 2;
-  });
+  // Re-aim on every poll: a late font/layout settle in CI can move
+  // the bar after a single scroll, and waiting for an exact offset
+  // that nothing will restore times out instead of converging.
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const tabsEl = document.querySelector(".result-tabs")!;
+          const y = tabsEl.getBoundingClientRect().top + window.scrollY - 200;
+          window.scrollTo({ top: y, behavior: "instant" });
+          return Math.abs(tabsEl.getBoundingClientRect().top - 200);
+        }),
+      { timeout: 5000 },
+    )
+    .toBeLessThanOrEqual(2);
   const beforeY = await page.evaluate(() => window.scrollY);
   await page.getByRole("tab", { name: "Cash needed" }).click();
   await expect(page.locator("#panel-cash-needed")).toBeVisible();
