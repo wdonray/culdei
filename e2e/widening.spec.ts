@@ -156,6 +156,7 @@ test("chart and table views carry the same numbers", async ({ page }) => {
     breakdown.getByRole("rowheader", { name: "Total monthly cost" }),
   ).toBeVisible();
 
+  await page.getByRole("tab", { name: "Cash needed" }).click();
   await page
     .getByRole("group", { name: "Cash view" })
     .getByRole("button", { name: "Table" })

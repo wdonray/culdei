@@ -16,6 +16,13 @@ export default defineNuxtConfig({
         { name: "viewport", content: "width=device-width, initial-scale=1" },
       ],
       htmlAttrs: { lang: "en" },
+      noscript: [
+        {
+          // No-JS: result tabs cannot switch, so show every panel.
+          innerHTML:
+            "<style>.result-panel[hidden]{display:block}.result-tabs{display:none}</style>",
+        },
+      ],
       script: [
         {
           // Pre-paint appearance: no theme flash, system default.

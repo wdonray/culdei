@@ -23,9 +23,13 @@ test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
   await expect(page.getByText("Paid through the lender")).toBeVisible();
   await expect(page.getByText("Other costs of owning")).toBeVisible();
   await expect(page.getByText("Total monthly cost")).toBeVisible();
-  await expect(page.getByText("Cash needed before you move in")).toBeVisible();
-  await expect(page.getByText("Nearby places that cost less")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Move context" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Monthly cost" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Cash needed" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Nearby places" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Move context" })).toBeVisible();
+  // Both verdict axes stay visible above the tabs.
+  await expect(page.getByText("Monthly fit").first()).toBeVisible();
+  await expect(page.getByText("Cash readiness")).toBeVisible();
   await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
   await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
   await expect(page.getByText(/do not store or log them there/)).toBeVisible();
@@ -207,7 +211,7 @@ test("tap targets, input radius, and stacked cash bar meet spec", async ({
     .evaluate((el) => getComputedStyle(el).borderTopLeftRadius);
   expect(radius).toBe("8px");
 
-  await page.locator("#sources summary").click();
+  await page.getByRole("tab", { name: "Move context" }).click();
   const moveLink = page.getByRole("link", {
     name: "Official New Jersey tax information",
   });
@@ -219,6 +223,7 @@ test("tap targets, input radius, and stacked cash bar meet spec", async ({
   );
   expect(linkLeading).toBe("22px");
 
+  await page.getByRole("tab", { name: "Cash needed" }).click();
   const geometry = await page.evaluate(() => {
     const width = (selector: string): number =>
       Number.parseFloat(
@@ -246,48 +251,18 @@ test("tap targets, input radius, and stacked cash bar meet spec", async ({
   await expect(page.getByText("31%")).toBeVisible();
 });
 
-test("mobile sticky summary waits for the verdict and clears the footer", async ({
+test("result tabs stick without a bottom summary sandwich", async ({
   page,
 }) => {
   await page.goto("/");
-  const viewport = page.viewportSize()!;
-  test.skip(viewport.width > 640, "sticky summary is mobile only");
-  const sticky = page.getByTestId("sticky-summary");
-  // Not covering the form on load.
-  await expect(sticky).toBeHidden();
-
-  await page
-    .getByRole("heading", { name: "A stretch, not out of reach." })
-    .scrollIntoViewIfNeeded();
-  await page.evaluate(() => {
-    const heading = document.getElementById("verdict-heading")!;
-    window.scrollTo(
-      0,
-      heading.getBoundingClientRect().top + window.scrollY + 120,
-    );
-  });
-  await expect(sticky).toBeVisible();
-  const stickyBox = (await sticky.boundingBox())!;
-  expect(stickyBox.height).toBeLessThanOrEqual(68);
-  const subBox = (await sticky.locator("small").boundingBox())!;
-  expect(subBox.height).toBeLessThanOrEqual(20);
-
-  // At the very bottom the appearance control sits clear of the bar
-  // and is tappable.
-  await page.evaluate(() =>
-    window.scrollTo(0, document.documentElement.scrollHeight),
-  );
-  await expect(sticky).toBeVisible();
-  const dark = page.getByRole("radio", { name: "Dark" });
-  const darkBox = (await dark.boundingBox())!;
-  const stickyBottomBox = (await sticky.boundingBox())!;
-  expect(darkBox.y + darkBox.height).toBeLessThanOrEqual(stickyBottomBox.y + 1);
-  await dark.click();
-  await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
-
-  // Scrolling back above the verdict hides it again.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(sticky).toBeHidden();
+  await expect(page.getByTestId("sticky-summary")).toHaveCount(0);
+  const tabs = page.getByRole("tablist", { name: "Result details" });
+  await tabs.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, 600));
+  await expect(tabs).toBeInViewport();
+  const box = (await tabs.boundingBox())!;
+  expect(box.y).toBeLessThanOrEqual(1);
+  expect(box.height).toBeLessThanOrEqual(68);
 });
 
 test("never lost: CTA scrolls to focused result and dirty state is clear", async ({
@@ -323,17 +298,78 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
   ).toBeVisible();
   await expect(page.getByText(/Your numbers changed/).first()).toBeVisible();
   await expect(page.getByText("2 · Previous result")).toBeVisible();
-  await page.getByRole("link", { name: "Cash needed" }).click();
-  await expect(page.locator("#cash-heading")).toBeFocused();
-  await expect(page.locator("#cash-heading")).toBeInViewport();
+  await page.getByRole("tab", { name: "Cash needed" }).click();
+  await expect(page.locator("#panel-cash-needed")).toBeVisible();
+  await expect(page.locator("#panel-breakdown")).toBeHidden();
 });
 
-test("never lost: result nav opens nearby detail with three places first", async ({
-  page,
-}) => {
+test("never lost: nearby tab shows three places first", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Nearby places" }).click();
+  await page.getByRole("tab", { name: "Nearby places" }).click();
   await expect(page.locator(".nearby-card")).toHaveCount(3);
   await page.getByRole("button", { name: "Show 2 more places" }).click();
   await expect(page.locator(".nearby-card")).toHaveCount(5);
+});
+
+test("never lost: tabs control one panel with keyboard and hash", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const monthly = page.getByRole("tab", { name: "Monthly cost" });
+  const cash = page.getByRole("tab", { name: "Cash needed" });
+  const nearby = page.getByRole("tab", { name: "Nearby places" });
+  await expect(monthly).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#panel-breakdown")).toBeVisible();
+  await expect(page.locator("#panel-cash-needed")).toBeHidden();
+
+  await cash.click();
+  await expect(cash).toHaveAttribute("aria-selected", "true");
+  await expect(monthly).toHaveAttribute("aria-selected", "false");
+  await expect(page.locator("#panel-cash-needed")).toBeVisible();
+  await expect(page.locator("#panel-breakdown")).toBeHidden();
+  await expect(page).toHaveURL(/#cash-needed$/);
+
+  // APG automatic activation: arrows move and select, Home/End jump.
+  await cash.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(nearby).toBeFocused();
+  await expect(nearby).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#panel-places")).toBeVisible();
+  await page.keyboard.press("Home");
+  await expect(monthly).toBeFocused();
+  await expect(page.locator("#panel-breakdown")).toBeVisible();
+
+  // Arrow browsing replaced the hash, so Back returns to the
+  // no-hash entry and the default Monthly panel.
+  await page.goBack();
+  await expect(monthly).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#panel-breakdown")).toBeVisible();
+
+  const noSidewaysScroll = await page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+  expect(noSidewaysScroll).toBe(true);
+});
+
+test("never lost: hash deep link opens the cash panel", async ({ page }) => {
+  await page.goto("/#cash-needed");
+  await expect(page.getByRole("tab", { name: "Cash needed" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.locator("#panel-cash-needed")).toBeVisible();
+});
+
+test("result tabs print every panel", async ({ page }) => {
+  await page.goto("/");
+  await page.emulateMedia({ media: "print" });
+  for (const id of [
+    "#panel-breakdown",
+    "#panel-cash-needed",
+    "#panel-places",
+    "#panel-sources",
+  ]) {
+    await expect(page.locator(id)).toBeVisible();
+  }
+  await expect(page.getByText(/education only/)).toBeVisible();
 });

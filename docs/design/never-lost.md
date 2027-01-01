@@ -20,22 +20,31 @@ Donray himself should not get lost in his own app.
   and header navigation, and a clear path to Check a place.
 - What is optional detail? Progressive disclosure after the answer:
   breakdown, cash, nearby, move context, assumptions, share.
+- Result detail is summary plus in-page tabs, not a segmented control
+  and not anchor scrollspy. Both verdict axes stay visible in summary
+  tiles above the tab bar; one panel shows at a time (Monthly, Cash,
+  Nearby, Context) with a Next footer guiding the reading order.
+  Panels stay in the DOM hidden, never unmounted, for print,
+  find-in-page, and crawling; print expands every panel. Assumptions,
+  share, sources, and the disclaimer stay below the panels, always
+  visible. Change numbers is an escape link, never a fifth tab. The
+  tab bar sticks; there is no bottom sticky summary sandwiching content.
 - Reduced motion and 390px: instant scroll, no spinner motion, one-line
   status, targets at least 44px, no sideways scroll.
 
 ## Screen audit
 
-| Screen or state       | Orientation                                         | Next action                                            |
-| --------------------- | --------------------------------------------------- | ------------------------------------------------------ |
-| Home sample           | Step 1 Check a place, sample status                 | See the result for Hamburg                             |
-| Home edited           | Dirty status and Update label                       | Update the result                                      |
-| Home pending          | Spinner, Calculating, aria-busy                     | Wait, focus stays on button                            |
-| Home validation       | One-line field error                                | Fix focused first error                                |
-| Home result           | Step 2 result, headline, next-step line, result nav | Monthly cost, cash, nearby, context, or Change numbers |
-| Assumptions           | Dialog title, Cancel and Done                       | Done recalculates, Cancel or Escape returns focus      |
-| Place page            | Breadcrumb, answer, stats, Next step form           | See my answer, then full breakdown                     |
-| Guides                | Guide list with read time                           | Read a guide or Check a place                          |
-| Guide and trust pages | Tabs or byline, sections                            | Check a place or Read the guides                       |
-| Error and stale       | Plain title, cause, preserved entries               | Try again or Check a place                             |
-| Mobile menu           | Expanded state, current page                        | Choose a page or Escape to return focus                |
-| Appearance            | Radiogroup, checked option                          | Arrow keys or tap Automatic, Light, Dark               |
+| Screen or state       | Orientation                                  | Next action                                       |
+| --------------------- | -------------------------------------------- | ------------------------------------------------- |
+| Home sample           | Step 1 Check a place, sample status          | See the result for Hamburg                        |
+| Home edited           | Dirty status and Update label                | Update the result                                 |
+| Home pending          | Spinner, Calculating, aria-busy              | Wait, focus stays on button                       |
+| Home validation       | One-line field error                         | Fix focused first error                           |
+| Home result           | Step 2 result, headline, summary tiles, tabs | Monthly, Cash, Nearby, Context, or Change numbers |
+| Assumptions           | Dialog title, Cancel and Done                | Done recalculates, Cancel or Escape returns focus |
+| Place page            | Breadcrumb, answer, stats, Next step form    | See my answer, then full breakdown                |
+| Guides                | Guide list with read time                    | Read a guide or Check a place                     |
+| Guide and trust pages | Tabs or byline, sections                     | Check a place or Read the guides                  |
+| Error and stale       | Plain title, cause, preserved entries        | Try again or Check a place                        |
+| Mobile menu           | Expanded state, current page                 | Choose a page or Escape to return focus           |
+| Appearance            | Radiogroup, checked option                   | Arrow keys or tap Automatic, Light, Dark          |
