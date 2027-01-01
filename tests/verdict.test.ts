@@ -144,7 +144,7 @@ describe("copy guardrails", () => {
     expect(all).not.toContain("—");
     expect(all.toLowerCase()).not.toContain("not sent to a server");
     expect(all.toLowerCase()).not.toMatch(/\bcalm\b/);
-    expect(all).toContain("Sent to calculate");
+    expect(all).toContain("Saved only in this browser");
     expect(all).toContain("Not stored or logged");
     expect(all).toContain("kul-DAY. Can you afford to live there?");
     expect(all).toContain("Can you");

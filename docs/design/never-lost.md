@@ -138,8 +138,16 @@ Donray flagged too much unnecessary copy. Audit verdict: homepage
 duplication, not volume everywhere; guides/trust keep substance.
 Say each trust fact once per surface at the decision point. Panel
 headings do not get narrating intro sentences. Privacy short form at
-number entry: "Sent to calculate. Not stored or logged. Saved only
-on this device." Disclaimer once below the result plus footer.
+number entry is one quiet muted line, never a boxed lock callout:
+"Not stored or logged. Saved only in this browser. Privacy" with
+Privacy linked. The Privacy page carries sent-to-calculate detail.
+No standalone How we make money page while Culdei has no ads,
+affiliate links, or paid placements: no material connection exists
+to disclose, unlike monetized competitors. One funding sentence
+lives in Privacy; nearby order and outbound earns-nothing stay at
+point of use. Future monetization needs point-of-use disclosure
+before launch. Old /how-we-make-money redirects to /privacy.
+Disclaimer once below the result plus footer.
 Context-never-changes-order once in Context, not Nearby. Do not cut
 legal/source/sample labels, step/status/Next/escape copy, or guide
 and methodology substance for word count alone.

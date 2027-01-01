@@ -211,35 +211,12 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     ],
   },
   {
-    slug: "how-we-make-money",
-    path: "/how-we-make-money",
-    eyebrow: "How we make money",
-    title: "Free tool, plain funding",
-    description:
-      "Culdei is free to use. No ads, no affiliate links, and no paid placement.",
-    updated: "December 2026",
-    sections: [
-      {
-        heading: "Free to use",
-        paragraphs: [
-          "The verdict, breakdown, guides, and place pages are free. Culdei does not sell your budget, cash, or result.",
-        ],
-      },
-      {
-        heading: "No paid placement",
-        paragraphs: [
-          "No ads, affiliate links, or paid placement. Listing links earn nothing. Nearby order is monthly cost only.",
-        ],
-      },
-    ],
-  },
-  {
     slug: "privacy",
     path: "/privacy",
     eyebrow: "Privacy",
     title: "Your money numbers stay yours",
     description:
-      "Budget and cash: sent to calculate, not stored or logged, saved only on your device.",
+      "Budget and cash: sent to calculate, not stored or logged, saved only in this browser.",
     updated: "December 2026",
     sections: [
       {
@@ -252,6 +229,12 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Saved numbers",
         paragraphs: [
           "Saved numbers stay in this browser. Clear them on a shared device.",
+        ],
+      },
+      {
+        heading: "Funding",
+        paragraphs: [
+          "Culdei is free and currently has no ads, affiliate links, or paid placements. Culdei earns nothing from outbound links.",
         ],
       },
       {

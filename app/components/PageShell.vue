@@ -93,7 +93,6 @@ onMounted(() => {
         <nav class="footer-links" aria-label="Trust and legal">
           <a href="/methodology">Methodology</a>
           <a href="/corrections">Corrections</a>
-          <a href="/how-we-make-money">How we make money</a>
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/disclaimer">Disclaimer</a>

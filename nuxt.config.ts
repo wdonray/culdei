@@ -59,6 +59,7 @@ export default defineNuxtConfig({
       routes: ["/sitemap.xml", "/robots.txt"],
     },
     routeRules: {
+      "/how-we-make-money": { redirect: "/privacy" },
       "/api/calculate": {
         headers: { "cache-control": "private, no-store" },
       },

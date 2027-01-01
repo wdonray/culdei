@@ -6,7 +6,6 @@ import {
   PhLockSimple,
   PhReceipt,
   PhScales,
-  PhWallet,
   PhClockCounterClockwise,
 } from "@phosphor-icons/vue";
 import { TRUST_PAGES, type ContentPage } from "~/data/site";
@@ -19,7 +18,6 @@ const props = withDefaults(
 const TAB_ICONS: Record<string, typeof PhReceipt> = {
   methodology: PhReceipt,
   corrections: PhClockCounterClockwise,
-  "how-we-make-money": PhWallet,
   privacy: PhLockSimple,
   terms: PhScales,
   disclaimer: PhInfo,
@@ -28,7 +26,6 @@ const TAB_ICONS: Record<string, typeof PhReceipt> = {
 const TAB_LABELS: Record<string, string> = {
   methodology: "Methodology",
   corrections: "Corrections",
-  "how-we-make-money": "How we make money",
   privacy: "Privacy",
   terms: "Terms",
   disclaimer: "Disclaimer",
