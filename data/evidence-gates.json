@@ -26,7 +26,7 @@
     "blocked": [
       "County HPI rerun is done for the 44 launch candidates plus Hamburg as non-displayed evidence (data/launch-evidence-snapshot.json); 45 of 45 backtested including 12 weighted multi-county places, and no displayed value is verified by this file.",
       "No validation against held-out sale prices; backtest error distribution against a later ACS estimate is not an accuracy claim.",
-      "Wiring the ratified weighted index and period-average hybrid into displayed values is a pending display-gate change (median current factor 95.05% of interim midpoint); automated refresh/storage including R-CPI-U-RS retrieval, assumption inputs, and attribution placement still block display."
+      "Wiring the ratified weighted index and period-average hybrid into displayed values is a pending display-gate change (median current factor 95.05% of interim midpoint); automated refresh is built (#122: npm run data:verify/data:refresh) but DynamoDB storage (#141), a lawful automated R-CPI-U-RS route or ratified manual cadence, assumption inputs, and attribution placement still block display."
     ]
   },
   "insurance": {

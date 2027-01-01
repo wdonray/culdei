@@ -234,6 +234,128 @@ display-gate change; nothing displayed moves in this slice.
 | Zero-weight parts contribute nothing; missing-HPI drop only at or below 100 bps cumulative share, recorded; missing weight or material missing HPI blocks | Backend + Legal | A sliver part must not block a place, and a material part must never be silently reassigned to other counties | Drop rule and blockers in `weightedCountyGrowth`, unit-tested incl. Houston set change | None in this data; rule binds future coverage |
 | Period-average hybrid dollar-year anchor ratified; interim midpoint kept in results and runtime | Backend + PM + Legal | Census docs: final year is unit of account, midpoint ignores CPI conversion, pre-2022 base is unadjusted; distribution check agrees without fitting | `periodAverageLevel`/`levelRatioBps`; `dollarYear` section per place; `methodDecision.pendingDisplayGateChange` | Wiring changes modelled current values; needs remaining display gates and automated R-CPI-U-RS retrieval |
 
+## Automated refresh runbook (Jan 1, 2027, #122)
+
+One command refreshes both non-displayed evidence snapshots
+(`data/launch-evidence-snapshot.json`,
+`data/assumptions-evidence.json`). It is a local command, never a
+scheduled job: CI minutes are a budget, and a refresh is a reviewed
+data change, not a cron tick. No workflow was added.
+
+```sh
+npm run data:verify    # download, rebuild to temp, validate, diff
+npm run data:refresh   # same, then write committed snapshots
+npm run data:refresh -- --accept-anomalies   # after diff review
+npm run data:verify -- --offline              # reuse origin cache
+```
+
+What it does, in order:
+
+1. Downloads every origin recorded in the committed manifests
+   (ACS B25077/B25003 both vintages, 2024 Gazetteer, FHFA county
+   HPI, ACS B25103/B25141/B25132/B25133/B25134/B25135) to a cache
+   outside the repo (`~/.cache/culdei-refresh` by default; `/tmp`
+   is a 512 MB tmpfs on this VM and cannot hold the roughly
+   280 MB of origins). Raw files are never committed. Requests
+   carry a contact User-Agent.
+2. Verifies each download's SHA-256 against the committed
+   manifest. A mismatch fails the run: the origin changed under
+   the same URL or the download is corrupt. For a new vintage,
+   update the builder origin URL/vintage first, in its own
+   reviewed change, so the hash change is expected and explained.
+3. Rebuilds both snapshots into a temp staging directory by
+   running the existing builders there; repo copies are untouched
+   until the gate passes.
+4. Validates the rebuilt snapshots (`server/utils/evidence-refresh.ts`):
+   required keys and schema version, per-source manifest fields
+   through the existing `validateManifest` publish gate, license
+   records present and permitting storage/display with
+   attribution, row counts consistent with the rows, retrieval
+   within the 400-day staleness gate, and the newest source vintage year no
+   more than three years behind the current year.
+5. Diffs rebuilt vs committed and prints a human report:
+   per-place value deltas (modelled current, backtest predicted,
+   tax, insurance, utilities), relative-MOE/CV/eligibility band
+   flips, blocker additions/removals, source vintage/hash/license
+   changes, and row-count swings. Retrieval timestamps are the
+   only ignored field.
+6. Cross-checks the transcribed R-CPI-U-RS constants against the
+   BLS public API (below).
+
+Exit code is nonzero on any validation failure or unreviewed
+anomaly. Anomaly thresholds: a per-place value move over 10%, any
+gate/band/blocker/method change, a row added or removed, a source
+vintage/hash/license change, or a row-count swing over 5%.
+`--write` (via `data:refresh`) replaces the committed snapshots
+only after validation passes and anomalies are either absent or
+explicitly accepted with `--accept-anomalies`, which records that
+a human reviewed the diff report. Validation failures can never
+be accepted away. The refresh lands as its own PR referencing
+#122, with the diff report in the PR body, and `npm run check`
+green before merge. The reviewer is the backend agent plus
+whoever ratified the affected method (PM/legal for gate, band, or
+blocker changes); Donray sees it only if a value that would move
+the displayed sample changes, which is a display-gate decision,
+not a refresh detail.
+
+Cadence, by source vintage: ACS 5-year table-based summary files
+and the Gazetteer land yearly (refresh when a new 5-year vintage
+posts, and re-resolve place GEOIDs against the new Gazetteer);
+FHFA annual county HPI lands yearly (workbook through the prior
+year); assumptions ACS tables ride the same ACS vintage. A
+same-vintage re-verify is cheap insurance before any display
+wiring and must run before the 400-day retrieval staleness gate
+trips. BLS R-CPI-U-RS is manual (below) on the same yearly beat.
+
+Rollback: snapshots are immutable files in git. Revert the
+refresh commit (`git revert <snapshot-commit>`) and land that as
+its own PR; nothing else references the reverted values while
+display stays on sample seeds. When DynamoDB storage is
+provisioned (#141, Donray approval), the same rule becomes a
+publish pointer: each refresh writes a new immutable snapshot
+item, publishing moves the pointer, rollback moves it back, and
+snapshot content is never mutated in place (the pointer logic
+already exists in `server/utils/ingestion.ts`). No DynamoDB is
+provisioned by this pipeline.
+
+### BLS R-CPI-U-RS: manual source, lawful retrieval checked
+
+Checked Jan 1, 2027. R-CPI-U-RS annual averages stay transcribed
+constants in `scripts/build-launch-evidence.ts` because there is
+no lawful automated route from this environment:
+
+- Direct workbook download
+  (`https://www.bls.gov/cpi/research-series/r-cpi-u-rs-allitems.xlsx`)
+  returns HTTP 403 with an Akamai Access Denied page, as do the
+  series homepage and `download.bls.gov/pub/time.series/`. The
+  denial text prohibits bot activity that does not conform to
+  BLS usage policy. Circumventing that (browser impersonation,
+  proxies) is not acceptable; the block is honored.
+- The BLS public API (`api.bls.gov`) is the lawful automated
+  route and answers without a key at this volume, but the
+  research series is not in it: the API survey list has no
+  research/retroactive survey, and candidate series IDs return
+  "Invalid Series". CPI-U (`CUUR0000SA0`) is present.
+- FRED is not an alternative: its terms prohibit storing,
+  caching, or redistributing series content.
+
+Manual refresh procedure, yearly or when a new ACS vintage needs
+a new final year: open the R-CPI-U-RS homepage in a browser,
+download the all-items workbook by hand, transcribe the annual
+averages into `R_CPI_U_RS_ANNUAL_AVERAGES` with the workbook
+last-modified date, and land it as a reviewed change. Cross-check
+before accepting: `npm run data:verify` fetches CPI-U annual
+averages (period M13) from the BLS public API and requires
+R-CPI-U-RS cumulative growth over the transcribed window to agree
+with CPI-U within 1 percentage point (methodologies differ, so
+levels never match; 2015-2024 growth is 32.79% vs 32.35%). A
+transcription slip fails that check. `--skip-bls-check` exists
+for an unreachable API and must be explained in the refresh PR.
+Display wiring still needs either a lawful automated R-CPI-U-RS
+route or a ratified manual cadence with this cross-check; that
+decision belongs to the display gate, not this pipeline.
+
+
 ## Blockers before any displayed widening
 
 - ~~Reconcile the CV gate with the relative-MOE gate~~ Done Jan 1,
@@ -244,8 +366,8 @@ display-gate change; nothing displayed moves in this slice.
   period-average hybrid ratified as non-displayed evidence. Wiring
   them into displayed values is a pending display-gate change: it
   moves modelled current values (median current factor 95.05% of
-  interim), needs automated R-CPI-U-RS retrieval (transcribed
-  constants today), and the owner-estimated ACS median versus
+  interim), needs a lawful automated R-CPI-U-RS route or a ratified
+  manual cadence (transcribed constants with API cross-check today), and the owner-estimated ACS median versus
   repeat-sales FHFA mismatch must stay disclosed in any displayed
   label. Place-to-county resolution exists for the 45 evidence
   places; national coverage for other places and ZIP/ZCTA
@@ -254,9 +376,14 @@ display-gate change; nothing displayed moves in this slice.
   and rural/metro classes before claiming accuracy; 45 places
   against a later ACS estimate cannot support an accuracy claim,
   and the populated sample has no high-uncertainty band at all.
-- Automate download, extraction, diff review, and storage (DynamoDB
-  provisioning remains gated on Donray approval in #141); refresh
-  before the manifest staleness gate trips.
+- ~~Automate download, extraction, and diff review~~ Done Jan 1,
+  2027 (#122, runbook above): `npm run data:verify` /
+  `data:refresh` with hash/schema/staleness/license validation and
+  an anomaly diff gate. Storage is still not provisioned:
+  DynamoDB remains gated on Donray approval in #141, and the
+  publish-pointer rollback is designed, not deployed. BLS
+  R-CPI-U-RS remains a manual transcribed source with an API
+  cross-check (above).
 - Replace or ratify tax, insurance, closing, utilities, and rate
   inputs; a real price alone does not widen what may be displayed.
 - Place Census and FHFA attribution, including the FHFA

@@ -1298,9 +1298,9 @@ async function main(): Promise<void> {
     },
     blockers: [
       "Weighted multi-county method and period-average dollar-year anchor are ratified as non-displayed evidence only; wiring them into displayed values is a pending display-gate change that changes modelled current values and needs the remaining gates below.",
-      "Period-average hybrid approximations stay disclosed: pooled median treated as mean of annual levels, equal survey-year weights, owner-reported values assumed to track the FHFA repeat-sales index, and R-CPI-U-RS annual averages transcribed because direct BLS download is blocked; automate that retrieval before display.",
+      "Period-average hybrid approximations stay disclosed: pooled median treated as mean of annual levels, equal survey-year weights, owner-reported values assumed to track the FHFA repeat-sales index, and R-CPI-U-RS annual averages transcribed because BLS blocks automated workbook download and the series is not in the BLS public API; manual refresh runbook plus API cross-check in docs/backend/source-snapshot.md, and display needs a lawful automated retrieval or a ratified manual cadence.",
       "Backtest validation is a later ACS survey estimate, not held-out sale prices; no accuracy claim may be made from it.",
-      "Automated download, extraction, diff review, and storage are not built; DynamoDB provisioning remains gated on Donray approval in #141.",
+      "Automated download, extraction, validation, and diff review are built (npm run data:verify / data:refresh, #122); DynamoDB storage provisioning remains gated on Donray approval in #141.",
       "Tax, insurance, closing, utilities, and mortgage-rate inputs remain sample or assumption based; a real price alone does not widen what may be displayed.",
       "Census and FHFA attribution, including the FHFA non-endorsement notice, must be placed wherever a derived value is ever shown.",
       "SERP review, unique intros, and nearby coverage gates in data/launch-places.json are untouched by this snapshot; no candidate is launch-ready.",
