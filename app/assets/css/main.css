@@ -1066,6 +1066,24 @@ a {
   list-style: none;
 }
 
+/* Collapsed expansion rows stay in the DOM for print; screen hides
+   them until the staged expansion button reveals them. */
+.nearby-card.is-collapsed,
+.farther-section.is-collapsed {
+  display: none;
+}
+
+.farther-section {
+  margin-top: var(--space-24);
+}
+
+.farther-title {
+  margin: 0;
+  font-size: var(--text-town);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-h3);
+}
+
 .nearby-card {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-panel);
@@ -2357,6 +2375,20 @@ a {
     box-shadow: none;
   }
 
+  /* Print shows every nearby and farther row. */
+  .nearby-card.is-collapsed {
+    display: block;
+  }
+
+  .farther-section.is-collapsed {
+    display: block;
+  }
+
+  .nearby-more,
+  .nearby-less {
+    display: none;
+  }
+
   a {
     color: var(--color-ink);
     text-decoration: none;
@@ -2670,7 +2702,8 @@ a {
   .nearby-list {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   }
-  .nearby-more {
+  .nearby-more,
+  .nearby-less {
     width: auto;
     min-width: 280px;
   }
@@ -2750,7 +2783,8 @@ a {
   font-size: var(--text-small);
   line-height: var(--leading-small);
 }
-.nearby-more {
+.nearby-more,
+.nearby-less {
   width: 100%;
   margin-top: var(--space-16);
 }

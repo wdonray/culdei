@@ -364,3 +364,63 @@ clarified once in the panel subhead ("Distances are
 straight-line from Hamburg."), and the distance is removed from
 the card body so it is never duplicated. Same row geometry; the
 distance wraps under the name at 390px only if needed.
+
+## Nearby expansion (Jan 1, 2027, #128)
+
+Designer justification, recorded before frontend changes, implementing
+`docs/evidence/nearby-count-research.md` exactly. Three rows stay the
+first view; expansion reveals same-quality depth on request instead of
+re-ranking. No radius control and no threshold lowering.
+
+- Criteria subhead in the existing card-sub slot, one line of facts:
+  "Same budget and cash. At least $50 less a month, within 25
+  straight-line miles of Hamburg, lowest monthly cost first." The
+  radius is the actual adaptive step for that origin, never a generic
+  "nearby" claim; at a 75 or 100 mile radius the heading drops the
+  word "Nearby" and reads "Places that cost less", because the number
+  must carry the claim at that distance. Your-price mode keeps its
+  modeled-prices sentence in the same subhead.
+- Same-radius show more first: the first three rows never move or
+  re-sort when rows four and five (cap five) append below them in the
+  same card grid, same card geometry and token spacing. The button
+  names the exact count and radius: "Show 2 more places within 50
+  straight-line miles" (singular "1 more place"). Only one expansion
+  button shows at a time; "Show fewer places" is the escape and resets
+  to the first three.
+- Farther tier second, only after same-radius reserves are shown (or
+  when none exist): one append-only section under its own heading,
+  "Farther places that cost less", with its own criteria line naming
+  the band ("more than 25 and within 50 straight-line miles"). The
+  word "nearby" never labels this tier. At most three farther rows,
+  same $50 threshold and lowest-first order, and farther rows never
+  displace or re-sort into the rows above, however much cheaper they
+  are. The button names the exact count: "Show 3 farther places
+  within 50 straight-line miles". One farther tier only; there is no
+  second widening and no radius picker.
+- Empty state names the criteria instead of a bare absence: "No place
+  within 25 straight-line miles costs at least $50 less a month." A
+  farther button can still follow it when farther rows qualify.
+- Focus stays on the expansion button, which carries `aria-expanded`
+  and `aria-controls` for the list it reveals; the farther heading is
+  a real heading so screen-reader users can find the new section.
+  Expansion state resets when a new result arrives, so a stale
+  expanded list never poses as the new answer. All rows render in the
+  DOM and print expands every tier; collapsed rows are display-none
+  on screen only. Targets stay at least 44px and the layout holds at
+  390px with no sideways scroll.
+
+Design review: full-page desktop and 390px screenshots of the sample
+Hamburg result (same-radius expansion) and the real-data Hamburg
+result (farther tier) compared element by element before merge; pass
+requires identical geometry except the subhead, button, and appended
+rows above.
+
+Designer critic pass (Jan 1, #128): PASS. Full-page desktop and
+390px screenshots (sample same-radius expansion and real-data
+farther tier, saved outside the repo) compared element by element:
+header, hero, form, summary tiles, tab bar, panel card, criteria
+subheads, cards, farther heading, expansion and show-fewer
+buttons, assumptions, share, sources, and footer all hold the
+approved geometry and token spacing. Originals do not move,
+farther cards match nearby card geometry exactly, and no element
+overflows at 390px.

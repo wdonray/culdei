@@ -33,8 +33,11 @@ interface OriginRecord {
   modelledPriceCents: number;
   monthlyOwning: { totalCents: number };
   nearbyRadiusMiles: number;
+  fartherRadiusMiles: number | null;
   exhausted: boolean;
   nearby: NearbyRow[];
+  farther: NearbyRow[];
+  candidatePool: NearbyRow[];
 }
 
 const snapshot = JSON.parse(
@@ -242,6 +245,70 @@ describe("nearby evidence snapshot", () => {
     );
   });
 
+  it("ships a stratified candidate pool and farther tier per origin", () => {
+    for (const origin of snapshot.origins) {
+      const radiusTenths = origin.nearbyRadiusMiles * 10;
+      const sameRadius = origin.candidatePool.filter(
+        (row) => row.distanceTenthsMile <= radiusTenths,
+      );
+      const annulus = origin.candidatePool.filter(
+        (row) => row.distanceTenthsMile > radiusTenths,
+      );
+      // Stratified caps: cheap farther rows cannot crowd out
+      // same-radius reserves, and the pool always contains the
+      // displayed nearby rows.
+      expect(sameRadius.length).toBeLessThanOrEqual(8);
+      expect(annulus.length).toBeLessThanOrEqual(8);
+      for (const row of origin.nearby) {
+        expect(sameRadius.map((pool) => pool.geoid)).toContain(row.geoid);
+      }
+      if (origin.fartherRadiusMiles === null) {
+        expect(annulus).toEqual([]);
+        expect(origin.farther).toEqual([]);
+      } else {
+        for (const row of annulus) {
+          expect(row.distanceTenthsMile).toBeLessThanOrEqual(
+            origin.fartherRadiusMiles * 10,
+          );
+        }
+      }
+      // Scenario farther tier: cap three, $50 threshold, annulus
+      // only, drawn from the shipped pool.
+      expect(origin.farther.length).toBeLessThanOrEqual(3);
+      for (const row of origin.farther) {
+        expect(row.monthlyDeltaCents).toBeLessThanOrEqual(
+          -NEARBY_MIN_MONTHLY_SAVING_CENTS,
+        );
+        expect(row.distanceTenthsMile).toBeGreaterThan(radiusTenths);
+        expect(annulus.map((pool) => pool.geoid)).toContain(row.geoid);
+        expect(row.relativeMoeBps).toBeLessThanOrEqual(3_000);
+        expect(row.ownerOccupiedUnits).toBeGreaterThanOrEqual(500);
+      }
+    }
+  });
+
+  it("Hamburg farther tier is the 25-to-50-mile annulus", () => {
+    const hamburg = snapshot.origins.find(
+      (origin) => origin.placeId === "hamburg-nj",
+    )!;
+    expect(hamburg.fartherRadiusMiles).toBe(50);
+    expect(hamburg.farther.map((row) => `${row.name}, ${row.state}`)).toEqual([
+      "Bangor, PA",
+      "Honesdale, PA",
+      "Monticello, NY",
+    ]);
+    for (const row of hamburg.farther) {
+      expect(row.monthlyDeltaCents).toBeLessThan(-110_000);
+    }
+    // The pool also ships the near-threshold same-radius row so a
+    // user-input shift can surface it without a reseed.
+    expect(
+      hamburg.candidatePool.some(
+        (row) => row.name === "Middletown" && row.monthlyDeltaCents > -5_000,
+      ),
+    ).toBe(true);
+  });
+
   it("contains no banned context or scoring fields", () => {
     const banned =
       /school|crime|safety|demograph|diversity|score|grade|rank(?!ing)|steer/i;
@@ -272,5 +339,12 @@ describe("displayed Hamburg sample is unchanged", () => {
       "bethlehem-pa",
       "sussex-nj",
     ]);
+    expect(result.nearbyRadiusMiles).toBe(50);
+    expect(result.farther).toEqual([]);
+    expect(result.fartherRadiusMiles).toBeNull();
+    expect(result.nearbyMinSavingCents).toBe(5_000);
+    for (const row of result.nearby) {
+      expect(row.monthlyDeltaCents).toBeLessThanOrEqual(-5_000);
+    }
   });
 });

@@ -1,9 +1,11 @@
 /**
- * Builds data/nearby-evidence.json: the non-displayed nearby
- * lower-cost method evidence for Hamburg plus the 44 launch
- * candidates (ticket #128, BE-007). Nothing it writes is displayed;
- * runtime keeps serving the labeled sample seeds and the displayed
- * Hamburg nearby list is unchanged.
+ * Builds data/nearby-evidence.json: the nearby lower-cost method
+ * evidence for Hamburg plus the 44 launch candidates (ticket #128,
+ * BE-007), including the per-origin candidate pool the runtime seed
+ * ships for same-radius show-more and the farther tier. The pool
+ * reaches display only through a published DynamoDB seed; until a
+ * reseed publishes it, runtime serves the prior nearby rows or the
+ * labeled sample seeds. The Hamburg nearby first three are unchanged.
  *
  * Method (docs/evidence/nearby.md): the candidate pool is every
  * active incorporated place (Census Gazetteer FUNCSTAT A) with a
@@ -59,10 +61,14 @@ import {
   type MonthlyOwningCost,
 } from "../server/utils/nearby-evidence";
 import {
+  CROSS_STATE_NOTE,
+  NEARBY_CANDIDATE_POOL_PER_TIER,
+  NEARBY_FARTHER_MAX_RESULTS,
   NEARBY_MAX_RESULTS,
   NEARBY_MIN_LOWER_COST,
   NEARBY_RADIUS_STEPS_MILES,
   selectNearby,
+  sortNearby,
   type NearbyCandidate,
 } from "../server/utils/nearby";
 import {
@@ -791,12 +797,69 @@ async function main(): Promise<void> {
   const evidenceOnlyPool = origins.map(({ cost }) => cost);
 
   const originRecords = origins.map(({ entry, cost }) => {
-    const selection = selectFor(
-      cost,
-      ratifiedPool,
-      baseDelta(cost),
-      -NEARBY_MIN_MONTHLY_SAVING_CENTS,
+    const allCandidates = candidatesFor(cost, ratifiedPool, baseDelta(cost));
+    const selection = selectNearby(allCandidates, {
+      originState: cost.place.state,
+      maxDeltaCents: -NEARBY_MIN_MONTHLY_SAVING_CENTS,
+    });
+    const radiusIndex = NEARBY_RADIUS_STEPS_MILES.indexOf(
+      selection.radiusMiles,
     );
+    const fartherRadiusMiles =
+      radiusIndex >= 0 && radiusIndex < NEARBY_RADIUS_STEPS_MILES.length - 1
+        ? (NEARBY_RADIUS_STEPS_MILES[radiusIndex + 1] ?? null)
+        : null;
+    // Candidate pool shipped to runtime, stratified by tier so cheap
+    // farther rows cannot crowd out same-radius reserves. Each tier
+    // keeps its cheapest rows by the ratified order regardless of
+    // the $50 scenario threshold, so a row that crosses the
+    // threshold under user inputs is already shipped.
+    const poolTier = (rows: Candidate[]): Candidate[] =>
+      sortNearby(rows).slice(0, NEARBY_CANDIDATE_POOL_PER_TIER);
+    const sameRadiusPool = poolTier(
+      allCandidates.filter(
+        (candidate) => candidate.distanceMiles <= selection.radiusMiles,
+      ),
+    );
+    const fartherPool =
+      fartherRadiusMiles === null
+        ? []
+        : poolTier(
+            allCandidates.filter(
+              (candidate) =>
+                candidate.distanceMiles > selection.radiusMiles &&
+                candidate.distanceMiles <= fartherRadiusMiles,
+            ),
+          );
+    const rowFor = (
+      candidate: Candidate,
+      crossState: boolean,
+      crossStateNote: string | null,
+    ) => ({
+      geoid: candidate.cost.place.geoid,
+      name: candidate.cost.place.name,
+      gazetteerName: candidate.cost.place.gazetteerName,
+      state: candidate.cost.place.state,
+      distanceTenthsMile: Math.round(candidate.distanceMiles * 10),
+      monthlyOwningCents: candidate.cost.monthly.totalCents,
+      monthlyDeltaCents: candidate.monthlyDeltaCents,
+      drivers: costDriverDeltas(candidate.cost.monthly, cost.monthly),
+      modelledPriceCents: candidate.cost.modelledPriceCents,
+      relativeMoeBps: candidate.cost.relativeMoeBps,
+      ownerOccupiedUnits: candidate.cost.ownerOccupiedUnits,
+      taxLevel: candidate.cost.taxLevel,
+      insuranceLevel: candidate.cost.insuranceLevel,
+      crossState,
+      crossStateNote,
+    });
+    const poolRowFor = (candidate: Candidate) => {
+      const crossState = candidate.state !== cost.place.state;
+      return rowFor(
+        candidate,
+        crossState,
+        crossState ? CROSS_STATE_NOTE : null,
+      );
+    };
     return {
       placeId: entry.placeId,
       name: entry.name,
@@ -819,26 +882,23 @@ async function main(): Promise<void> {
       insuranceLevel: cost.insuranceLevel,
       monthlyOwning: cost.monthly,
       nearbyRadiusMiles: selection.radiusMiles,
+      fartherRadiusMiles,
       exhausted: selection.exhausted,
       nearby: selection.results.map(
-        ({ candidate, crossState, crossStateNote }) => ({
-          geoid: candidate.cost.place.geoid,
-          name: candidate.cost.place.name,
-          gazetteerName: candidate.cost.place.gazetteerName,
-          state: candidate.cost.place.state,
-          distanceTenthsMile: Math.round(candidate.distanceMiles * 10),
-          monthlyOwningCents: candidate.cost.monthly.totalCents,
-          monthlyDeltaCents: candidate.monthlyDeltaCents,
-          drivers: costDriverDeltas(candidate.cost.monthly, cost.monthly),
-          modelledPriceCents: candidate.cost.modelledPriceCents,
-          relativeMoeBps: candidate.cost.relativeMoeBps,
-          ownerOccupiedUnits: candidate.cost.ownerOccupiedUnits,
-          taxLevel: candidate.cost.taxLevel,
-          insuranceLevel: candidate.cost.insuranceLevel,
-          crossState,
-          crossStateNote,
-        }),
+        ({ candidate, crossState, crossStateNote }) =>
+          rowFor(candidate, crossState, crossStateNote),
       ),
+      // Scenario farther tier (append-only, cap three) for evidence
+      // and golden checks; runtime re-selects it from candidatePool
+      // under user inputs.
+      farther: fartherPool
+        .filter(
+          (candidate) =>
+            candidate.monthlyDeltaCents <= -NEARBY_MIN_MONTHLY_SAVING_CENTS,
+        )
+        .slice(0, NEARBY_FARTHER_MAX_RESULTS)
+        .map(poolRowFor),
+      candidatePool: [...sameRadiusPool, ...fartherPool].map(poolRowFor),
     };
   });
 
@@ -864,8 +924,10 @@ async function main(): Promise<void> {
     schemaVersion: 1,
     status: "non-displayed-evidence",
     runtimeDisplay:
-      "None. Runtime serves labeled sample seeds; the displayed " +
-      "Hamburg nearby list is unchanged by this snapshot.",
+      "Candidate pool reaches runtime only through the published " +
+      "DynamoDB seed (snapshot evidence-2027-01-01-v2); until that " +
+      "reseed publishes, runtime serves the prior nearby rows or " +
+      "labeled sample seeds. Hamburg nearby first three unchanged.",
     issue: 128,
     retrievedAt: RETRIEVED_AT,
     generatedBy: "scripts/build-nearby-evidence.ts",
@@ -909,6 +971,15 @@ async function main(): Promise<void> {
         minMonthlySavingCents: NEARBY_MIN_MONTHLY_SAVING_CENTS,
         shownCount: NEARBY_SHOWN_COUNT,
         maxResultsWithReserves: NEARBY_MAX_RESULTS,
+        fartherMaxResults: NEARBY_FARTHER_MAX_RESULTS,
+        candidatePoolPerTier: NEARBY_CANDIDATE_POOL_PER_TIER,
+        expansion:
+          "Same-radius show more to the five cap first, then one " +
+          "append-only farther tier (next radius step, cap three) " +
+          "under its own heading; farther rows never displace or " +
+          "re-sort into the nearby rows. Radius is pinned per " +
+          "origin from this snapshot while deltas recompute from " +
+          "user inputs. No threshold lowering, no radius control.",
         ordering:
           "Monthly delta, then distance inside a $25 similar-cost " +
           "band, then relative MOE, then GEOID. Cost and distance " +
@@ -1012,10 +1083,11 @@ async function main(): Promise<void> {
     },
     origins: originRecords,
     blockers: [
-      "Display wiring stays behind the existing display gate: " +
-        "attribution placement, dollar-year trending for tax and " +
-        "insurance anchors, held-out sale-price validation, and " +
-        "DynamoDB provisioning approval (#141).",
+      "Farther-tier display needs the v2 seed reseed published; " +
+        "before it, runtime has no farther candidates and shows no " +
+        "farther button. Held-out sale-price validation and " +
+        "dollar-year trending for tax and insurance anchors remain " +
+        "open display-gate items.",
       "Census-designated places are excluded from the pool in this " +
         "version; large suburban CDPs need a ratified inclusion " +
         "rule before display.",

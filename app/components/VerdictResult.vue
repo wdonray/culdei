@@ -14,6 +14,7 @@ import {
   renderableListingLinks,
 } from "#shared/trust-contracts";
 import AxisBand from "~/components/AxisBand.vue";
+import NearbyCard from "~/components/NearbyCard.vue";
 import { formatMoney } from "~/composables/format";
 import { track } from "~/composables/useAnalytics";
 import {
@@ -52,6 +53,7 @@ const breakdownView = ref<"chart" | "table">("chart");
 const cashView = ref<"chart" | "table">("chart");
 const shareStatus = ref("");
 const showAllNearby = ref(false);
+const showFarther = ref(false);
 const verdictHeading = ref<HTMLElement | null>(null);
 
 // Summary plus in-page tabs: both verdict axes stay visible above the tab
@@ -380,36 +382,65 @@ function cashPercent(percent: number): string {
   return `${Math.round(percent)}%`;
 }
 
-const cheaperNearby = computed(() =>
-  props.result.nearby.filter((n) => n.monthlyDeltaCents < 0),
+const nearbyRows = computed(() => props.result.nearby);
+const fartherRows = computed(() => props.result.farther ?? []);
+const sameRadiusMoreCount = computed(() =>
+  Math.max(0, nearbyRows.value.length - 3),
+);
+const minSavingLabel = computed(() =>
+  formatMoney(props.result.nearbyMinSavingCents ?? 5_000),
+);
+const nearbyHeading = computed(() =>
+  props.result.nearbyRadiusMiles >= 75
+    ? "Places that cost less"
+    : "Nearby places that cost less",
 );
 
-const DRIVER_LABELS: [
-  keyof CalculateResponse["nearby"][number]["drivers"],
-  string,
-][] = [
-  ["taxCents", "property tax"],
-  ["priceCents", "home price"],
-  ["insuranceCents", "insurance"],
-  ["maintenanceCents", "maintenance"],
-  ["pmiCents", "mortgage insurance"],
-];
-function driverLine(nearby: CalculateResponse["nearby"][number]): string {
-  const drivers = DRIVER_LABELS.map(([key, label]) => ({
-    label,
-    cents: nearby.drivers[key],
-  }))
-    .filter((driver) => driver.cents < 0)
-    .sort((a, b) => a.cents - b.cents)
-    .slice(0, 2)
-    .map((driver) => driver.label);
-  if (drivers.length === 0) return "Lower monthly cost overall.";
-  return `Mostly lower ${drivers.join(" and ")}.`;
+/**
+ * One expansion button at a time (#128): same-radius reserves
+ * first, then the append-only farther tier. Original rows never
+ * move; each stage only appends below them.
+ */
+const expansion = computed(() => {
+  if (!showAllNearby.value && sameRadiusMoreCount.value > 0) {
+    const count = sameRadiusMoreCount.value;
+    return {
+      kind: "nearby" as const,
+      controls: "nearby-list",
+      label: `Show ${count} more ${count === 1 ? "place" : "places"} within ${props.result.nearbyRadiusMiles} straight-line miles`,
+    };
+  }
+  if (
+    !showFarther.value &&
+    fartherRows.value.length > 0 &&
+    props.result.fartherRadiusMiles !== null
+  ) {
+    const count = fartherRows.value.length;
+    return {
+      kind: "farther" as const,
+      controls: "farther-list",
+      label: `Show ${count} farther ${count === 1 ? "place" : "places"} within ${props.result.fartherRadiusMiles} straight-line miles`,
+    };
+  }
+  return null;
+});
+
+function expandNearby(): void {
+  if (expansion.value?.kind === "nearby") showAllNearby.value = true;
+  else if (expansion.value?.kind === "farther") showFarther.value = true;
 }
-function distanceLabel(miles: number): string {
-  const rounded = Math.round(miles * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} mi from ${props.result.place.name}`;
+
+function collapseNearby(): void {
+  showAllNearby.value = false;
+  showFarther.value = false;
 }
+
+// A new result starts from the first three again; a stale expanded
+// list must never pose as the new answer.
+watch(
+  () => props.result,
+  () => collapseNearby(),
+);
 
 const taxShare = computed(() =>
   Math.round(
@@ -998,68 +1029,75 @@ function clearSaved(): void {
     >
       <section id="places" class="card" aria-labelledby="nearby-heading">
         <h3 id="nearby-heading" class="card-title" tabindex="-1">
-          Nearby places that cost less
+          {{ nearbyHeading }}
         </h3>
         <p class="card-sub">
-          Same budget and cash, lowest monthly cost first. Distances are
-          straight-line from {{ result.place.name }}.
+          Same budget and cash. At least {{ minSavingLabel }} less a month,
+          within {{ result.nearbyRadiusMiles }} straight-line miles of
+          {{ result.place.name }}, lowest monthly cost first.
           <template v-if="result.priceSource === 'yours'">
             Nearby places use modeled prices, not your price.
           </template>
         </p>
-        <ul v-if="cheaperNearby.length" id="nearby-list" class="nearby-list">
-          <li
-            v-for="nearby in showAllNearby
-              ? cheaperNearby
-              : cheaperNearby.slice(0, 3)"
+        <ul v-if="nearbyRows.length" id="nearby-list" class="nearby-list">
+          <NearbyCard
+            v-for="(nearby, index) in nearbyRows"
             :key="nearby.place.id"
-            class="nearby-card"
-          >
-            <div class="row-line">
-              <span class="town">
-                {{ nearby.place.name }}, {{ nearby.place.state }}
-                <span class="nearby-distance">{{
-                  distanceLabel(nearby.distanceMiles)
-                }}</span>
-              </span>
-              <span class="nearby-cost">
-                {{ formatMoney(nearby.monthlyOwningCents) }}
-              </span>
-            </div>
-            <p class="nearby-delta">
-              {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
-            </p>
-            <p class="nearby-meta">
-              {{ driverLine(nearby) }}
-              <template
-                v-if="nearby.monthlyOwningCents <= result.monthlyBudgetCents"
-              >
-                Within budget
-              </template>
-              <template v-else>Still over budget</template>
-            </p>
-            <p v-if="nearby.crossStateNote" class="nearby-meta">
-              {{ nearby.crossStateNote }}
-            </p>
-          </li>
+            :nearby="nearby"
+            :origin-name="result.place.name"
+            :monthly-budget-cents="result.monthlyBudgetCents"
+            :class="{ 'is-collapsed': index >= 3 && !showAllNearby }"
+          />
         </ul>
+        <p v-else class="card-sub">
+          No place within {{ result.nearbyRadiusMiles }} straight-line miles
+          costs at least {{ minSavingLabel }} less a month.
+        </p>
+        <section
+          v-if="fartherRows.length && result.fartherRadiusMiles !== null"
+          class="farther-section"
+          :class="{ 'is-collapsed': !showFarther }"
+          aria-labelledby="farther-heading"
+        >
+          <h4 id="farther-heading" class="farther-title">
+            Farther places that cost less
+          </h4>
+          <p class="card-sub">
+            At least {{ minSavingLabel }} less a month, more than
+            {{ result.nearbyRadiusMiles }} and within
+            {{ result.fartherRadiusMiles }} straight-line miles of
+            {{ result.place.name }}, lowest monthly cost first.
+          </p>
+          <ul id="farther-list" class="nearby-list">
+            <NearbyCard
+              v-for="nearby in fartherRows"
+              :key="nearby.place.id"
+              :nearby="nearby"
+              :origin-name="result.place.name"
+              :monthly-budget-cents="result.monthlyBudgetCents"
+            />
+          </ul>
+        </section>
         <button
-          v-if="cheaperNearby.length > 3"
+          v-if="expansion"
           type="button"
           class="ghost-button nearby-more"
-          :aria-expanded="showAllNearby"
-          aria-controls="nearby-list"
-          @click="showAllNearby = !showAllNearby"
+          aria-expanded="false"
+          :aria-controls="expansion.controls"
+          @click="expandNearby"
         >
-          {{
-            showAllNearby
-              ? "Show fewer places"
-              : `Show ${cheaperNearby.length - 3} more places`
-          }}
+          {{ expansion.label }}
         </button>
-        <p v-else-if="!cheaperNearby.length" class="card-sub">
-          No nearby place costs less.
-        </p>
+        <button
+          v-if="showAllNearby || showFarther"
+          type="button"
+          class="ghost-button nearby-less"
+          aria-expanded="true"
+          :aria-controls="showFarther ? 'farther-list' : 'nearby-list'"
+          @click="collapseNearby"
+        >
+          Show fewer places
+        </button>
         <p v-if="listingLink" class="share-note">
           Culdei does not list homes.
           <a :href="listingLink.url" target="_blank" :rel="OUTBOUND_LINK_REL"

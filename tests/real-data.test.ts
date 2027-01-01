@@ -55,10 +55,12 @@ describe("real-data display wiring (#140/#141)", () => {
     expect(resolved?.place.priceRangeHighCents).toBe(36_556_642);
     expect(resolved?.place.monthlyUtilitiesCents).toBe(40_872);
 
+    expect(resolved?.nearbyRadiusMiles).toBe(25);
     const result = calculatePlace(
       resolved!.place,
       DEFAULT_REQUEST,
       resolved!.nearbyPool,
+      { nearbyRadiusMiles: resolved!.nearbyRadiusMiles },
     );
     expect(result.dataMode).toBe("real");
     // Golden pinned Jan 1, 2027: hybrid price $336,153, tax $8,553,
@@ -90,6 +92,64 @@ describe("real-data display wiring (#140/#141)", () => {
       expect(driverSum).toBe(row.monthlyDeltaCents);
     }
     expect(result.nearby[0]?.distanceMiles).toBe(16.4);
+    // Farther tier (#128): append-only 25-to-50-mile annulus, cap
+    // three, $50 threshold, never displacing the nearby originals
+    // even though every farther row is cheaper than Franklin.
+    expect(result.nearbyRadiusMiles).toBe(25);
+    expect(result.fartherRadiusMiles).toBe(50);
+    expect(result.farther.map((row) => row.place.name)).toEqual([
+      "Bangor",
+      "Honesdale",
+      "Monticello",
+    ]);
+    for (const row of result.farther) {
+      expect(row.distanceMiles).toBeGreaterThan(25);
+      expect(row.distanceMiles).toBeLessThanOrEqual(50);
+      expect(row.monthlyDeltaCents).toBeLessThanOrEqual(-5_000);
+      expect(result.nearby.map((near) => near.place.id)).not.toContain(
+        row.place.id,
+      );
+    }
+    // Middletown ships in the pool but saves under $50 at these
+    // inputs, so the threshold keeps it out of both tiers.
+    expect(
+      [...result.nearby, ...result.farther].map((row) => row.place.name),
+    ).not.toContain("Middletown");
+  });
+
+  it("serves no farther tier from a pre-v2 snapshot without a pool", async () => {
+    const nearby = read("nearby-evidence.json");
+    for (const origin of nearby.origins) {
+      delete origin.candidatePool;
+      delete origin.farther;
+      delete origin.fartherRadiusMiles;
+    }
+    const repo = new CuldeiRepository(new InMemoryTransport());
+    const items = buildSeedItems({
+      nearby,
+      launchEvidence: read("launch-evidence-snapshot.json"),
+      launchSet: read("launch-set-proposal.json"),
+      assumptions: read("assumptions-evidence.json"),
+    });
+    for (const item of items) await repo.putItem(item);
+    await repo.publishSnapshot(EVIDENCE_SNAPSHOT_ID);
+    setRepositoryForTests(repo);
+    const resolved = await resolvePlace("hamburg-nj");
+    const result = calculatePlace(
+      resolved!.place,
+      DEFAULT_REQUEST,
+      resolved!.nearbyPool,
+      { nearbyRadiusMiles: resolved!.nearbyRadiusMiles },
+    );
+    // Graceful before the reseed publishes: same nearby first
+    // three, no farther button data, criteria still truthful.
+    expect(result.nearby.map((row) => row.place.name)).toEqual([
+      "Matamoras",
+      "Port Jervis",
+      "Franklin",
+    ]);
+    expect(result.farther).toEqual([]);
+    expect(result.fartherRadiusMiles).toBeNull();
   });
 
   it("keeps the sample golden when Dynamo is unconfigured", async () => {

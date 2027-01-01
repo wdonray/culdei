@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   selectNearby,
+  selectNearbyExpansion,
   sortNearby,
   type NearbyCandidate,
 } from "../server/utils/nearby";
@@ -209,5 +210,154 @@ describe("adaptive radius", () => {
         expect(result.crossStateNote).toBeNull();
       }
     }
+  });
+});
+
+describe("nearby expansion selection (#128)", () => {
+  const pool = [
+    candidate({
+      placeId: "near-1",
+      distanceMiles: 5,
+      monthlyDeltaCents: -60_000,
+    }),
+    candidate({
+      placeId: "near-2",
+      distanceMiles: 8,
+      monthlyDeltaCents: -50_000,
+    }),
+    candidate({
+      placeId: "near-3",
+      distanceMiles: 12,
+      monthlyDeltaCents: -40_000,
+    }),
+    candidate({
+      placeId: "near-4",
+      distanceMiles: 15,
+      monthlyDeltaCents: -30_000,
+    }),
+    candidate({
+      placeId: "near-5",
+      distanceMiles: 20,
+      monthlyDeltaCents: -20_000,
+    }),
+    candidate({
+      placeId: "near-6",
+      distanceMiles: 22,
+      monthlyDeltaCents: -10_000,
+    }),
+    candidate({
+      placeId: "barely",
+      distanceMiles: 9,
+      monthlyDeltaCents: -4_999,
+    }),
+    candidate({
+      placeId: "far-cheapest",
+      distanceMiles: 40,
+      monthlyDeltaCents: -90_000,
+    }),
+    candidate({
+      placeId: "far-2",
+      distanceMiles: 45,
+      monthlyDeltaCents: -80_000,
+    }),
+    candidate({
+      placeId: "far-3",
+      distanceMiles: 48,
+      monthlyDeltaCents: -70_000,
+    }),
+    candidate({
+      placeId: "far-4",
+      distanceMiles: 49,
+      monthlyDeltaCents: -65_000,
+    }),
+    candidate({
+      placeId: "too-far",
+      distanceMiles: 60,
+      monthlyDeltaCents: -95_000,
+    }),
+  ];
+
+  it("caps same radius at five, farther at three, threshold at $50", () => {
+    const selection = selectNearbyExpansion(pool, {
+      originState: "NJ",
+      radiusMiles: 25,
+    });
+    expect(selection.radiusMiles).toBe(25);
+    expect(selection.fartherRadiusMiles).toBe(50);
+    expect(selection.nearby.map((r) => r.candidate.placeId)).toEqual([
+      "near-1",
+      "near-2",
+      "near-3",
+      "near-4",
+      "near-5",
+    ]);
+    expect(selection.farther.map((r) => r.candidate.placeId)).toEqual([
+      "far-cheapest",
+      "far-2",
+      "far-3",
+    ]);
+    // The sixth same-radius row and the barely-cheaper row appear
+    // in neither tier; the cheaper farther rows never displace the
+    // nearby originals, and beyond the farther radius is excluded.
+    const listed = [...selection.nearby, ...selection.farther].map(
+      (r) => r.candidate.placeId,
+    );
+    expect(listed).not.toContain("near-6");
+    expect(listed).not.toContain("barely");
+    expect(listed).not.toContain("too-far");
+    expect(selection.exhausted).toBe(false);
+  });
+
+  it("adapts the radius when none is pinned", () => {
+    const selection = selectNearbyExpansion(pool, { originState: "NJ" });
+    // Three qualifying rows sit within 25 miles, none within 10 at
+    // the $50 threshold beyond near-1, so the radius settles at 25.
+    expect(selection.radiusMiles).toBe(25);
+    expect(selection.nearby[0]?.candidate.placeId).toBe("near-1");
+  });
+
+  it("pinned radius holds tier boundaries when inputs shift", () => {
+    // Every same-radius row drops below the threshold; the radius
+    // stays pinned and farther rows stay in their own tier instead
+    // of being promoted into the nearby list.
+    const shifted = pool.map((row) =>
+      row.distanceMiles <= 25 ? { ...row, monthlyDeltaCents: -1_000 } : row,
+    );
+    const selection = selectNearbyExpansion(shifted, {
+      originState: "NJ",
+      radiusMiles: 25,
+    });
+    expect(selection.radiusMiles).toBe(25);
+    expect(selection.nearby).toEqual([]);
+    expect(selection.exhausted).toBe(true);
+    expect(selection.farther).toHaveLength(3);
+  });
+
+  it("has no farther tier at the maximum radius", () => {
+    const selection = selectNearbyExpansion(pool, {
+      originState: "NJ",
+      radiusMiles: 100,
+    });
+    expect(selection.farther).toEqual([]);
+    expect(selection.fartherRadiusMiles).toBeNull();
+    expect(selection.nearby).toHaveLength(5);
+  });
+
+  it("drops invalid candidates and flags cross-state farther rows", () => {
+    const selection = selectNearbyExpansion(
+      [
+        candidate({ placeId: "bad", distanceMiles: Number.NaN }),
+        candidate({
+          placeId: "far-pa",
+          state: "PA",
+          distanceMiles: 40,
+          monthlyDeltaCents: -20_000,
+        }),
+      ],
+      { originState: "NJ", radiusMiles: 25 },
+    );
+    expect(selection.farther[0]?.crossState).toBe(true);
+    expect(selection.farther[0]?.crossStateNote).toContain("Different state");
+    expect(selection.fartherRadiusMiles).toBe(50);
   });
 });

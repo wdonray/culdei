@@ -20,13 +20,14 @@
  * place-versus-place owning comparison.
  */
 import { pmiMonthlyCents } from "./assumptions-evidence";
+import { NEARBY_MIN_SAVING_CENTS } from "./nearby";
 
 /** Pool gate: relative MOE at most 30%, the tool-only band ceiling. */
 export const NEARBY_POOL_MAX_RELATIVE_MOE_BPS = 3_000;
 /** Pool gate: at least this many owner-occupied units (ACS B25003). */
 export const NEARBY_POOL_MIN_OWNER_OCCUPIED_UNITS = 500;
 /** A nearby row must be at least this much cheaper per month. */
-export const NEARBY_MIN_MONTHLY_SAVING_CENTS = 5_000;
+export const NEARBY_MIN_MONTHLY_SAVING_CENTS = NEARBY_MIN_SAVING_CENTS;
 /** Rows shown first, plus reserves up to the existing cap of five. */
 export const NEARBY_SHOWN_COUNT = 3;
 

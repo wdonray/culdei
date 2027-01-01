@@ -3,7 +3,10 @@
 Status Jan 1, 2027 (#140/#141): Donray approved AWS setup. Table
 `culdei` is provisioned in us-east-1 (on-demand, pk/sk, `gsi1-zip`,
 `gsi2-state`, PITR on, deletion protection on, TTL `expiresAt`).
-Seed pointer `evidence-2027-01-01` is loaded, policy
+Seed pointer `evidence-2027-01-01` (v1) is loaded; the v2 reseed
+below (`evidence-2027-01-01-v2`, nearby candidate pool for #128)
+must publish before the farther tier can render live, and until it
+does runtime serves v1 nearby rows with no farther button. Policy
 `culdei-runtime` is attached to the Amplify SSR compute role
 `culdei-ssr-compute-role`, and no access keys exist. AWS Budget
 `culdei-cost` ($5/month, DynamoDB-scoped) exists; alert recipients
@@ -68,10 +71,11 @@ Rules in every transport:
 
 ## Item sizes (real evidence records, Jan 1, 2027)
 
-Seed items built from committed snapshots: 45 places avg 505 B
-(max 535 B), 45 nearby avg 1,144 B (max 1,300 B), 31 launch
-memberships avg 132 B, 6 assumptions avg 521 B, 7 manifests avg
-838 B. Largest item is ~0.3% of the 400 KB limit. The 7,570-place
+Seed items built from committed snapshots (v2, nearby candidate
+pool included): 45 places avg 640 B (max 711 B), 45 nearby avg
+5,618 B (max 5,894 B), 31 launch memberships avg 138 B, 6
+assumptions avg 527 B, 7 manifests avg 844 B. Largest item is
+~1.5% of the 400 KB limit. The 7,570-place
 nearby pool at ~700 B/place with 4 retained snapshots and both GSI
 projections is ~0.05 GB, inside the 25 GB free storage tier.
 
@@ -87,7 +91,7 @@ Manual seed (refuses non-local endpoints):
 
 ```bash
 npx dynalite --port 8000
-npm run data:seed-local   # 134 evidence items + publish pointer
+npm run data:seed-local   # 134 evidence items (v2) + publish pointer
 ```
 
 The HTTP transport (`server/utils/dynamo-http.ts`) is SigV4-signed
@@ -144,24 +148,30 @@ Provisioning is done (status above). Remaining, in order:
    result shows ACS/FHFA source line with attribution, ZIP search
    `07419` resolves Hamburg, and the budget alarm exists.
 
-## Seed load (CloudShell or CLI)
+## Seed load and v2 reseed (CloudShell or CLI)
 
 Generate the export from committed snapshots (no credentials are
 read or written by the generator):
 
 ```bash
-npm run data:export-seed   # writes ~/workspace/culdei-seed/
+npm run data:export-seed -- --out ~/workspace/culdei-seed-v2
 ```
 
-The export holds 134 items in `batch-01.json` through
+The v2 export holds 134 items in `batch-01.json` through
 `batch-06.json` (at most 25 PutRequests each, the DynamoDB
 batch-write limit), plus `publish-pointer.json` and
-`manifest.json` (snapshot `evidence-2027-01-01`). Upload the
-export directory to CloudShell (or run where AWS CLI credentials
-for the account already exist), then:
+`manifest.json` (snapshot `evidence-2027-01-01-v2`, previous
+`evidence-2027-01-01`, pointer version 2). Item count is unchanged
+from v1; each of the 45 NEARBY items now carries the stratified
+candidate pool (up to eight same-radius plus eight farther-annulus
+rows) and `fartherRadiusMiles` instead of only the top five.
+Snapshots are immutable, so v2 loads beside v1 and the pointer
+moves last; v1 remains the rollback target. Upload the export
+directory to CloudShell (or run where AWS CLI credentials for the
+account already exist), then:
 
 ```bash
-cd culdei-seed
+cd culdei-seed-v2
 for f in batch-*.json; do
   aws dynamodb batch-write-item --region us-east-1 \
     --request-items "file://$f"
@@ -179,9 +189,15 @@ aws dynamodb get-item --region us-east-1 --table-name culdei \
   --key '{"pk":{"S":"POINTER#current"},"sk":{"S":"PUBLISH"}}'
 ```
 
-The pointer must name `evidence-2027-01-01`. Writing the pointer
-last means readers never see a half-loaded snapshot; before it,
-runtime falls back to labeled sample seeds.
+The pointer must name `evidence-2027-01-01-v2` with previous
+`evidence-2027-01-01`. Writing the pointer last means readers never
+see a half-loaded snapshot; before it, runtime keeps serving the
+v1 nearby rows (same first three, no farther tier). After publish,
+verify the Hamburg result: nearby radius 25 with Matamoras, Port
+Jervis, Franklin first, and a farther button offering three places
+within 50 straight-line miles (Bangor, Honesdale, Monticello).
+Rollback is the pointer write reversed to v1; the farther button
+then disappears and nothing else changes.
 
 ## Runtime configuration and fallback
 

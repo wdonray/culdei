@@ -145,3 +145,32 @@ approval (#141), and recomputing deltas from user inputs. Plus
 nearby-specific: a CDP inclusion rule, straight-line distance
 copy, and designer review of the driver explanation presentation
 under the artifact-first loop. Ticket #128 stays open.
+
+
+## Expansion implementation (Jan 1, 2027, #128)
+
+The count-research decision (`nearby-count-research.md`) is
+implemented. The snapshot now ships a per-origin candidate pool,
+stratified by tier so cheap farther rows cannot crowd out
+same-radius reserves: up to eight cheapest same-radius rows plus
+up to eight cheapest farther-annulus rows (next radius step), by
+the ratified order and regardless of the $50 scenario threshold,
+so rows crossing the threshold under user inputs are already
+shipped. Each origin also records `fartherRadiusMiles` and the
+scenario farther tier (cap three) for golden checks. Hamburg:
+radius 25, farther 50, scenario farther Bangor, PA; Honesdale,
+PA; Monticello, NY, each over $1,100/month lower in the scenario,
+appended under their own heading and never displacing Matamoras,
+Port Jervis, and Franklin.
+
+Runtime pins each real origin to its snapshot radius while deltas
+recompute from user inputs, so tier boundaries never move when
+inputs shift. Display enforces at least $50 less in both tiers,
+same-radius cap five with exact-count show-more, then one
+append-only farther tier cap three; the criteria subhead names
+threshold, actual straight-line radius, and lowest-first order.
+Threshold lowering and a radius control stay rejected. The pool
+reaches live display only through the v2 seed reseed
+(`evidence-2027-01-01-v2`, runbook in
+`docs/backend/dynamodb-runbook.md`); before it publishes, runtime
+serves the v1 rows with no farther button.

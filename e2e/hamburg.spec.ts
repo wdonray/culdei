@@ -443,9 +443,37 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
 test("never lost: nearby tab shows three places first", async ({ page }) => {
   await revealResult(page);
   await page.getByRole("tab", { name: "Nearby places" }).click();
-  await expect(page.locator(".nearby-card")).toHaveCount(3);
-  await page.getByRole("button", { name: "Show 2 more places" }).click();
-  await expect(page.locator(".nearby-card")).toHaveCount(5);
+  // Criteria subhead names threshold, actual radius, and ordering.
+  await expect(
+    page.getByText(
+      /At least \$50 less a month, within 50 straight-line miles of Hamburg, lowest monthly cost first/,
+    ),
+  ).toBeVisible();
+  await expect(page.locator("#nearby-list .nearby-card:visible")).toHaveCount(
+    3,
+  );
+  const firstThree = await page
+    .locator("#nearby-list .nearby-card:visible .town")
+    .allTextContents();
+  await page
+    .getByRole("button", {
+      name: "Show 2 more places within 50 straight-line miles",
+    })
+    .click();
+  await expect(page.locator("#nearby-list .nearby-card:visible")).toHaveCount(
+    5,
+  );
+  // Originals never move when reserves append.
+  const expanded = await page
+    .locator("#nearby-list .nearby-card:visible .town")
+    .allTextContents();
+  expect(expanded.slice(0, 3)).toEqual(firstThree);
+  // Sample seeds ship no farther tier, so no farther button follows.
+  await expect(page.locator(".nearby-more")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show fewer places" }).click();
+  await expect(page.locator("#nearby-list .nearby-card:visible")).toHaveCount(
+    3,
+  );
 });
 
 test("never lost: tabs control one panel with keyboard and hash", async ({
@@ -720,7 +748,7 @@ test("clarity labels, sanity hint, and your price (#187)", async ({ page }) => {
     page.getByText(/Nearby places use modeled prices, not your price/),
   ).toBeVisible();
   await expect(
-    page.getByText(/Distances are\s+straight-line from Hamburg/),
+    page.getByText(/within 50 straight-line miles of\s+Hamburg/),
   ).toBeVisible();
   await expect(page.getByText(/mi from Hamburg/).first()).toBeVisible();
   await opener.scrollIntoViewIfNeeded();
