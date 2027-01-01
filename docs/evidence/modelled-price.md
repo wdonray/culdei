@@ -18,6 +18,14 @@
   own words, "should be considered developmental."
   Source: FHFA, _House Price Index Frequently Asked Questions_:
   https://www.fhfa.gov/faqs/hpi
+- ACS multiyear dollar values are inflation-adjusted to the final
+  period year with R-CPI-U-RS annual averages, but reported home
+  values joined that treatment only starting with the 2022
+  releases; earlier 5-year home values pool unadjusted nominal
+  reported values. A 5-year estimate remains a period estimate.
+  Sources: Census user note 2023-07,
+  https://www.census.gov/programs-surveys/acs/technical-documentation/user-notes/2023-07.html
+  and https://www.census.gov/help/topics/faq.are-dollar-estimates-adjusted-in-acs-multiyear-tables.html
 - Purchase-Only HPI coverage excludes, by construction, cash sales, FHA/VA and
   other government-insured loans, loans above the conforming limit, and
   non-single-family properties. Expanded-Data HPI adds FHA transactions and
@@ -28,8 +36,22 @@
 
 1. Base: ACS 5-year median home value for the place, with estimate, 90% MOE,
    vintage, and GEOID stored per place.
-2. Trend: multiply by FHFA annual county HPI(year) / HPI(ACS period midpoint
-   year). Store both index values and years; never store only the result.
+2. Trend (ratified Jan 1, 2027, #123 slice 2; pending display-gate
+   change, interim midpoint still in runtime evidence): multiply by the
+   period-average hybrid factor. Census adjusts reported home values to
+   final-year dollars only from the 2022 releases
+   (https://www.census.gov/programs-surveys/acs/technical-documentation/user-notes/2023-07.html),
+   so a 5-year median is a period estimate whose final year is a unit of
+   account, not a price-level date. The factor to a current year is
+   HPI(current) over the mean of the five period years' HPI levels each
+   scaled by R-CPI-U-RS final/year; between vintages it is the ratio of
+   period levels, with no CPI scaling for pre-2022 vintages. Store the
+   annual index values, CPI factors, and years; never store only the
+   result. Multi-county places weight county HPI growth by
+   owner-occupied units per place-county part (ACS B25003), base-vintage
+   weights for backtests and current-vintage weights for current
+   estimates; never pick one county. Evidence and sensitivity:
+   `docs/backend/source-snapshot.md` slice 2.
 3. Label every output a modelled estimate with source and date. The ACS base
    is owner-estimated value of owner-occupied units; the HPI trend reflects
    repeat transactions on conforming single-family properties. That mismatch
@@ -69,8 +91,9 @@ uncertainty gate, the relative margin of error.
   as one.
 - County HPI must be the true county series for the place's county. A metro,
   state, or division index may be shown only if labeled as such and the place
-  is tool-only. Multi-county places are blocked until a weighted
-  county index or explicit exclusion is ratified.
+  is tool-only. Multi-county places use the ratified owner-occupied-unit
+  weighted county index (slice 2); a missing part weight, or missing HPI
+  for parts above 100 bps cumulative weight share, blocks the place.
 - Rural/small places (Hamburg-class) default to tool-only regardless of
   uncertainty band until PM, marketing, and legal re-ratify with the
   evidence in hand.
@@ -82,12 +105,15 @@ uncertainty gate, the relative margin of error.
 - The county HPI rerun now covers the six sample seed places
   (`data/source-snapshot.json`) and the 44 launch candidates plus
   Hamburg (`data/launch-evidence-snapshot.json`), both
-  non-displayed: 33 of 45 backtested, 12 blocked as multi-county,
-  median absolute backtest error 4.60%, p90 12.05%, max 17.45%,
-  signed median -2.48% against the non-overlapping 2020-2024 ACS
-  median. No displayed place-level modelled price, including the
-  Hamburg seed values already in the repo, is verified or changed
-  by either slice, and no candidate is launch-ready.
+  non-displayed: 45 of 45 backtested under the weighted index
+  (12 multi-county), interim midpoint median absolute error
+  5.11%, p90 14.20%, max 18.76%, signed median -3.63% against the
+  non-overlapping 2020-2024 ACS median; ratified period-average
+  hybrid signed median -0.80%, median absolute 3.91%, max 15.19%
+  on the same places. No displayed place-level modelled price,
+  including the Hamburg seed values already in the repo, is
+  verified or changed by either slice, the hybrid is a pending
+  display-gate change, and no candidate is launch-ready.
 - No validation against held-out sale prices has been done. The
   error distribution above is a method check against a later ACS
   survey estimate, not an accuracy claim; do not publish accuracy
