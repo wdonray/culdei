@@ -2473,6 +2473,10 @@ a {
   border-color: var(--color-teal);
 }
 .summary-tile-label {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-8);
   color: var(--color-muted);
   font-size: var(--text-small);
   font-weight: var(--weight-extrabold);
@@ -2483,7 +2487,11 @@ a {
   font-size: var(--text-h3);
   line-height: var(--leading-h3);
 }
-.summary-tile span:last-child {
+.summary-tile-label svg {
+  flex: none;
+  color: var(--color-teal);
+}
+.summary-tile > span:last-child {
   color: var(--color-body-copy);
   font-size: var(--text-small);
   line-height: var(--leading-small);
@@ -2552,6 +2560,7 @@ a {
 .result-panel[hidden] {
   display: none;
 }
+.result-panel,
 .result-panel :is(button, a, input, [tabindex]) {
   scroll-margin-top: calc(var(--target) + var(--space-32));
 }
@@ -2582,6 +2591,9 @@ a {
   }
   .summary-tile {
     padding: var(--space-12);
+  }
+  .summary-tile-label {
+    min-height: 2lh;
   }
   .result-tabs {
     gap: var(--space-4);
