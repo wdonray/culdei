@@ -73,16 +73,12 @@ const nearbyRows = computed(() =>
 );
 
 /*
- * Embedded check: two numbers, answered on this page. Prefill from the same
- * sample request behind the headline and nearby figures, so submitting the
- * form unchanged repeats the headline monthly cost.
+ * Embedded check: two numbers, answered on this page. Place is page
+ * context; budget and cash start empty with placeholder examples
+ * only (#187 empty start).
  */
-const budgetInput = ref(
-  (DEFAULT_REQUEST.monthlyBudgetCents / 100).toLocaleString("en-US"),
-);
-const cashInput = ref(
-  (DEFAULT_REQUEST.cashCents / 100).toLocaleString("en-US"),
-);
+const budgetInput = ref("");
+const cashInput = ref("");
 const budgetError = ref("");
 const cashError = ref("");
 const checking = ref(false);
@@ -364,13 +360,14 @@ async function copyShareText(): Promise<void> {
         >
           <p class="step-eyebrow">Next step</p>
           <h2 id="place-next" class="tool-title">Check your fit</h2>
-          <p class="tool-sub">Example numbers. Change either number.</p>
+          <p class="tool-sub">Your numbers for {{ place.name }}.</p>
           <div class="money-row">
             <MoneyField
               id="place-budget"
               v-model="budgetInput"
               label="Monthly budget"
               description="Total housing cost"
+              placeholder="3,500"
               prefix="$"
               :error="budgetError"
             />
@@ -379,6 +376,7 @@ async function copyShareText(): Promise<void> {
               v-model="cashInput"
               label="Cash available"
               description="For down payment and closing"
+              placeholder="50,000"
               prefix="$"
               :error="cashError"
             />

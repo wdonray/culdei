@@ -14,6 +14,7 @@ withDefaults(
     inputmode?: "decimal" | "text";
     list?: string;
     required?: boolean;
+    placeholder?: string;
   }>(),
   {
     success: "",
@@ -23,6 +24,7 @@ withDefaults(
     inputmode: "decimal",
     list: undefined,
     required: true,
+    placeholder: undefined,
   },
 );
 
@@ -49,6 +51,7 @@ defineEmits<{ "update:modelValue": [value: string] }>();
         :autocomplete="autocomplete"
         :inputmode="inputmode"
         :list="list"
+        :placeholder="placeholder"
         @input="
           $emit('update:modelValue', ($event.target as HTMLInputElement).value)
         "
