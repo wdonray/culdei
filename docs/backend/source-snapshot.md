@@ -388,3 +388,20 @@ decision belongs to the display gate, not this pipeline.
   inputs; a real price alone does not widen what may be displayed.
 - Place Census and FHFA attribution, including the FHFA
   non-endorsement notice, wherever a derived value is ever shown.
+
+## Nearby pool evidence (Jan 1, 2027, #128)
+
+`data/nearby-evidence.json` (builder
+`scripts/build-nearby-evidence.ts`, method in
+`docs/evidence/nearby.md`) expands the nearby candidate pool to
+all qualifying ACS places: active incorporated, relative MOE at
+most 30%, at least 500 owner-occupied units, hybrid modelled
+price, ratified tax and insurance anchors, one fixed monthly
+owning scenario, adaptive radius, at least $50/month lower.
+Nearby among the 45 evidence places alone is measured unusable
+(1 of 45 origins finds three lower-cost places at 100 miles);
+the expanded 7,570-place pool gives all 45 origins three shown
+rows and all 31 proposed launch places three rows. Non-displayed
+only: runtime sample seeds and the displayed Hamburg nearby list
+are unchanged, and display stays behind the blockers below plus
+a census-designated-place inclusion rule.

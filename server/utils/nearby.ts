@@ -114,6 +114,14 @@ export interface SelectNearbyOptions {
   radiusStepsMiles?: readonly number[];
   minLowerCost?: number;
   maxResults?: number;
+  /**
+   * When set, only candidates at or below this monthly delta are
+   * eligible at all (the nearby evidence method passes -$50/month,
+   * so a row must be meaningfully lower-cost, never merely present).
+   * Unset keeps the runtime behavior: every candidate inside the
+   * chosen radius is ranked.
+   */
+  maxDeltaCents?: number;
 }
 
 /**
@@ -134,7 +142,9 @@ export function selectNearby<T extends NearbyCandidate>(
     (candidate) =>
       Number.isFinite(candidate.distanceMiles) &&
       candidate.distanceMiles >= 0 &&
-      Number.isInteger(candidate.monthlyDeltaCents),
+      Number.isInteger(candidate.monthlyDeltaCents) &&
+      (options.maxDeltaCents === undefined ||
+        candidate.monthlyDeltaCents <= options.maxDeltaCents),
   );
 
   let radiusMiles = steps[steps.length - 1] ?? 0;
