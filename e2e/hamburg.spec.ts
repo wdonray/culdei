@@ -1,6 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator } from "@playwright/test";
 
+async function revealResult(page: import("@playwright/test").Page) {
+  await page.goto("/");
+  await expect(page.getByText("2 · Your result")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
+  ).toBeHidden();
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
+  ).toBeVisible();
+}
+
 async function documentY(locator: Locator): Promise<number> {
   return locator.evaluate(
     (el) => el.getBoundingClientRect().top + window.scrollY,
@@ -8,7 +22,7 @@ async function documentY(locator: Locator): Promise<number> {
 }
 
 test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
-  await page.goto("/");
+  await revealResult(page);
   await expect(
     page.getByRole("heading", {
       name: "Can you actually afford to live there?",
@@ -51,7 +65,7 @@ test("Hamburg sample verdict is visible and accessible", async ({ page }) => {
 test("invalid budget shows one-line error without layout shift or losing result", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   await page.evaluate(() => document.fonts.ready);
   const cta = page.getByRole("button", {
     name: /result for Hamburg/,
@@ -89,7 +103,7 @@ test("unknown place and API failure are handled plainly", async ({ page }) => {
 test("assumptions drawer overlays, cancels, and recalculates on Done", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   const opener = page.getByRole("button", {
     name: "Change assumptions",
   });
@@ -113,7 +127,7 @@ test("assumptions drawer overlays, cancels, and recalculates on Done", async ({
 test("appearance segmented toggle persists and budget stays local", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   await page.getByRole("radio", { name: "Dark" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-appearance", "dark");
   await page.getByLabel("Monthly budget").fill("4000");
@@ -138,7 +152,7 @@ test("tampered localStorage is rejected", async ({ page }) => {
     );
     localStorage.setItem("culdei-appearance", "sepia");
   });
-  await page.goto("/");
+  await revealResult(page);
   await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
   await expect(page.locator("html")).not.toHaveAttribute(
     "data-appearance",
@@ -149,7 +163,7 @@ test("tampered localStorage is rejected", async ({ page }) => {
 test("assumptions drawer is a fixed modal fully inside the viewport", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   const opener = page.getByRole("button", {
     name: "Change assumptions",
   });
@@ -201,7 +215,7 @@ test("assumptions drawer is a fixed modal fully inside the viewport", async ({
 test("tap targets, input radius, and stacked cash bar meet spec", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   for (const name of ["Automatic", "Light", "Dark"]) {
     const box = (await page.getByRole("radio", { name }).boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -254,7 +268,7 @@ test("tap targets, input radius, and stacked cash bar meet spec", async ({
 test("result tabs stick without a bottom summary sandwich", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   await expect(page.getByTestId("sticky-summary")).toHaveCount(0);
   const tabs = page.getByRole("tablist", { name: "Result details" });
   await tabs.scrollIntoViewIfNeeded();
@@ -266,7 +280,7 @@ test("result tabs stick without a bottom summary sandwich", async ({
 });
 
 test("result spans the full page container on desktop", async ({ page }) => {
-  await page.goto("/");
+  await revealResult(page);
   const widths = await page.evaluate(() => {
     const verdict = document.querySelector<HTMLElement>("#verdict")!;
     const style = getComputedStyle(verdict);
@@ -326,7 +340,8 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
   await page.goto("/");
   await expect(page.locator("datalist")).toHaveCount(0);
   await expect(page.getByText("1 · Check a place")).toBeVisible();
-  await expect(page.getByText("2 · Sample result")).toBeVisible();
+  await expect(page.getByText("2 · Your result")).toBeVisible();
+  await expect(page.getByText("2 · Your result")).toBeVisible();
   await page
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();
@@ -359,7 +374,7 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
 });
 
 test("never lost: nearby tab shows three places first", async ({ page }) => {
-  await page.goto("/");
+  await revealResult(page);
   await page.getByRole("tab", { name: "Nearby places" }).click();
   await expect(page.locator(".nearby-card")).toHaveCount(3);
   await page.getByRole("button", { name: "Show 2 more places" }).click();
@@ -369,7 +384,7 @@ test("never lost: nearby tab shows three places first", async ({ page }) => {
 test("never lost: tabs control one panel with keyboard and hash", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   const monthly = page.getByRole("tab", { name: "Monthly cost" });
   const cash = page.getByRole("tab", { name: "Cash needed" });
   const nearby = page.getByRole("tab", { name: "Nearby places" });
@@ -416,7 +431,7 @@ test("never lost: hash deep link opens the cash panel", async ({ page }) => {
 });
 
 test("result tabs print every panel", async ({ page }) => {
-  await page.goto("/");
+  await revealResult(page);
   await page.emulateMedia({ media: "print" });
   for (const id of [
     "#panel-breakdown",
@@ -432,7 +447,7 @@ test("result tabs print every panel", async ({ page }) => {
 test("tab click reveals panel only when it is out of view", async ({
   page,
 }) => {
-  await page.goto("/");
+  await revealResult(page);
   const tabs = page.getByRole("tablist", { name: "Result details" });
   // No border under the tabs, at rest or stuck.
   const border = await tabs.evaluate(
@@ -515,7 +530,7 @@ test("tab click reveals panel only when it is out of view", async ({
 });
 
 test("headline verdict leads, evidence tiles follow", async ({ page }) => {
-  await page.goto("/");
+  await revealResult(page);
   await page
     .getByRole("button", { name: "See the result for Hamburg" })
     .click();

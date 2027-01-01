@@ -143,6 +143,9 @@ test("sitemap excludes the sample place and robots shields the API", async ({
 
 test("chart and table views carry the same numbers", async ({ page }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
   const breakdown = page.locator("#breakdown");
   await breakdown.getByRole("button", { name: "Table" }).click();
   await expect(breakdown.locator("table.data-table")).toBeVisible();
@@ -212,6 +215,9 @@ test("API failure keeps the last result in reserved geometry", async ({
   page,
 }) => {
   await page.goto("/");
+  await page
+    .getByRole("button", { name: "See the result for Hamburg" })
+    .click();
   const verdict = page.locator("#verdict");
   const beforeBox = (await verdict.boundingBox())!;
   const beforeY = await verdict.evaluate(
