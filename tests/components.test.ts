@@ -121,7 +121,7 @@ describe("ContentPageView", () => {
     expect(wrapper.text()).toContain("Updated with each data release");
   });
 
-  it("renders the guide Try it callout with corrected privacy wording", () => {
+  it("renders the guide Try it callout without repeating privacy copy", () => {
     const wrapper = mount(ContentPageView, {
       props: {
         page: findGuide("monthly-budget-versus-cash-to-close")!,
@@ -132,9 +132,7 @@ describe("ContentPageView", () => {
     expect(wrapper.get(".try-callout").text()).toContain(
       "Try it with your numbers.",
     );
-    expect(wrapper.get(".try-callout").text()).toContain(
-      "not stored or logged on the server",
-    );
+    expect(wrapper.get(".try-callout").text()).not.toContain("Not stored");
   });
 });
 
@@ -142,10 +140,10 @@ describe("VerdictResult chart and table parity", () => {
   it("shows the same breakdown and cash numbers as tables", async () => {
     const wrapper = mount(VerdictResult, { props: { result: fixture() } });
     // Unhappy path: no nearby places, HOA missing, cash gap present.
+    expect(wrapper.text()).toContain("No nearby place costs less.");
     expect(wrapper.text()).toContain(
-      "No nearby sample place costs less with these numbers.",
+      "HOA not included. Add it in assumptions.",
     );
-    expect(wrapper.text()).toContain("Add HOA fees if this home has them.");
     expect(wrapper.text()).toContain("Gap");
 
     const tableButtons = wrapper

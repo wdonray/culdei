@@ -262,19 +262,19 @@ const lenderRows = computed<BreakdownRow[]>(() => {
     {
       name: "Principal and interest",
       cents: b.principalAndInterestCents,
-      note: `Based on a modeled home price of about ${formatMoney(props.result.place.modeledPriceCents)} and the rate in assumptions`,
+      note: `Modeled price ${formatMoney(props.result.place.modeledPriceCents)}. Rate in assumptions.`,
       tone: "teal",
     },
     {
       name: "Property taxes",
       cents: b.taxCents,
-      note: "Property taxes can be a major part of the monthly cost in New Jersey. Check the actual tax bill before you decide.",
+      note: "Check the actual tax bill.",
       tone: "teal",
     },
     {
       name: "Homeowners insurance",
       cents: b.insuranceCents,
-      note: "Estimate for the area. This is not an insurance quote",
+      note: "Estimate, not a quote.",
       tone: "teal",
     },
   ];
@@ -294,7 +294,7 @@ const otherRows = computed<BreakdownRow[]>(() => {
     {
       name: "Maintenance and repairs reserve",
       cents: props.result.breakdown.maintenanceCents,
-      note: "About 1.5% of the home value each year, shown monthly",
+      note: "1.5% of home value per year.",
       tone: "clay",
     },
   ];
@@ -302,7 +302,7 @@ const otherRows = computed<BreakdownRow[]>(() => {
     rows.push({
       name: "Homeowners association (HOA) fees",
       cents: props.result.breakdown.hoaCents,
-      note: "Amount you entered in assumptions.",
+      note: "Amount you entered.",
       tone: "clay",
     });
   }
@@ -354,7 +354,7 @@ async function copySummary(): Promise<void> {
   ].join("\n");
   try {
     await navigator.clipboard.writeText(text);
-    shareStatus.value = "Summary copied. It has no budget or cash amounts.";
+    shareStatus.value = "Summary copied.";
   } catch {
     shareStatus.value = "Copy did not work in this browser.";
   }
@@ -367,10 +367,10 @@ function focusTarget(id: string): void {
 }
 const directive = computed(() => {
   if (props.result.cashGapCents > 0) {
-    return "Cash needed first. That is the gap to close.";
+    return "Cash needed first.";
   }
   if (props.result.monthlyDeltaCents > 0) {
-    return "Monthly cost first. That is the amount over budget.";
+    return "Monthly cost first.";
   }
   return "Monthly cost first, then Cash needed.";
 });
@@ -380,7 +380,7 @@ function save(): void {
 }
 function clearSaved(): void {
   emit("clear");
-  shareStatus.value = "Saved numbers cleared from this device.";
+  shareStatus.value = "Saved numbers cleared.";
 }
 </script>
 
@@ -424,39 +424,31 @@ function clearSaved(): void {
       </template>
     </h2>
     <p class="say">
-      Owning a typical home here costs about
       <strong>{{ formatMoney(result.owningMonthlyCents) }} per month</strong>
-      in total before utilities. That is
+      before utilities.
       <strong v-if="result.monthlyDeltaCents > 0">
-        {{ formatMoney(result.monthlyDeltaCents) }} over
+        {{ formatMoney(result.monthlyDeltaCents) }} over budget.
       </strong>
       <strong v-else-if="result.monthlyDeltaCents < 0">
-        {{ formatMoney(-result.monthlyDeltaCents) }} under
+        {{ formatMoney(-result.monthlyDeltaCents) }} under budget.
       </strong>
-      <strong v-else>right at</strong>
-      your <strong>{{ formatMoney(result.monthlyBudgetCents) }}</strong>
-      budget.
+      <strong v-else>Right at budget.</strong>
       <template v-if="result.cashGapCents > 0">
-        Cash needed before you move in is
-        <strong>{{ formatMoney(result.minimumCashCents) }}</strong>, so the gap
-        is <strong>{{ formatMoney(result.cashGapCents) }}</strong>.
+        <strong>{{ formatMoney(result.cashGapCents) }} cash gap.</strong>
       </template>
       <template v-else>
-        Your cash covers the
-        <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-        needed before you move in.
+        Cash covers
+        <strong>{{ formatMoney(result.minimumCashCents) }} needed.</strong>
       </template>
     </p>
 
     <p v-if="dirty" class="stale-banner" role="status">
-      <strong>Your numbers changed.</strong> This is your previous result.
-      <a href="#check-place" @click="focusTarget('place')">Update it above</a>
-      to see the new answer.
+      <strong>Your numbers changed.</strong> Previous result.
+      <a href="#check-place" @click="focusTarget('place')">Update it</a>.
     </p>
     <p class="next-step">
       <strong>Next:</strong> {{ directive }}
-      <a href="#check-place" @click="focusTarget('place')">Change numbers</a>
-      any time to update this answer.
+      <a href="#check-place" @click="focusTarget('place')">Change numbers</a>.
     </p>
 
     <p class="why-label">Why this result</p>
@@ -555,10 +547,6 @@ function clearSaved(): void {
         <h3 id="breakdown-heading" class="card-title" tabindex="-1">
           Monthly cost breakdown
         </h3>
-        <p class="card-sub">
-          A lender payment is only part of the cost of owning a home. Culdei
-          labels each part.
-        </p>
         <div
           class="segmented view-toggle"
           role="group"
@@ -648,7 +636,7 @@ function clearSaved(): void {
         </div>
 
         <p v-if="result.breakdown.hoaCents === null" class="row-note hoa-note">
-          Add HOA fees if this home has them. They are not in the total below.
+          HOA not included. Add it in assumptions.
         </p>
 
         <div class="total-bar">
@@ -663,10 +651,7 @@ function clearSaved(): void {
               {{ formatMoney(result.utilitiesCents) }}
             </span>
           </div>
-          <p class="row-note">
-            Heating, water, and other household utilities. Not counted in the
-            total above unless you include it. Change it in Change assumptions.
-          </p>
+          <p class="row-note">Not in total unless included.</p>
           <label class="utilities-toggle">
             <input v-model="includeUtilities" type="checkbox" />
             Include utilities in the total
@@ -704,10 +689,6 @@ function clearSaved(): void {
         <h3 id="cash-heading" class="card-title" tabindex="-1">
           Cash needed before you move in
         </h3>
-        <p class="card-sub">
-          See the parts of the total, what you have, and what is left or
-          missing.
-        </p>
         <div class="segmented view-toggle" role="group" aria-label="Cash view">
           <button
             type="button"
@@ -879,31 +860,20 @@ function clearSaved(): void {
               </strong>
             </li>
           </ul>
-          <p class="cash-compare-note">Percents are shares of cash needed.</p>
         </figure>
         <p
           class="cash-callout"
           :class="{ 'is-covered': result.cashGapCents === 0 }"
         >
           <template v-if="result.cashGapCents > 0">
-            You need
-            <strong>{{ formatMoney(result.cashGapCents) }} more</strong>
-            to reach the estimated
-            {{ formatMoney(result.minimumCashCents) }} total.
+            <strong>{{ formatMoney(result.cashGapCents) }} more needed.</strong>
           </template>
           <template v-else>
-            Your cash covers the estimated
-            <strong>{{ formatMoney(result.minimumCashCents) }}</strong>
-            total, with
-            <strong>
-              {{ formatMoney(cashChart.spareCents) }}
-            </strong>
-            to spare.
+            <strong>{{ formatMoney(cashChart.spareCents) }} to spare.</strong>
           </template>
         </p>
         <ul class="source-chips" aria-label="Cash sources">
           <li>Closing costs · sample</li>
-          <li>Reserve: 3 months</li>
         </ul>
       </section>
       <p class="panel-next">
@@ -937,9 +907,7 @@ function clearSaved(): void {
           Nearby places that cost less
         </h3>
         <p class="card-sub">
-          Sample totals with the same budget, ordered by estimated monthly cost,
-          lowest first. Cash needed is not recalculated for these places.
-          Context never changes this order. You decide which tradeoffs matter.
+          Same budget, lowest monthly cost first. Cash not recalculated.
         </p>
         <ul v-if="cheaperNearby.length" class="nearby-list">
           <li
@@ -955,22 +923,19 @@ function clearSaved(): void {
               </span>
               <span class="nearby-cost">
                 {{ formatMoney(nearby.monthlyOwningCents) }}
-                <small>Sample total</small>
               </span>
             </div>
             <p class="nearby-delta">
               {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
             </p>
             <p class="nearby-meta">
-              {{ nearby.distanceMiles }} miles away.
+              {{ nearby.distanceMiles }} miles ·
               <template
                 v-if="nearby.monthlyOwningCents <= result.monthlyBudgetCents"
               >
-                Within your budget in this sample.
+                Within budget
               </template>
-              <template v-else>
-                Still over your budget in this sample.
-              </template>
+              <template v-else>Still over budget</template>
             </p>
           </li>
         </ul>
@@ -988,7 +953,7 @@ function clearSaved(): void {
           }}
         </button>
         <p v-else-if="!cheaperNearby.length" class="card-sub">
-          No nearby sample place costs less with these numbers.
+          No nearby place costs less.
         </p>
         <p class="share-note">
           Culdei does not list homes.
@@ -1028,8 +993,7 @@ function clearSaved(): void {
           Official context sources
         </h3>
         <p class="card-sub">
-          Facts about living there, with sources. Culdei does not grade places,
-          and context never changes the verdict or the nearby order.
+          Sourced facts. Context never changes the verdict or nearby order.
         </p>
         <ul class="move-list">
           <li>
@@ -1037,8 +1001,7 @@ function clearSaved(): void {
             <div>
               <h4>Property taxes</h4>
               <p>
-                Property tax is about {{ taxShare }}% of the monthly cost in
-                this sample.
+                Property tax is {{ taxShare }}% of monthly cost.
                 <a
                   href="https://www.nj.gov/treasury/taxation/"
                   target="_blank"
@@ -1054,7 +1017,7 @@ function clearSaved(): void {
             <div>
               <h4>Commute</h4>
               <p>
-                Check driving and transit times from official schedules.
+                Driving and transit schedules.
                 <a
                   href="https://www.njtransit.com"
                   target="_blank"
@@ -1070,8 +1033,7 @@ function clearSaved(): void {
             <div>
               <h4>Reported crime data</h4>
               <p>
-                Culdei links to official reported-crime data. It does not score
-                or rank places by safety.
+                Official data. No safety score.
                 <a
                   href="https://cde.ucr.cjis.gov"
                   target="_blank"
@@ -1087,8 +1049,7 @@ function clearSaved(): void {
             <div>
               <h4>Housing stock</h4>
               <p>
-                Census data describes the typical home age and size, so the
-                estimate has a clear basis.
+                Typical home age and size.
                 <a
                   href="https://www.census.gov/programs-surveys/acs"
                   target="_blank"
@@ -1102,9 +1063,7 @@ function clearSaved(): void {
         </ul>
         <p class="share-note">
           Rate {{ (result.assumptions.rateBps / 100).toFixed(2) }}% over
-          {{ result.assumptions.termMonths / 12 }} years is an editable
-          estimate, not a quote. This is education, not financial advice or loan
-          approval.
+          {{ result.assumptions.termMonths / 12 }} years. Editable estimate.
         </p>
       </section>
       <p class="panel-next">
@@ -1132,9 +1091,8 @@ function clearSaved(): void {
           </button>
         </div>
         <p class="share-note">
-          Copy creates text only, with no budget or cash amounts. Saving keeps
-          your numbers on this device. On a shared device, clear them when you
-          are done.
+          Copy excludes your amounts. On a shared device, clear saved numbers
+          when done.
           <button type="button" class="text-button" @click="clearSaved">
             Clear saved numbers
           </button>

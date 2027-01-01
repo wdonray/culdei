@@ -61,7 +61,7 @@ const isTrust = computed(() => props.kind === "trust");
       <h1 class="doc-title">{{ page.title }}</h1>
       <p class="doc-lede">{{ page.description }}</p>
       <p v-if="!isTrust" class="doc-byline">
-        Culdei guides / {{ page.updated }}
+        {{ page.updated }}
       </p>
 
       <section
@@ -83,8 +83,6 @@ const isTrust = computed(() => props.kind === "trust");
         <div>
           <p>
             <strong>Try it with your numbers.</strong>
-            Your budget and cash are sent to calculate and are not stored or
-            logged on the server.
           </p>
           <p class="try-callout-action">
             <a class="primary-link" href="/">Check a place</a>
