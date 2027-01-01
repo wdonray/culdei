@@ -48,3 +48,35 @@ Donray himself should not get lost in his own app.
 | Error and stale       | Plain title, cause, preserved entries        | Try again or Check a place                        |
 | Mobile menu           | Expanded state, current page                 | Choose a page or Escape to return focus           |
 | Appearance            | Radiogroup, checked option                   | Arrow keys or tap Automatic, Light, Dark          |
+
+## Design-first release process (Donray, December 31, 2026)
+
+No frontend visual change ships from code alone. The order is fixed:
+
+1. Design agent updates the design artifact first (core flow checkpoint),
+   looks at the full page at desktop and 390px, and writes the
+   justification: what changed, which common pattern it follows, and
+   the exact measurements (container width, spacing scale, states).
+2. Frontend builds to the artifact. The artifact is the target, not a
+   suggestion; deviations need a designer decision recorded here.
+3. Design agent reviews the build against the artifact with full-page
+   desktop and 390px screenshots, element by element. Cropped or
+   viewport-only screenshots do not count as evaluation.
+4. Pass before release. A fail loops back to the builder; if the build
+   cannot match the artifact, revert to the prior layout instead of
+   shipping a mushed approximation.
+
+Element guardrails from the December 31, 2026 regression:
+
+- Result content spans the full page container (1200px shell, 1144px
+  verdict content). Never cap summary, tabs, panels, or below-block to
+  a narrow column inside the container.
+- Spacing comes from the token scale only. A marker label (for example
+  the $3,727 band marker) must clear the card below it by a full
+  spacing step; touching or mushed spacing is a fail.
+- Selected tab state is the filled pill plus aria-selected. No
+  underline on tab labels; underline is for links and keyboard focus
+  on headings, not a tab pattern.
+- Every element is compared before release: header, hero, form,
+  summary tiles, tab bar, axis bands and marker, panel card, rows,
+  bars, total, next button, assumptions, share, sources, footer.

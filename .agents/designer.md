@@ -43,3 +43,13 @@ error states in reserved space, result orientation, progressive disclosure
 after the answer, dialog Escape and focus return, reduced motion, and
 390px checks. See `docs/design/never-lost.md`. Design critic fails work
 that leaves Donray or a first-time user unsure where to look or what to do.
+
+## Design-first process
+
+Update the design artifact first, look at full-page desktop and 390px,
+justify with common patterns and measurements, then hand off to
+frontend. Review the build against the artifact element by element
+with full-page screenshots; pass before release, or revert. See
+`docs/design/never-lost.md` for the fixed order and guardrails
+(full container width, token spacing, marker clearance, no tab-label
+underline).

@@ -384,7 +384,7 @@ a {
 }
 
 .say {
-  max-width: 535px;
+  max-width: 640px;
   margin: var(--space-16) 0 0;
   color: var(--color-body-copy);
   font-size: var(--text-say);
@@ -2449,12 +2449,14 @@ a {
 }
 /* Summary plus in-page tabs. Both verdict axes stay visible in the
    summary tiles; one detail panel shows at a time. Short tab labels fit
-   one row at 390px with 44px targets, no wrap and no hidden tabs. */
+   one row at 390px with 44px targets, no wrap and no hidden tabs.
+   Result content spans the full page container (1200px) like the hero
+   and the pre-tabs verdict grid. Never cap it to a narrow column:
+   that left a dead right rail and mushed every panel (Dec 31, 2026). */
 .summary-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-12);
-  max-width: 800px;
+  gap: var(--verdict-gap);
   margin-top: var(--space-20);
 }
 .summary-tile {
@@ -2502,7 +2504,6 @@ a {
   z-index: 20;
   display: flex;
   gap: var(--space-8);
-  max-width: 800px;
   margin-top: var(--space-12);
   border-bottom: 1px solid var(--color-line);
   background: var(--color-paper);
@@ -2539,9 +2540,7 @@ a {
   border-color: var(--color-teal);
   background: var(--color-teal);
   color: var(--color-on-teal);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: var(--space-4);
+  font-weight: var(--weight-extrabold);
 }
 .tab-dot {
   width: var(--space-8);
@@ -2554,7 +2553,6 @@ a {
   background: var(--color-on-teal);
 }
 .result-panel {
-  max-width: 800px;
   padding-top: var(--space-8);
 }
 .result-panel[hidden] {
@@ -2566,6 +2564,7 @@ a {
 }
 .result-panel .axis {
   margin-top: var(--space-16);
+  margin-bottom: var(--space-16);
 }
 .panel-crosslink {
   margin: var(--space-12) 0 0;
@@ -2582,8 +2581,105 @@ a {
 .result-below {
   display: grid;
   gap: var(--space-16);
-  max-width: 800px;
   margin-top: var(--space-32);
+}
+/* Desktop panels use the full container width with real columns, so
+   detail reads at approved scale instead of one stretched column. */
+@media (min-width: 901px) {
+  .summary-tile {
+    padding: var(--space-24);
+  }
+  .result-tabs button {
+    min-height: var(--cta-h);
+    font-size: var(--text-nav);
+  }
+  .panel-next .ghost-button {
+    min-width: 220px;
+    height: var(--cta-h);
+  }
+  /* Monthly: lender group and other-costs group side by side in the
+     approved 1.55fr/1fr verdict proportions; title, toggle, table,
+     total, and utilities span the full card. */
+  #breakdown {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    column-gap: var(--space-32);
+    align-items: start;
+  }
+  #breakdown {
+    grid-auto-flow: dense;
+  }
+  #breakdown > :not(.breakdown-group, .hoa-note, .total-bar, .utilities-row) {
+    grid-column: 1 / -1;
+  }
+  #breakdown .total-bar {
+    grid-column: 1;
+  }
+  #breakdown .hoa-note,
+  #breakdown .utilities-row {
+    grid-column: 2;
+  }
+  #breakdown .breakdown-group {
+    min-width: 0;
+  }
+  #breakdown .breakdown-group + .breakdown-group {
+    border-left: 1px solid var(--color-line);
+    padding-left: var(--space-32);
+  }
+  .result-panel .view-toggle {
+    justify-self: start;
+    width: fit-content;
+  }
+  /* Cash legend in two columns under the full-width stacked bar. */
+  .cash-legend {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
+    column-gap: var(--space-32);
+  }
+  #cash-needed {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    column-gap: var(--space-32);
+    align-items: start;
+  }
+  #cash-needed > :not(.cash-callout, .source-chips) {
+    grid-column: 1 / -1;
+  }
+  #cash-needed .cash-callout {
+    grid-column: 1;
+  }
+  #cash-needed .source-chips {
+    grid-column: 2;
+    align-self: center;
+    margin-top: var(--space-20);
+  }
+  /* Nearby cards and move-context items tile across the container. */
+  .nearby-list {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  }
+  .nearby-more {
+    width: auto;
+    min-width: 280px;
+  }
+  .move-list {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--space-32);
+  }
+  /* Assumptions and share/save share one full-width row. */
+  .result-below {
+    grid-template-columns: 1.55fr 1fr;
+    column-gap: var(--verdict-gap);
+    align-items: start;
+  }
+  .result-below > .share-save {
+    grid-column: 2;
+    grid-row: 1 / 4;
+  }
+  .result-below > .source-line {
+    grid-column: 1;
+    max-width: 68ch;
+  }
 }
 @media (max-width: 640px) {
   .summary-tiles {
