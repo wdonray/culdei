@@ -424,3 +424,34 @@ buttons, assumptions, share, sources, and footer all hold the
 approved geometry and token spacing. Originals do not move,
 farther cards match nearby card geometry exactly, and no element
 overflows at 390px.
+
+## App shell audit (Jan 1, 2027, #132)
+
+Designer justification, recorded before frontend changes. The shell
+already matches the approved artifact: centered Logo 2 C arc with
+wordmark, one header/footer, Phosphor caret only, Automatic/Light/Dark
+segmented control in the footer, pre-paint appearance script, dark
+tokens for explicit and system dark, visible focus ring. Audit defects
+are orientation defects, fixed without geometry change:
+
+- Current-section marking: Places and Guides stay marked current on
+  their child routes (`/places/*`, `/guides/*`), not only on the exact
+  Hamburg and guides-index paths, so "where am I" survives navigation.
+- Mobile menu closes on any route change (brand link, back button),
+  not only on nav-link click or Escape, so an open menu never poses as
+  the new page state.
+- Appearance: pre-paint script already prevents theme flash; the
+  segmented control syncs from storage on mount. Initializing it from
+  the DOM attribute during hydration was rejected: server and client
+  would disagree and Vue would warn or patch.
+
+Design review: full-page desktop and 390px screenshots, light and
+dark, home and a place page, compared element by element before merge;
+pass requires identical geometry except current-nav marking.
+
+Design critic pass (Jan 1, #132): PASS. Full-page desktop and 390px
+screenshots, light home and dark place page (saved outside the repo),
+compared element by element: logo/wordmark, nav and current marking,
+menu button, hero, form, preview, result placeholder, footer links,
+and appearance segmented control hold approved geometry and tokens;
+no sideways overflow at 390px in either theme.

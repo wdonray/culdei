@@ -316,3 +316,20 @@ test("390 menu opens without wrapping the header", async ({ page }) => {
   );
   expect(noSidewaysScroll).toBe(true);
 });
+
+test("shell marks current section on child routes and menu closes on navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/places/hamburg-nj");
+  await expect(
+    page.locator('#site-nav a[href="/places/hamburg-nj"]'),
+  ).toHaveAttribute("aria-current", "page");
+  const menu = page.getByRole("button", { name: /Menu/ });
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("link", { name: "culdei home" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#site-nav")).toBeHidden();
+});

@@ -18,6 +18,11 @@ function closeMenu(returnFocus = false): void {
   if (returnFocus) menuButton.value?.focus();
 }
 
+watch(
+  () => route.path,
+  () => closeMenu(),
+);
+
 watch(appearance, (value) => {
   applyAppearance(value);
   if (import.meta.client) localStorage.setItem("culdei-appearance", value);
@@ -61,14 +66,16 @@ onMounted(() => {
         >
         <a
           href="/places/hamburg-nj"
-          :aria-current="
-            route.path === '/places/hamburg-nj' ? 'page' : undefined
-          "
+          :aria-current="route.path.startsWith('/places/') ? 'page' : undefined"
           >Places</a
         >
         <a
           href="/guides"
-          :aria-current="route.path === '/guides' ? 'page' : undefined"
+          :aria-current="
+            route.path === '/guides' || route.path.startsWith('/guides/')
+              ? 'page'
+              : undefined
+          "
           >Guides</a
         >
         <a
