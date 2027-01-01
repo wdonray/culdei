@@ -3,7 +3,6 @@ import {
   PhArrowRight,
   PhCalendarBlank,
   PhCopy,
-  PhInfo,
   PhReceipt,
   PhWarningCircle,
 } from "@phosphor-icons/vue";
@@ -202,17 +201,15 @@ async function copyShareText(): Promise<void> {
           <a class="primary-link" href="#place-check">Check your fit</a>
         </p>
 
-        <div v-if="!isIndexable(place)" class="sample-banner" role="note">
-          <PhInfo :size="20" aria-hidden="true" />
+        <Callout v-if="!isIndexable(place)" variant="info" role="note">
           <p><strong>Sample place.</strong> {{ place.gateReason }}</p>
-        </div>
-        <div v-if="stale" class="sample-banner" role="note">
-          <PhWarningCircle :size="20" aria-hidden="true" />
+        </Callout>
+        <Callout v-if="stale" variant="warning" role="note">
           <p>
             <strong>Update pending.</strong> Using data from
             {{ result.assumptions.sourceDate }}.
           </p>
-        </div>
+        </Callout>
 
         <div class="stat-grid">
           <section class="stat-card" aria-labelledby="stat-price">
@@ -368,9 +365,9 @@ async function copyShareText(): Promise<void> {
           </button>
           <div class="place-answer" aria-live="polite">
             <h3 id="place-answer-heading" tabindex="-1">Your answer</h3>
-            <p v-if="answerDirty" class="stale-banner">
-              <strong>Your numbers changed.</strong> Previous answer.
-            </p>
+            <Callout v-if="answerDirty" variant="warning" role="status">
+              <p><strong>Your numbers changed.</strong> Previous answer.</p>
+            </Callout>
             <template v-if="answer">
               <p>
                 <strong>{{ answer.verdictLabel }}.</strong>

@@ -123,3 +123,6 @@ logged. Saved only in this browser. Privacy" linked to /privacy.
 Funding fact lives once in Privacy while no ads, affiliate links, or
 paid placements exist. Future monetization requires point-of-use
 disclosure before launch.
+
+Callouts use the shared Callout component variants only; compact
+content-sized height, first-line icon alignment, no one-off banners.

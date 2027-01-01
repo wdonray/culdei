@@ -129,10 +129,8 @@ describe("ContentPageView", () => {
       },
     });
     expect(wrapper.find(".trust-tabs").exists()).toBe(false);
-    expect(wrapper.get(".try-callout").text()).toContain(
-      "Try it with your numbers.",
-    );
-    expect(wrapper.get(".try-callout").text()).not.toContain("Not stored");
+    expect(wrapper.text()).toContain("Try it with your numbers.");
+    expect(wrapper.text()).not.toContain("Not stored");
   });
 });
 

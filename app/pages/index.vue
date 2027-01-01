@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-  PhArrowDown,
-  PhChartBar,
-  PhCheckCircle,
-  PhWarningCircle,
-} from "@phosphor-icons/vue";
+import { PhArrowDown, PhChartBar, PhCheckCircle } from "@phosphor-icons/vue";
 import {
   DEFAULT_REQUEST,
   type CalculateRequest,
@@ -346,13 +341,12 @@ function applyAssumptions(values: {
       </form>
     </section>
 
-    <div v-if="result && resultStale" class="sample-banner" role="note">
-      <PhWarningCircle :size="20" aria-hidden="true" />
+    <Callout v-if="result && resultStale" variant="warning" role="note">
       <p>
         <strong>Update pending.</strong> Using data from
         {{ result.assumptions.sourceDate }}.
       </p>
-    </div>
+    </Callout>
     <VerdictResult
       v-if="result"
       :result="result"

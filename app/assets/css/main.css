@@ -1030,21 +1030,6 @@ a {
   line-height: var(--leading-small);
 }
 
-.cash-callout {
-  min-height: var(--callout-min-h);
-  margin: var(--space-20) 0 0;
-  border-radius: var(--radius-panel);
-  background: var(--color-clay-soft);
-  padding: var(--total-pad-y) var(--total-pad-x);
-  color: var(--color-body-copy);
-  font-size: var(--text-callout);
-  line-height: var(--leading-callout);
-}
-
-.cash-callout.is-covered {
-  background: var(--color-teal-soft);
-}
-
 /* Nearby and move context */
 .nearby-list {
   display: grid;
@@ -1593,39 +1578,6 @@ a {
 .breadcrumb a:hover {
   color: var(--color-teal-dark);
   text-decoration: underline;
-}
-
-.sample-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-12);
-  margin: var(--space-20) 0 0;
-  border: 1px solid var(--color-clay-chip-border);
-  border-radius: var(--radius-panel);
-  background: var(--color-clay-soft);
-  padding: var(--banner-pad-y) var(--banner-pad-x);
-  color: var(--color-body-copy);
-  font-size: var(--text-meta);
-  line-height: var(--leading-meta);
-}
-
-.sample-banner svg {
-  flex: none;
-  margin-top: var(--space-4);
-  color: var(--color-clay-text);
-}
-
-.sample-banner p {
-  margin: 0;
-}
-
-.sample-banner strong {
-  color: var(--color-ink);
-}
-
-.verdict + .sample-banner,
-.sample-banner + .verdict {
-  margin-bottom: var(--space-24);
 }
 
 .stat-grid {
@@ -2209,31 +2161,6 @@ a {
   margin-top: var(--space-28);
 }
 
-.try-callout {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-12);
-  margin-top: var(--space-28);
-  border-radius: var(--radius-panel);
-  background: var(--color-teal-soft);
-  padding: var(--space-16) var(--space-18);
-  color: var(--color-body-copy);
-}
-
-.try-callout svg {
-  flex: none;
-  margin-top: var(--space-4);
-  color: var(--color-teal-dark);
-}
-
-.try-callout p {
-  margin: 0;
-}
-
-.try-callout-action {
-  margin-top: var(--space-12) !important;
-}
-
 .place-lede {
   max-width: 56ch;
 }
@@ -2333,7 +2260,7 @@ a {
   .site-header,
   .menu-button,
   .trust-tabs,
-  .try-callout,
+  .callout-action,
   .place-check,
   .site-footer,
   .hero,
@@ -2665,10 +2592,10 @@ a {
     column-gap: var(--space-32);
     align-items: start;
   }
-  #cash-needed > :not(.cash-callout, .source-chips) {
+  #cash-needed > :not(.callout, .source-chips) {
     grid-column: 1 / -1;
   }
-  #cash-needed .cash-callout {
+  #cash-needed .callout {
     grid-column: 1;
   }
   #cash-needed .source-chips {
@@ -2798,14 +2725,6 @@ a {
   }
 }
 
-.stale-banner {
-  max-width: 640px;
-  margin: var(--space-20) 0 0;
-  border: 1px solid var(--color-clay);
-  border-radius: var(--radius-panel);
-  background: var(--color-clay-soft);
-  padding: var(--space-16);
-}
 @media (max-width: 640px) {
   .hero {
     gap: var(--space-20);
@@ -2822,4 +2741,64 @@ a {
   .trust-chips {
     display: none;
   }
+}
+
+/* One callout system: compact, content-sized, first-line icon alignment. */
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  margin-top: var(--space-20);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-card);
+  padding: var(--space-12) var(--space-16);
+  color: var(--color-body-copy);
+  font-size: var(--text-meta);
+  line-height: var(--leading-meta);
+}
+.callout-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+.callout-body {
+  min-width: 0;
+}
+.callout-body > :first-child {
+  margin-top: 0;
+}
+.callout-body > :last-child {
+  margin-bottom: 0;
+}
+.callout p {
+  margin: 0;
+}
+.callout strong {
+  color: var(--color-ink);
+}
+.callout-info {
+  border-color: var(--color-clay-chip-border);
+  background: var(--color-clay-soft);
+}
+.callout-info .callout-icon,
+.callout-warning .callout-icon {
+  color: var(--color-clay-text);
+}
+.callout-warning {
+  border-color: var(--color-clay);
+  background: var(--color-clay-soft);
+}
+.callout-success,
+.callout-action {
+  border-color: transparent;
+  background: var(--color-teal-soft);
+}
+.callout-success .callout-icon,
+.callout-action .callout-icon {
+  color: var(--color-teal-dark);
+}
+.callout-action {
+  margin-top: var(--space-12);
 }
