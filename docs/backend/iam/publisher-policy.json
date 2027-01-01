@@ -1,0 +1,43 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WriteSnapshotsAndPointerOnly",
+      "Effect": "Allow",
+      "Action": ["dynamodb:PutItem"],
+      "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
+      "Condition": {
+        "ForAllValues:StringLike": {
+          "dynamodb:LeadingKeys": [
+            "SNAPSHOT#*",
+            "POINTER#current",
+            "CONFIG#*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "VerifyReads",
+      "Effect": "Allow",
+      "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+      "Resource": [
+        "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
+        "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei/index/gsi1-zip",
+        "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei/index/gsi2-state"
+      ]
+    },
+    {
+      "Sid": "DenyScanDeleteAndAdmin",
+      "Effect": "Deny",
+      "Action": [
+        "dynamodb:Scan",
+        "dynamodb:DeleteItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:CreateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:UpdateTable"
+      ],
+      "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei*"
+    }
+  ]
+}

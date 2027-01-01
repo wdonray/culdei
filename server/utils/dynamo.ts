@@ -1,50 +1,94 @@
 /**
  * DynamoDB single-table design, item mappers, and repository
- * (ticket #125, BE-004).
+ * (ticket #125, BE-004; snapshot-scoped revision Jan 1, 2027).
  *
- * No AWS provisioning happens here. This module defines the key design
- * and a repository contract with an in-memory adapter for local tests;
- * the same mappers produce plain document items a DynamoDB
- * DocumentClient (or dynalite locally) stores unchanged. The
- * provisioning, IAM, and cost runbook lives in
- * docs/backend/dynamodb-runbook.md and stays gated on Donray approval.
+ * No AWS provisioning happens here or anywhere without Donray
+ * approval (#141). This module defines the key design and a
+ * repository over a small transport interface. Two transports
+ * implement it: in-memory (tests, local stand-in) and HTTP
+ * (`dynamo-http.ts`, SigV4-signed DynamoDB JSON API, no AWS SDK
+ * dependency) which runs against dynalite locally and would run
+ * against real DynamoDB unchanged after provisioning. Parity tests
+ * run the same suite against both.
  *
- * Privacy rule enforced in code: budget and cash are calculated, never
- * stored. Any item carrying a budget/cash field is rejected before it
- * can reach a table, in every adapter.
+ * Why snapshot-scoped keys: the Dec 31 design keyed places as
+ * PLACE#<id>/META, so publishing a new snapshot overwrote the old
+ * place items and pointer rollback restored nothing. Every
+ * snapshot-owned item now lives under SNAPSHOT#<snapshotId>, so
+ * snapshots are immutable, publish is one conditional pointer
+ * write, and rollback is the same write in reverse.
+ *
+ * Privacy rule enforced in code: budget and cash are calculated,
+ * never stored or logged. Any item carrying a budget/cash field is
+ * rejected before it can reach a table, in every transport.
+ * Money is integer cents, rates integer basis points, distances
+ * integer tenths of a mile, coordinates integer microdegrees:
+ * pure numbers only, frontend formats.
  */
 import type { PublishState, SnapshotManifest } from "./ingestion";
 import type { AssumptionEntry } from "./assumptions";
 import type { EligibilityStatus, GeographyLevel } from "./eligibility";
-import type { PlaceRecord } from "./places";
 
 export const TABLE_NAME = "culdei";
-export const SEARCH_INDEX_NAME = "gsi1-search";
+export const ZIP_INDEX_NAME = "gsi1-zip";
+export const STATE_INDEX_NAME = "gsi2-state";
+/** Manifests older than this are stale (matches evidence-refresh). */
+export const SNAPSHOT_STALE_DAYS = 400;
+/** DynamoDB hard item limit. Our largest item is ~2 KB (tested). */
+export const MAX_ITEM_BYTES = 400 * 1024;
 
 /**
- * Key design (single table, on-demand):
+ * Key design (single table, on-demand, pk/sk strings):
  *
- *   PK                    SK                  Item
- *   PLACE#<placeId>       META                Place record (per snapshot)
- *   SNAPSHOT#<snapshotId> MANIFEST            Ingestion manifest
- *   POINTER#current       PUBLISH             Publish pointer + version
- *   CONFIG#<key>          META                Site configuration
- *   ASSUMPTION#<key>      META                Assumption registry entry
- *   CORRECTION#<placeId>  <isoTimestamp>      User correction report
- *   ANALYTICS#<yyyy-mm-dd> AGGREGATE#<name>   Daily aggregate counters
+ *   PK                    SK                    Item
+ *   POINTER#current       PUBLISH               publish pointer + version
+ *   SNAPSHOT#<id>         MANIFEST#<sourceId>   source manifest + license
+ *   SNAPSHOT#<id>         PLACE#<placeId>       place record (pool + launch)
+ *   SNAPSHOT#<id>         NEARBY#<originId>     nearby rows for one origin
+ *   SNAPSHOT#<id>         LAUNCH#<placeId>      launch-set membership + rank
+ *   SNAPSHOT#<id>         ASSUMPTION#<key>      assumption registry entry
+ *   CONFIG#<key>          META                  site configuration
+ *   CORRECTION#<placeId>  <isoTimestamp>        correction report (TTL)
+ *   ANALYTICS#<yyyy-mm-dd> AGGREGATE#<name>     daily aggregates (TTL)
  *
- * GSI1 (search): GSI1PK = STATE#<state>, GSI1SK = ZIP#<zip>#<placeId>
- * for place items only, so search never scans the table.
+ * Access patterns and how each is served (Query/GetItem, never Scan):
+ *   current snapshot        GetItem pointer, then manifest query
+ *   place by slug           GetItem SNAPSHOT#<id>/PLACE#<slug>
+ *   place by ZIP            GSI1 ZIP#<zip> -> SNAP#<id>#<placeId>
+ *   places by state         GSI2 STATE#<st> -> SNAP#<id>#ZIP#<zip>#<id>
+ *   nearby for origin       GetItem SNAPSHOT#<id>/NEARBY#<originId>
+ *   launch set              Query SNAPSHOT#<id>, SK begins LAUNCH#
+ *   assumptions             Query SNAPSHOT#<id>, SK begins ASSUMPTION#
+ *   publish / rollback      conditional PutItem on pointer version
+ *
+ * GSI keys exist only on PLACE items (sparse). Two GSIs triple the
+ * write cost of a place publish; at 7,570 pool places published
+ * monthly that is ~23k write units, under one cent (cost model
+ * below), so read simplicity wins over write frugality.
  */
 export const keys = {
-  place: (placeId: string) => ({ pk: `PLACE#${placeId}`, sk: "META" }),
-  snapshot: (snapshotId: string) => ({
-    pk: `SNAPSHOT#${snapshotId}`,
-    sk: "MANIFEST",
-  }),
   publishPointer: () => ({ pk: "POINTER#current", sk: "PUBLISH" }),
+  manifest: (snapshotId: string, sourceId: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `MANIFEST#${sourceId}`,
+  }),
+  place: (snapshotId: string, placeId: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `PLACE#${placeId}`,
+  }),
+  nearby: (snapshotId: string, originPlaceId: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `NEARBY#${originPlaceId}`,
+  }),
+  launch: (snapshotId: string, placeId: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `LAUNCH#${placeId}`,
+  }),
+  assumption: (snapshotId: string, key: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `ASSUMPTION#${key}`,
+  }),
   config: (key: string) => ({ pk: `CONFIG#${key}`, sk: "META" }),
-  assumption: (key: string) => ({ pk: `ASSUMPTION#${key}`, sk: "META" }),
   correction: (placeId: string, isoTimestamp: string) => ({
     pk: `CORRECTION#${placeId}`,
     sk: isoTimestamp,
@@ -53,14 +97,25 @@ export const keys = {
     pk: `ANALYTICS#${date}`,
     sk: `AGGREGATE#${name}`,
   }),
-  searchIndex: (state: string, zip: string, placeId: string) => ({
-    gsi1pk: `STATE#${state}`,
-    gsi1sk: `ZIP#${zip}#${placeId}`,
+  zipIndex: (zip: string, snapshotId: string, placeId: string) => ({
+    gsi1pk: `ZIP#${zip}`,
+    gsi1sk: `SNAP#${snapshotId}#${placeId}`,
+  }),
+  stateIndex: (
+    state: string,
+    snapshotId: string,
+    zip: string,
+    placeId: string,
+  ) => ({
+    gsi2pk: `STATE#${state}`,
+    gsi2sk: `SNAP#${snapshotId}#ZIP#${zip}#${placeId}`,
   }),
 } as const;
 
 export type ItemType =
   | "place"
+  | "nearby"
+  | "launch-membership"
   | "snapshot-manifest"
   | "publish-pointer"
   | "config"
@@ -73,18 +128,16 @@ export interface DynamoItem {
   sk: string;
   gsi1pk?: string;
   gsi1sk?: string;
+  gsi2pk?: string;
+  gsi2sk?: string;
   itemType: ItemType;
+  /** TTL epoch seconds; only correction/analytics items carry it. */
+  expiresAt?: number;
   [field: string]: unknown;
 }
 
 const FORBIDDEN_FIELD = /budget|cash/i;
 
-/**
- * Rejects any item that tries to persist a user's budget or cash, at
- * any nesting depth. Analytics aggregates and corrections go through
- * the same gate, so personal finance figures cannot be stored by
- * accident through a side door.
- */
 export function assertNoPersonalFinanceFields(item: unknown): void {
   if (Array.isArray(item)) {
     for (const entry of item) assertNoPersonalFinanceFields(entry);
@@ -101,22 +154,81 @@ export function assertNoPersonalFinanceFields(item: unknown): void {
   }
 }
 
-export interface StoredPlace extends PlaceRecord {
+/**
+ * Approximate DynamoDB item size: attribute names plus value sizes
+ * (strings UTF-8 bytes, numbers ~1 byte per 2 digits +1, bool/null
+ * 1, list/map overhead 3 + per-entry). Conservative enough for the
+ * 400 KB limit and the cost model; exact billing is per 1 KB write
+ * unit / 4 KB read unit, rounded up.
+ */
+export function estimateItemBytes(item: unknown): number {
+  if (item === null || typeof item === "boolean") return 1;
+  if (typeof item === "number")
+    return Math.ceil(String(Math.abs(item)).length / 2) + 1;
+  if (typeof item === "string") return new TextEncoder().encode(item).length;
+  if (Array.isArray(item))
+    return 3 + item.reduce((sum, v) => sum + estimateItemBytes(v), 0);
+  if (typeof item === "object")
+    return (
+      3 +
+      Object.entries(item).reduce(
+        (sum, [k, v]) => sum + k.length + estimateItemBytes(v),
+        0,
+      )
+    );
+  return 1;
+}
+
+export function assertItemSize(item: DynamoItem): void {
+  const bytes = estimateItemBytes(item);
+  if (bytes > MAX_ITEM_BYTES) {
+    throw new Error(
+      `Item ${item.pk}/${item.sk} is ~${bytes} bytes, over the 400 KB DynamoDB limit.`,
+    );
+  }
+}
+
+export interface StoredPlace {
+  id: string;
+  name: string;
+  state: string;
+  /** ZIP when known; evidence pool places may not have one yet. */
+  zip?: string;
+  modeledPriceCents: number;
+  annualTaxCents: number;
+  annualInsuranceCents: number;
+  closingBps: number;
+  distanceMiles: number;
+  sourceLabel: string;
+  sourceDate: string;
+  qualityLabel: string;
   snapshotId: string;
   eligibilityStatus: EligibilityStatus;
   geography: GeographyLevel;
   relativeMoeBps: number | null;
+  geoid?: string;
+  /** Integer microdegrees; pure numbers, no float storage. */
+  latMicrodegrees?: number;
+  lonMicrodegrees?: number;
+  ownerOccupiedUnits?: number;
+  annualUtilitiesCents?: number | null;
 }
 
 export function placeToItem(place: StoredPlace): DynamoItem {
   const item: DynamoItem = {
-    ...keys.place(place.id),
-    ...keys.searchIndex(place.state, place.zip, place.id),
+    ...keys.place(place.snapshotId, place.id),
+    ...(place.zip ? keys.zipIndex(place.zip, place.snapshotId, place.id) : {}),
+    ...keys.stateIndex(
+      place.state,
+      place.snapshotId,
+      place.zip ?? "00000",
+      place.id,
+    ),
     itemType: "place",
     placeId: place.id,
     name: place.name,
     state: place.state,
-    zip: place.zip,
+    ...(place.zip ? { zip: place.zip } : {}),
     modeledPriceCents: place.modeledPriceCents,
     annualTaxCents: place.annualTaxCents,
     annualInsuranceCents: place.annualInsuranceCents,
@@ -129,8 +241,22 @@ export function placeToItem(place: StoredPlace): DynamoItem {
     eligibilityStatus: place.eligibilityStatus,
     geography: place.geography,
     relativeMoeBps: place.relativeMoeBps,
+    ...(place.geoid ? { geoid: place.geoid } : {}),
+    ...(place.latMicrodegrees !== undefined
+      ? { latMicrodegrees: place.latMicrodegrees }
+      : {}),
+    ...(place.lonMicrodegrees !== undefined
+      ? { lonMicrodegrees: place.lonMicrodegrees }
+      : {}),
+    ...(place.ownerOccupiedUnits !== undefined
+      ? { ownerOccupiedUnits: place.ownerOccupiedUnits }
+      : {}),
+    ...(place.annualUtilitiesCents !== undefined
+      ? { annualUtilitiesCents: place.annualUtilitiesCents }
+      : {}),
   };
   assertNoPersonalFinanceFields(item);
+  assertItemSize(item);
   return item;
 }
 
@@ -152,6 +278,17 @@ function requireInteger(item: DynamoItem, field: string): number {
   return value;
 }
 
+function optionalInteger(item: DynamoItem, field: string): number | undefined {
+  const value = item[field];
+  if (value === undefined) return undefined;
+  if (typeof value !== "number" || !Number.isInteger(value)) {
+    throw new Error(
+      `Stored item ${item.pk} field ${field} must be an integer.`,
+    );
+  }
+  return value;
+}
+
 export function itemToPlace(item: DynamoItem): StoredPlace {
   if (item.itemType !== "place") {
     throw new Error(`Item ${item.pk} is not a place item.`);
@@ -165,11 +302,22 @@ export function itemToPlace(item: DynamoItem): StoredPlace {
       `Stored item ${item.pk} field relativeMoeBps must be an integer or null.`,
     );
   }
+  const annualUtilitiesCents = item.annualUtilitiesCents;
+  if (
+    annualUtilitiesCents !== undefined &&
+    annualUtilitiesCents !== null &&
+    (typeof annualUtilitiesCents !== "number" ||
+      !Number.isInteger(annualUtilitiesCents))
+  ) {
+    throw new Error(
+      `Stored item ${item.pk} field annualUtilitiesCents must be an integer or null.`,
+    );
+  }
   return {
     id: requireString(item, "placeId"),
     name: requireString(item, "name"),
     state: requireString(item, "state"),
-    zip: requireString(item, "zip"),
+    ...(typeof item.zip === "string" ? { zip: item.zip } : {}),
     modeledPriceCents: requireInteger(item, "modeledPriceCents"),
     annualTaxCents: requireInteger(item, "annualTaxCents"),
     annualInsuranceCents: requireInteger(item, "annualInsuranceCents"),
@@ -185,12 +333,55 @@ export function itemToPlace(item: DynamoItem): StoredPlace {
     ) as EligibilityStatus,
     geography: requireString(item, "geography") as GeographyLevel,
     relativeMoeBps: relativeMoeBps as number | null,
+    ...(typeof item.geoid === "string" ? { geoid: item.geoid } : {}),
+    latMicrodegrees: optionalInteger(item, "latMicrodegrees"),
+    lonMicrodegrees: optionalInteger(item, "lonMicrodegrees"),
+    ownerOccupiedUnits: optionalInteger(item, "ownerOccupiedUnits"),
+    ...(annualUtilitiesCents !== undefined
+      ? { annualUtilitiesCents: annualUtilitiesCents as number | null }
+      : {}),
   };
+}
+
+export interface NearbyRow {
+  geoid: string;
+  name: string;
+  state: string;
+  distanceTenthsMile: number;
+  monthlyOwningCents: number;
+  monthlyDeltaCents: number;
+  priceDriverCents: number;
+  taxDriverCents: number;
+  insuranceDriverCents: number;
+  maintenanceDriverCents: number;
+  modeledPriceCents: number;
+  relativeMoeBps: number;
+}
+
+export interface StoredNearby {
+  snapshotId: string;
+  originPlaceId: string;
+  radiusMiles: number;
+  rows: NearbyRow[];
+}
+
+export function nearbyToItem(nearby: StoredNearby): DynamoItem {
+  const item: DynamoItem = {
+    ...keys.nearby(nearby.snapshotId, nearby.originPlaceId),
+    itemType: "nearby",
+    snapshotId: nearby.snapshotId,
+    originPlaceId: nearby.originPlaceId,
+    radiusMiles: nearby.radiusMiles,
+    rows: nearby.rows,
+  };
+  assertNoPersonalFinanceFields(item);
+  assertItemSize(item);
+  return item;
 }
 
 export function manifestToItem(manifest: SnapshotManifest): DynamoItem {
   const item: DynamoItem = {
-    ...keys.snapshot(manifest.snapshotId),
+    ...keys.manifest(manifest.snapshotId, manifest.sourceId),
     itemType: "snapshot-manifest",
     snapshotId: manifest.snapshotId,
     sourceId: manifest.sourceId,
@@ -203,6 +394,7 @@ export function manifestToItem(manifest: SnapshotManifest): DynamoItem {
     license: manifest.license,
   };
   assertNoPersonalFinanceFields(item);
+  assertItemSize(item);
   return item;
 }
 
@@ -235,10 +427,14 @@ export function itemToPublishState(item: DynamoItem): PublishState {
   };
 }
 
-export function assumptionToItem(entry: AssumptionEntry): DynamoItem {
+export function assumptionToItem(
+  snapshotId: string,
+  entry: AssumptionEntry,
+): DynamoItem {
   const item: DynamoItem = {
-    ...keys.assumption(entry.key),
+    ...keys.assumption(snapshotId, entry.key),
     itemType: "assumption",
+    snapshotId,
     assumptionKey: entry.key,
     valueCents: entry.valueCents,
     valueBps: entry.valueBps,
@@ -251,92 +447,347 @@ export function assumptionToItem(entry: AssumptionEntry): DynamoItem {
   return item;
 }
 
-/**
- * Repository contract. The DynamoDB adapter (future, after Donray
- * approves provisioning) implements the same surface with GetItem /
- * Query / conditional PutItem; the in-memory adapter below is the
- * local stand-in used until then, including in dynalite's place.
- */
-export interface CuldeiRepository {
-  getPlace(placeId: string): Promise<StoredPlace | null>;
-  putPlace(place: StoredPlace): Promise<void>;
-  searchPlacesByState(state: string): Promise<StoredPlace[]>;
-  getPublishState(): Promise<PublishState | null>;
-  /**
-   * Conditional pointer write: succeeds only when the stored version
-   * still equals `expectedVersion`, so two publishers cannot race a
-   * publish past each other. Returns false on a version conflict.
-   */
-  putPublishState(
-    state: PublishState,
-    expectedVersion: number,
-  ): Promise<boolean>;
-  putItem(item: DynamoItem): Promise<void>;
-  queryByPartition(pk: string): Promise<DynamoItem[]>;
+export function launchMembershipToItem(
+  snapshotId: string,
+  placeId: string,
+  rank: number,
+): DynamoItem {
+  const item: DynamoItem = {
+    ...keys.launch(snapshotId, placeId),
+    itemType: "launch-membership",
+    snapshotId,
+    placeId,
+    rank,
+  };
+  assertNoPersonalFinanceFields(item);
+  return item;
 }
 
-export class InMemoryRepository implements CuldeiRepository {
+/** TTL helpers: aggregates and corrections expire; snapshots never do. */
+export function analyticsItem(
+  date: string,
+  name: string,
+  counters: Record<string, number>,
+  now: Date,
+): DynamoItem {
+  const item: DynamoItem = {
+    ...keys.analytics(date, name),
+    itemType: "analytics-aggregate",
+    counters,
+    expiresAt: Math.floor(now.getTime() / 1000) + 400 * 24 * 3600,
+  };
+  assertNoPersonalFinanceFields(item);
+  return item;
+}
+
+export function correctionItem(
+  placeId: string,
+  isoTimestamp: string,
+  note: string,
+  now: Date,
+): DynamoItem {
+  const item: DynamoItem = {
+    ...keys.correction(placeId, isoTimestamp),
+    itemType: "correction",
+    placeId,
+    note,
+    expiresAt: Math.floor(now.getTime() / 1000) + 180 * 24 * 3600,
+  };
+  assertNoPersonalFinanceFields(item);
+  return item;
+}
+
+/**
+ * Transport: the four operations the repository needs. Conditional
+ * put is the publish lock; everything else is unconditional.
+ */
+export interface PutCondition {
+  /** Attribute that must equal `equals`, or not exist when equals is null and attribute is "version" with expected 0 semantics handled by repository. */
+  attribute: string;
+  equals: string | number | null;
+}
+
+export interface DynamoTransport {
+  put(item: DynamoItem, condition?: PutCondition): Promise<boolean>;
+  get(pk: string, sk: string): Promise<DynamoItem | null>;
+  query(pk: string, skPrefix?: string): Promise<DynamoItem[]>;
+  queryIndex(
+    indexName: string,
+    indexPk: string,
+    indexSkPrefix?: string,
+  ): Promise<DynamoItem[]>;
+}
+
+export class InMemoryTransport implements DynamoTransport {
   private readonly items = new Map<string, DynamoItem>();
 
   private static mapKey(pk: string, sk: string): string {
     return `${pk}\u0000${sk}`;
   }
 
-  async putItem(item: DynamoItem): Promise<void> {
+  async put(item: DynamoItem, condition?: PutCondition): Promise<boolean> {
     assertNoPersonalFinanceFields(item);
-    // Store a copy so callers cannot mutate stored state by reference,
-    // matching DynamoDB's serialize-on-write behavior.
-    this.items.set(InMemoryRepository.mapKey(item.pk, item.sk), {
-      ...structuredClone(item),
-    });
+    assertItemSize(item);
+    const mapKey = InMemoryTransport.mapKey(item.pk, item.sk);
+    if (condition) {
+      const existing = this.items.get(mapKey);
+      const actual = existing ? existing[condition.attribute] : null;
+      if (actual !== condition.equals) return false;
+    }
+    this.items.set(mapKey, structuredClone(item));
+    return true;
   }
 
-  async queryByPartition(pk: string): Promise<DynamoItem[]> {
+  async get(pk: string, sk: string): Promise<DynamoItem | null> {
+    const item = this.items.get(InMemoryTransport.mapKey(pk, sk));
+    return item ? structuredClone(item) : null;
+  }
+
+  async query(pk: string, skPrefix = ""): Promise<DynamoItem[]> {
     return [...this.items.values()]
-      .filter((item) => item.pk === pk)
+      .filter((item) => item.pk === pk && item.sk.startsWith(skPrefix))
       .sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0))
       .map((item) => structuredClone(item));
   }
 
-  async getPlace(placeId: string): Promise<StoredPlace | null> {
-    const { pk, sk } = keys.place(placeId);
-    const item = this.items.get(InMemoryRepository.mapKey(pk, sk));
-    return item ? itemToPlace(structuredClone(item)) : null;
+  async queryIndex(
+    indexName: string,
+    indexPk: string,
+    indexSkPrefix = "",
+  ): Promise<DynamoItem[]> {
+    const pkField = indexName === ZIP_INDEX_NAME ? "gsi1pk" : "gsi2pk";
+    const skField = indexName === ZIP_INDEX_NAME ? "gsi1sk" : "gsi2sk";
+    return [...this.items.values()]
+      .filter(
+        (item) =>
+          item[pkField] === indexPk &&
+          typeof item[skField] === "string" &&
+          (item[skField] as string).startsWith(indexSkPrefix),
+      )
+      .sort((a, b) => {
+        const av = a[skField] as string;
+        const bv = b[skField] as string;
+        return av < bv ? -1 : av > bv ? 1 : 0;
+      })
+      .map((item) => structuredClone(item));
+  }
+}
+
+export interface CurrentSnapshot {
+  state: PublishState;
+  manifests: DynamoItem[];
+  /** True when any manifest retrieval is older than the stale gate. */
+  stale: boolean;
+  /** True when the pointer names a snapshot with no manifests. */
+  missing: boolean;
+}
+
+export class CuldeiRepository {
+  constructor(private readonly transport: DynamoTransport) {}
+
+  async putItem(item: DynamoItem): Promise<void> {
+    await this.transport.put(item);
+  }
+
+  async queryByPartition(pk: string, skPrefix = ""): Promise<DynamoItem[]> {
+    return this.transport.query(pk, skPrefix);
+  }
+
+  async getPlace(
+    snapshotId: string,
+    placeId: string,
+  ): Promise<StoredPlace | null> {
+    const { pk, sk } = keys.place(snapshotId, placeId);
+    const item = await this.transport.get(pk, sk);
+    return item ? itemToPlace(item) : null;
   }
 
   async putPlace(place: StoredPlace): Promise<void> {
-    await this.putItem(placeToItem(place));
+    await this.transport.put(placeToItem(place));
   }
 
-  async searchPlacesByState(state: string): Promise<StoredPlace[]> {
-    const gsi1pk = `STATE#${state}`;
-    return [...this.items.values()]
-      .filter((item) => item.gsi1pk === gsi1pk && item.itemType === "place")
-      .sort((a, b) =>
-        (a.gsi1sk ?? "") < (b.gsi1sk ?? "")
-          ? -1
-          : (a.gsi1sk ?? "") > (b.gsi1sk ?? "")
-            ? 1
-            : 0,
-      )
-      .map((item) => itemToPlace(structuredClone(item)));
+  async searchPlacesByZip(
+    snapshotId: string,
+    zip: string,
+  ): Promise<StoredPlace[]> {
+    const items = await this.transport.queryIndex(
+      ZIP_INDEX_NAME,
+      `ZIP#${zip}`,
+      `SNAP#${snapshotId}#`,
+    );
+    return items.map(itemToPlace);
+  }
+
+  async searchPlacesByState(
+    snapshotId: string,
+    state: string,
+  ): Promise<StoredPlace[]> {
+    const items = await this.transport.queryIndex(
+      STATE_INDEX_NAME,
+      `STATE#${state}`,
+      `SNAP#${snapshotId}#`,
+    );
+    return items.map(itemToPlace);
+  }
+
+  async getNearby(
+    snapshotId: string,
+    originPlaceId: string,
+  ): Promise<StoredNearby | null> {
+    const { pk, sk } = keys.nearby(snapshotId, originPlaceId);
+    const item = await this.transport.get(pk, sk);
+    if (!item) return null;
+    return {
+      snapshotId,
+      originPlaceId,
+      radiusMiles: requireInteger(item, "radiusMiles"),
+      rows: item.rows as NearbyRow[],
+    };
+  }
+
+  async putNearby(nearby: StoredNearby): Promise<void> {
+    await this.transport.put(nearbyToItem(nearby));
+  }
+
+  async listLaunchSet(
+    snapshotId: string,
+  ): Promise<{ placeId: string; rank: number }[]> {
+    const items = await this.transport.query(
+      `SNAPSHOT#${snapshotId}`,
+      "LAUNCH#",
+    );
+    return items
+      .map((item) => ({
+        placeId: requireString(item, "placeId"),
+        rank: requireInteger(item, "rank"),
+      }))
+      .sort((a, b) => a.rank - b.rank);
   }
 
   async getPublishState(): Promise<PublishState | null> {
     const { pk, sk } = keys.publishPointer();
-    const item = this.items.get(InMemoryRepository.mapKey(pk, sk));
-    return item ? itemToPublishState(structuredClone(item)) : null;
+    const item = await this.transport.get(pk, sk);
+    return item ? itemToPublishState(item) : null;
   }
 
+  /**
+   * Conditional pointer write: succeeds only when the stored
+   * version still equals `expectedVersion` (0 means no pointer
+   * yet), so two publishers cannot race past each other.
+   */
   async putPublishState(
     state: PublishState,
     expectedVersion: number,
   ): Promise<boolean> {
-    const existing = await this.getPublishState();
-    const storedVersion = existing?.version ?? 0;
-    if (storedVersion !== expectedVersion) return false;
     if (state.version !== expectedVersion + 1) return false;
-    await this.putItem(publishPointerToItem(state));
-    return true;
+    return this.transport.put(publishPointerToItem(state), {
+      attribute: "version",
+      equals: expectedVersion === 0 ? null : expectedVersion,
+    });
   }
+
+  /** Publish = pointer swap to an already-written snapshot. */
+  async publishSnapshot(snapshotId: string): Promise<boolean> {
+    const current = await this.getPublishState();
+    const version = current?.version ?? 0;
+    return this.putPublishState(
+      {
+        currentSnapshotId: snapshotId,
+        previousSnapshotId: current?.currentSnapshotId ?? null,
+        version: version + 1,
+      },
+      version,
+    );
+  }
+
+  /** Rollback = pointer swap back; snapshot items are never deleted. */
+  async rollbackSnapshot(): Promise<boolean> {
+    const current = await this.getPublishState();
+    if (!current?.previousSnapshotId) return false;
+    return this.putPublishState(
+      {
+        currentSnapshotId: current.previousSnapshotId,
+        previousSnapshotId: current.currentSnapshotId,
+        version: current.version + 1,
+      },
+      current.version,
+    );
+  }
+
+  async resolveCurrentSnapshot(now: Date): Promise<CurrentSnapshot | null> {
+    const state = await this.getPublishState();
+    if (!state?.currentSnapshotId) return null;
+    const manifests = await this.transport.query(
+      `SNAPSHOT#${state.currentSnapshotId}`,
+      "MANIFEST#",
+    );
+    const staleAfterMs = SNAPSHOT_STALE_DAYS * 24 * 3600 * 1000;
+    const stale = manifests.some((manifest) => {
+      const retrievedAt = Date.parse(String(manifest.retrievedAt));
+      return (
+        Number.isNaN(retrievedAt) || now.getTime() - retrievedAt > staleAfterMs
+      );
+    });
+    return { state, manifests, stale, missing: manifests.length === 0 };
+  }
+}
+
+/**
+ * Cost model, us-east-1 on-demand list rates checked Jan 1, 2027
+ * against AWS pricing summaries: $0.125 per million read request
+ * units, $0.625 per million write request units, storage $0.25
+ * per GB-month (first 25 GB free), PITR $0.20 per GB-month.
+ * A write unit is 1 KB rounded up; an eventually consistent read
+ * unit covers 4 KB at half a unit. Place writes also write both
+ * GSIs (3 write units minimum). This is a planning model, not a
+ * bill guarantee; the $5/month target is enforced by billing
+ * alarms plus API throttling, since on-demand has no hard cap.
+ */
+export const DYNAMO_RATES = {
+  readUnitCentsPerMillion: 12.5,
+  writeUnitCentsPerMillion: 62.5,
+  storageCentsPerGbMonth: 25,
+  pitrCentsPerGbMonth: 20,
+  freeStorageGb: 25,
+} as const;
+
+export interface CostScenario {
+  poolPlaces: number;
+  avgPlaceItemBytes: number;
+  snapshotsRetained: number;
+  readsPerMonth: number;
+  publishWritesPerMonth: number;
+}
+
+export interface CostEstimate {
+  storageGb: number;
+  monthlyCents: number;
+  readCents: number;
+  writeCents: number;
+  storageCents: number;
+}
+
+export function estimateMonthlyCost(scenario: CostScenario): CostEstimate {
+  const writeUnitsPerPlace = Math.ceil(scenario.avgPlaceItemBytes / 1024) * 3; // table + 2 GSIs
+  const writeUnits = scenario.publishWritesPerMonth * writeUnitsPerPlace;
+  const readUnits = scenario.readsPerMonth * 0.5; // eventual, <=4 KB
+  // Table + GSI projections, retained snapshots, 100 byte/item overhead.
+  const storageBytes =
+    scenario.poolPlaces *
+    scenario.snapshotsRetained *
+    (scenario.avgPlaceItemBytes * 2.2 + 100);
+  const storageGb = storageBytes / 1e9;
+  const billableGb = Math.max(0, storageGb - DYNAMO_RATES.freeStorageGb);
+  const readCents = (readUnits / 1e6) * DYNAMO_RATES.readUnitCentsPerMillion;
+  const writeCents = (writeUnits / 1e6) * DYNAMO_RATES.writeUnitCentsPerMillion;
+  const storageCents =
+    billableGb *
+    (DYNAMO_RATES.storageCentsPerGbMonth + DYNAMO_RATES.pitrCentsPerGbMonth);
+  return {
+    storageGb,
+    readCents,
+    writeCents,
+    storageCents,
+    monthlyCents: readCents + writeCents + storageCents,
+  };
 }
