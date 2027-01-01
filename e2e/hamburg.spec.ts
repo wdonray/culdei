@@ -194,7 +194,7 @@ test("assumptions drawer is a fixed modal fully inside the viewport", async ({
   await expect(opener).toBeFocused();
 });
 
-test("tap targets, input radius, and waterfall offsets meet spec", async ({
+test("tap targets, input radius, and stacked cash bar meet spec", async ({
   page,
 }) => {
   await page.goto("/");
@@ -219,28 +219,31 @@ test("tap targets, input radius, and waterfall offsets meet spec", async ({
   );
   expect(linkLeading).toBe("22px");
 
-  const fills = await page.evaluate(() => {
-    const out: Record<string, { left: number; width: number }> = {};
-    document.querySelectorAll<HTMLElement>("[data-cash-fill]").forEach((el) => {
-      out[el.dataset.cashFill!] = {
-        left: Number.parseFloat(el.style.left),
-        width: Number.parseFloat(el.style.width),
-      };
-    });
-    return out;
+  const geometry = await page.evaluate(() => {
+    const width = (selector: string): number =>
+      Number.parseFloat(
+        document.querySelector<HTMLElement>(selector)!.style.width,
+      );
+    const segments = [
+      ...document.querySelectorAll<HTMLElement>("[data-cash-segment]"),
+    ].map((el) => Number.parseFloat(el.style.width));
+    const marker = document.querySelector<HTMLElement>("[data-cash-marker]")!;
+    return {
+      spare: width("[data-cash-spare]"),
+      segments,
+
+      marker: Number.parseFloat(marker.style.left),
+    };
   });
-  const down = fills["Down payment"]!;
-  const closing = fills["Closing costs"]!;
-  const moving = fills["Moving and setup"]!;
-  const reserve = fills["Reserve to keep"]!;
-  const youHave = fills["You have"]!;
-  expect(down.left).toBe(0);
-  expect(closing.left).toBeCloseTo(down.width, 5);
-  expect(moving.left).toBeCloseTo(down.width + closing.width, 5);
-  expect(reserve.left + reserve.width).toBeCloseTo(100, 5);
-  expect(youHave.left).toBe(0);
-  // Hamburg cash covers the needed total, so the comparison bar is full.
-  expect(youHave.width).toBe(100);
+  // One stacked bar on the you-have scale: needed segments plus the
+  // pale spare segment fill the track, marker at total needed.
+  expect(geometry.segments).toHaveLength(4);
+  const neededWidth = geometry.segments.reduce((sum, w) => sum + w, 0);
+  expect(neededWidth).toBeCloseTo(70.2166, 3);
+  expect(neededWidth + geometry.spare).toBeCloseTo(100, 5);
+  expect(geometry.marker).toBeCloseTo(neededWidth, 5);
+  await expect(page.getByText("Total needed").first()).toBeVisible();
+  await expect(page.getByText("31%")).toBeVisible();
 });
 
 test("mobile sticky summary waits for the verdict and clears the footer", async ({

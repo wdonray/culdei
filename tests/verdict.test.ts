@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   cashBand,
-  cashWaterfall,
+  cashComposition,
   monthlyBand,
   verdictHeadline,
 } from "~/composables/verdict";
@@ -29,39 +29,41 @@ describe("two-axis bands", () => {
   });
 });
 
-describe("cash waterfall geometry", () => {
-  it("offsets cumulative parts on the needed-total scale, ending at 100%", () => {
-    // Needed $35,108 with $50,000 on hand, like the Hamburg sample.
-    const segments = cashWaterfall({
+describe("cash composition geometry", () => {
+  it("stacks parts to 100% and scales You have on the same axis", () => {
+    const chart = cashComposition({
       minimumCashCents: 3_510_800,
-      closingCents: 400_000,
-      bufferCents: 300_000,
-      reserveCents: 810_800,
+      closingCents: 907_500,
+      bufferCents: 500_000,
+      reserveCents: 1_014_300,
       cashCents: 5_000_000,
       cashGapCents: 0,
     });
-    const byLabel = new Map(segments.map((seg) => [seg.label, seg]));
-    const down = byLabel.get("Down payment")!;
-    const closing = byLabel.get("Closing costs")!;
-    const moving = byLabel.get("Moving and setup")!;
-    const reserve = byLabel.get("Reserve to keep")!;
-    expect(down.cents).toBe(2_000_000);
-    expect(down.offsetPercent).toBe(0);
-    expect(closing.offsetPercent).toBeCloseTo(down.widthPercent, 10);
-    expect(moving.offsetPercent).toBeCloseTo(
-      down.widthPercent + closing.widthPercent,
+    expect(chart.parts.map((part) => part.label)).toEqual([
+      "Down payment",
+      "Closing costs",
+      "Moving and setup",
+      "Reserve to keep",
+    ]);
+    expect(chart.parts[0]!.cents).toBe(1_089_000);
+    expect(
+      chart.parts.reduce((sum, part) => sum + part.widthPercent, 0),
+    ).toBeCloseTo(chart.neededWidthPercent, 10);
+    expect(chart.neededWidthPercent + chart.spareWidthPercent).toBeCloseTo(
+      100,
       10,
     );
-    expect(reserve.offsetPercent + reserve.widthPercent).toBeCloseTo(100, 10);
-    // You have is a same-scale comparison bar, capped at the track end.
-    const youHave = byLabel.get("You have")!;
-    expect(youHave.offsetPercent).toBe(0);
-    expect(youHave.widthPercent).toBe(100);
-    expect(byLabel.has("Gap")).toBe(false);
+    expect(chart.parts[0]!.percentOfTotal).toBeCloseTo(31.02, 2);
+    // Same scale: needed bar and marker sit at needed / cash on hand.
+    expect(chart.neededWidthPercent).toBeCloseTo(70.216, 3);
+    expect(chart.markerPercent).toBeCloseTo(70.216, 3);
+    expect(chart.cashWidthPercent).toBe(100);
+    expect(chart.gapWidthPercent).toBe(0);
+    expect(chart.spareCents).toBe(1_489_200);
   });
 
-  it("runs the gap segment from cash on hand to the needed total", () => {
-    const segments = cashWaterfall({
+  it("shows the hatched gap remainder when cash falls short", () => {
+    const chart = cashComposition({
       minimumCashCents: 1_000_000,
       closingCents: 100_000,
       bufferCents: 100_000,
@@ -69,11 +71,27 @@ describe("cash waterfall geometry", () => {
       cashCents: 600_000,
       cashGapCents: 400_000,
     });
-    const youHave = segments.find((seg) => seg.label === "You have")!;
-    const gap = segments.find((seg) => seg.label === "Gap")!;
-    expect(youHave.widthPercent).toBeCloseTo(60, 10);
-    expect(gap.offsetPercent).toBeCloseTo(60, 10);
-    expect(gap.offsetPercent + gap.widthPercent).toBeCloseTo(100, 10);
+    expect(chart.neededWidthPercent).toBe(100);
+    expect(chart.cashWidthPercent).toBeCloseTo(60, 10);
+    expect(chart.markerPercent).toBeCloseTo(60, 10);
+    expect(chart.spareWidthPercent).toBe(0);
+    expect(chart.gapWidthPercent).toBeCloseTo(40, 10);
+    expect(chart.cashWidthPercent + chart.gapWidthPercent).toBeCloseTo(100, 10);
+    expect(chart.spareCents).toBe(0);
+  });
+
+  it("does not divide by zero when nothing is needed", () => {
+    const chart = cashComposition({
+      minimumCashCents: 0,
+      closingCents: 0,
+      bufferCents: 0,
+      reserveCents: 0,
+      cashCents: 0,
+      cashGapCents: 0,
+    });
+    expect(chart.parts.every((part) => part.percentOfTotal === 0)).toBe(true);
+    expect(chart.neededWidthPercent).toBe(0);
+    expect(chart.cashWidthPercent).toBe(0);
   });
 });
 

@@ -160,10 +160,13 @@ describe("VerdictResult chart and table parity", () => {
     expect(tables[0]!.text()).toContain("$2,100");
     expect(tables[0]!.text()).toContain("Total monthly cost");
     expect(tables[1]!.text()).toContain("Down payment");
+    expect(tables[1]!.text()).toContain("Share");
+    expect(tables[1]!.text()).toContain("Total needed");
+    expect(tables[1]!.text()).toContain("You have");
     expect(tables[1]!.text()).toContain("Gap");
     expect(tables[1]!.text()).toContain("$15,108");
     // Chart geometry leaves the tree in table view.
-    expect(wrapper.find(".cash-rows").exists()).toBe(false);
+    expect(wrapper.find(".cash-chart").exists()).toBe(false);
     for (const button of tableButtons) {
       expect(button.attributes("aria-pressed")).toBe("true");
     }

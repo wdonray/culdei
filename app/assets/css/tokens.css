@@ -44,6 +44,11 @@
   --color-segmented-bg: #efe9da;
   --color-segmented-active-bg: #ffffff;
   --color-hatch: #c46a4a;
+  --color-cash-down: #256f63;
+  --color-cash-closing: #c46a4a;
+  --color-cash-moving: #7a7c46;
+  --color-cash-reserve: #46564d;
+  --color-cash-marker: #17201c;
   --color-scrim: rgb(23 32 28 / 48%);
   --font-display: "Newsreader", Georgia, serif;
   --font-ui: "Public Sans Variable", "Public Sans", system-ui, sans-serif;
@@ -186,8 +191,12 @@
   --cash-label-w-mobile: 126px;
   --cash-amount-w-mobile: 76px;
   --cash-gap: 12px;
-  --cash-track-h: 26px;
+  --cash-track-h: 28px;
   --cash-row-gap: 10px;
+  --cash-swatch: 12px;
+  --cash-percent-w: 44px;
+  --cash-marker-w: 3px;
+  --cash-separator-w: 2px;
   --callout-min-h: 82px;
   --nearby-pad-y: 16px;
   --nearby-pad-x: 18px;
@@ -288,6 +297,11 @@
   --color-segmented-bg: #22302a;
   --color-segmented-active-bg: #3a4a42;
   --color-hatch: #e8a084;
+  --color-cash-down: #5fb3a1;
+  --color-cash-closing: #e8a084;
+  --color-cash-moving: #c9c27a;
+  --color-cash-reserve: #9db4a8;
+  --color-cash-marker: #f4efe6;
   --color-scrim: rgb(0 0 0 / 62%);
   --shadow-tool: 0 12px 32px rgb(0 0 0 / 28%);
   --shadow-drawer: 0 12px 32px rgb(0 0 0 / 28%);

@@ -85,24 +85,41 @@ export function minimumDownCents(
   );
 }
 
-export interface CashSegment {
+export type CashPartTone = "down" | "closing" | "moving" | "reserve";
+
+export interface CashPart {
   label: string;
   cents: number;
-  tone: "clay" | "teal" | "gap";
-  /** Left offset as a percent of the cash-needed total. */
-  offsetPercent: number;
-  /** Width as a percent of the cash-needed total, capped at the track end. */
+  tone: CashPartTone;
+  /** Share of the cash-needed total, for the legend and table. */
+  percentOfTotal: number;
+  /** Width in the stacked bar, on the shared needed/you-have scale. */
   widthPercent: number;
 }
 
+export interface CashComposition {
+  parts: CashPart[];
+  /** Stacked total width on the shared comparison scale. */
+  neededWidthPercent: number;
+  /** You-have width on the same scale as the stacked total. */
+  cashWidthPercent: number;
+  /** Marker position: total needed when cash covers it, cash on hand when short. */
+  markerPercent: number;
+  /** Pale spare segment after the needed total, on the shared scale. */
+  spareWidthPercent: number;
+  /** Hatched remainder when cash is short; zero when cash covers it. */
+  gapWidthPercent: number;
+  spareCents: number;
+}
+
 /**
- * Cash waterfall geometry. Component fills are cumulative: each segment
- * starts where the running total of the parts before it ended, and the
- * track is scaled to the cash-needed total, so the parts end at 100%.
- * "You have" is a comparison bar on the same scale (capped at 100% when
- * cash covers the total), and any gap runs from cash on hand to needed.
+ * Cash composition geometry for one stacked bar on a scale set by the
+ * larger of cash needed and cash on hand. The four needed parts stack
+ * from zero; spare cash is the pale final segment when cash covers the
+ * total, and a marker shows where cash on hand stops when it falls
+ * short. Legend percents are shares of the needed total.
  */
-export function cashWaterfall(
+export function cashComposition(
   result: Pick<
     CalculateResponse,
     | "minimumCashCents"
@@ -112,40 +129,40 @@ export function cashWaterfall(
     | "cashCents"
     | "cashGapCents"
   >,
-): CashSegment[] {
-  const scale = Math.max(result.minimumCashCents, 1);
-  const parts: { label: string; cents: number }[] = [
-    { label: "Down payment", cents: minimumDownCents(result) },
-    { label: "Closing costs", cents: result.closingCents },
-    { label: "Moving and setup", cents: result.bufferCents },
-    { label: "Reserve to keep", cents: result.reserveCents },
+): CashComposition {
+  const needed = Math.max(result.minimumCashCents, 0);
+  const cash = Math.max(result.cashCents, 0);
+  const scale = Math.max(needed, cash, 1);
+  const rawParts: { label: string; cents: number; tone: CashPartTone }[] = [
+    { label: "Down payment", cents: minimumDownCents(result), tone: "down" },
+    {
+      label: "Closing costs",
+      cents: Math.max(result.closingCents, 0),
+      tone: "closing",
+    },
+    {
+      label: "Moving and setup",
+      cents: Math.max(result.bufferCents, 0),
+      tone: "moving",
+    },
+    {
+      label: "Reserve to keep",
+      cents: Math.max(result.reserveCents, 0),
+      tone: "reserve",
+    },
   ];
-  const segments: CashSegment[] = [];
-  let running = 0;
-  for (const part of parts) {
-    segments.push({
-      ...part,
-      tone: "clay",
-      offsetPercent: (running / scale) * 100,
-      widthPercent: Math.min((part.cents / scale) * 100, 100),
-    });
-    running += part.cents;
-  }
-  segments.push({
-    label: "You have",
-    cents: result.cashCents,
-    tone: "teal",
-    offsetPercent: 0,
-    widthPercent: Math.min((result.cashCents / scale) * 100, 100),
-  });
-  if (result.cashGapCents > 0) {
-    segments.push({
-      label: "Gap",
-      cents: result.cashGapCents,
-      tone: "gap",
-      offsetPercent: Math.min((result.cashCents / scale) * 100, 100),
-      widthPercent: Math.min((result.cashGapCents / scale) * 100, 100),
-    });
-  }
-  return segments;
+  const parts = rawParts.map((part) => ({
+    ...part,
+    percentOfTotal: needed > 0 ? (part.cents / needed) * 100 : 0,
+    widthPercent: (part.cents / scale) * 100,
+  }));
+  return {
+    parts,
+    neededWidthPercent: (needed / scale) * 100,
+    cashWidthPercent: (cash / scale) * 100,
+    markerPercent: ((result.cashGapCents > 0 ? cash : needed) / scale) * 100,
+    spareWidthPercent: (Math.max(cash - needed, 0) / scale) * 100,
+    gapWidthPercent: (Math.max(result.cashGapCents, 0) / scale) * 100,
+    spareCents: Math.max(cash - needed, 0),
+  };
 }
