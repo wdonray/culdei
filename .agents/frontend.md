@@ -31,3 +31,28 @@ Spending, accounts, public launch or posting, product identity, monetization, le
 ## Output
 
 Plain decision table: decision, who decided, why, exact implementation effect, blockers. Name unresolved conflicts instead of hiding them.
+
+## Dec 31, 2026 guardrails
+
+Read `docs/design/never-lost.md` and `docs/deployment/amplify-preview.md`
+before frontend work. Visual changes are artifact-first: designer updates
+and justifies the artifact, frontend builds to it, designer reviews
+full-page desktop/390px screenshots, pass before release or revert.
+
+Result hierarchy: headline naming both axes first, demoted transparent
+"Why this result" evidence tiles, then summary-plus-tabs. Cash is one
+stacked total bar, never a waterfall. Subtle arrival cue only, never a
+giant border/ring/tint. Full container width, never the old 800px cap.
+No border under the tab bar (shadow only while stuck), selected tab pill
+with no underline, marker clearance by a full spacing step, conditional
+pointer tab scroll (none at result top or on keyboard arrows,
+selected-click no-op, reduced motion instant, focus stays on tab).
+Place entry is plain text: no select/datalist. CTA dirty/pending/scroll/
+focus behavior ships together (stale previous result, Calculating with
+aria-busy, scroll to and focus the verdict heading, validation focuses
+first error).
+
+Amplify: Node 22 compute runtime, Phosphor inlined into the Nitro bundle
+(external tracing caused EMFILE 502s), no HTML prerender for SSR
+(prerender only sitemap/robots). Preview is public and noindex, not a
+launch; no culdei.com, DynamoDB, Realtor notice, or launch publication.

@@ -62,3 +62,55 @@ Visual frontend changes follow artifact first: designer updates the
 design Space, justifies, frontend builds to it, designer reviews the
 build against the artifact with full-page desktop/390 screenshots,
 pass before release or revert. Details in `docs/design/never-lost.md`.
+
+## Settled state after Dec 31, 2026 (PRs #153-#164)
+
+This section supersedes stale ticket-body text from the Dec 30 ratification
+pass (for example "tickets only / no coding", a cash waterfall, or
+prerendering place HTML). Do not revert to those instructions.
+
+- Preview, not launch: the Amplify preview is live and public at
+  https://main.d21auo8rk01p2m.amplifyapp.com after Donray removed its
+  password. It stays `noindex, nofollow` (`customHttp.yml`). That is not a
+  public launch: no culdei.com domain connection, no DynamoDB provisioning,
+  no Realtor notice, and no launch-place publication has happened. Canonical
+  `culdei.com` strings in code/sitemap are the future origin only; do not
+  submit the sitemap or treat the domain as live. Details and Amplify
+  lessons: `docs/deployment/amplify-preview.md`.
+- Never-lost flow and artifact-first loop are hard rules for visual work:
+  designer updates and justifies the artifact first, frontend builds to it,
+  designer reviews full-page desktop and 390px screenshots element by
+  element, pass before release or revert. See `docs/design/never-lost.md`.
+- Result hierarchy: headline verdict first and always naming both axes
+  (monthly and cash), then a demoted labeled "Why this result" evidence
+  strip (transparent tiles, money strongest, verdict word in the detail
+  line, never white answer cards), then summary-plus-tabs detail. Cash is
+  one stacked total bar, never a waterfall. Result arrival cue is subtle
+  (step label, small status dot, brief headline settle, scroll and focus);
+  never a giant border, ring, or tint around the whole result.
+- Result layout spans the full page container. Never reintroduce the 800px
+  cap that left a dead right rail. Tab bar: no border under it in any
+  state, shadow only while stuck, selected tab is a filled pill with no
+  underline, marker labels clear the card below by a full spacing step.
+  Pointer tab clicks scroll only conditionally (revealed panel top out of
+  meaningful view); no scroll at the result top, none on keyboard arrow
+  activation, already-selected click is a no-op, reduced motion is instant,
+  focus stays on the tab.
+- Place entry is a plain text input: the select/datalist pattern was
+  removed and must not return without a designer artifact decision. The
+  CTA carries dirty, pending, scroll, and focus behavior: edited inputs
+  mark the previous result stale and relabel the CTA to update; pending
+  shows Calculating with spinner and aria-busy; success scrolls to the
+  result and focuses its heading (reduced motion instant); validation
+  focuses the first error.
+- ACS/FHFA snapshot (PR #158) is non-displayed only: golden backtest and
+  manifest in `data/source-snapshot.json`, runtime still serves labeled
+  sample seeds. Display is blocked on the items in
+  `docs/backend/source-snapshot.md` (CV vs relative-MOE reconciliation,
+  dollar-year treatment, multi-county handling and crosswalks, held-out
+  sale-price backtest, automated refresh/storage, tax/insurance/closing/
+  utilities/rate inputs, Census/FHFA attribution placement).
+- Amplify lessons that must not regress: compute runtime pinned to
+  Node 22, Phosphor inlined into the Nitro bundle (external tracing caused
+  EMFILE 502s; transpile alone does not fix it), and no HTML prerender for
+  Amplify SSR (prerender only sitemap/robots plain files).

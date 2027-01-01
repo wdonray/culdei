@@ -53,3 +53,21 @@ with full-page screenshots; pass before release, or revert. See
 `docs/design/never-lost.md` for the fixed order and guardrails
 (full container width, token spacing, marker clearance, no tab-label
 underline).
+
+## Dec 31, 2026 result hierarchy
+
+Headline verdict is the focal answer and always names both axes. Below
+it, the labeled "Why this result" evidence strip is demoted: transparent
+tiles, money strongest, verdict word in the detail line, never white
+answer cards. Then summary-plus-tabs detail (Monthly, Cash, Nearby,
+Context), one panel at a time, panels hidden in DOM, print expands all.
+Cash is one stacked total bar, never a waterfall. Arrival cue is subtle
+(step label, status dot, headline settle); never a giant border, ring,
+or tint. Full container width, never an 800px cap. No border under the
+tab bar in any state, shadow only while stuck, selected tab pill with
+no underline, marker labels clear the card below by a full spacing
+step. Pointer tab scroll is conditional on the revealed panel top being
+out of meaningful view; no scroll at the result top or on keyboard
+arrows, selected-click no-op, reduced motion instant, focus stays on
+the tab. Place entry is plain text, no select/datalist. CTA dirty,
+pending, scroll, and focus states are part of the design, not polish.
