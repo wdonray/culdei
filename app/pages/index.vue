@@ -23,6 +23,34 @@ import {
 } from "~/composables/verdict";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { buildSeo, isStaleData } from "~/data/site";
+import newsreaderItalicLatin from "@fontsource/newsreader/files/newsreader-latin-600-italic.woff2?url";
+
+// The full result is hidden until submit, so its code stays out of
+// the initial bundle. The loader is awaited during submit (and
+// preloaded on CTA intent) so scroll and focus still land on the
+// rendered heading.
+const loadVerdictResult = () => import("~/components/VerdictResult.vue");
+const loadAssumptionDrawer = () => import("~/components/AssumptionDrawer.vue");
+const VerdictResult = defineAsyncComponent(loadVerdictResult);
+const AssumptionDrawer = defineAsyncComponent(loadAssumptionDrawer);
+function preloadResult(): void {
+  void loadVerdictResult();
+  void loadAssumptionDrawer();
+}
+
+// The hero headline paints in Newsreader italic; preload that face
+// here only, since other pages do not use it above the fold.
+useHead({
+  link: [
+    {
+      rel: "preload",
+      as: "font",
+      type: "font/woff2",
+      crossorigin: "anonymous",
+      href: newsreaderItalicLatin,
+    },
+  ],
+});
 
 usePageSeo(
   buildSeo({
@@ -178,6 +206,7 @@ const placeholderCopy = computed(() => {
 
 onMounted(() => {
   if (window.location.hash) {
+    preloadResult();
     resultRevealed.value = true;
     hasSubmitted.value = true;
     lastSubmitted.value = { ...DEFAULT_REQUEST };
@@ -306,18 +335,31 @@ async function submit(scrollToResult = true): Promise<void> {
   resultUpdated.value = false;
   statusOverride.value = "";
   try {
-    result.value = await $fetch<CalculateResponse>("/api/calculate", {
-      method: "POST",
-      body: request,
-    });
+    const [response] = await Promise.all([
+      $fetch<CalculateResponse>("/api/calculate", {
+        method: "POST",
+        body: request,
+      }),
+      loadVerdictResult(),
+      loadAssumptionDrawer(),
+    ]);
+    result.value = response;
     saveInputs();
     lastSubmitted.value = request;
     hasSubmitted.value = true;
     resultRevealed.value = true;
     resultUpdated.value = true;
     if (scrollToResult) {
-      await nextTick();
-      const heading = document.getElementById("verdict-heading");
+      // The result chunk is async: wait for its heading to render
+      // before scrolling and focusing, or focus lands nowhere.
+      let heading: HTMLElement | null = null;
+      for (let attempt = 0; attempt < 120 && !heading; attempt++) {
+        await nextTick();
+        heading = document.getElementById("verdict-heading");
+        if (!heading) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        }
+      }
       const verdict = document.getElementById("verdict");
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
@@ -488,6 +530,8 @@ function applyAssumptions(values: {
           type="submit"
           :aria-disabled="pending"
           :aria-busy="pending"
+          @pointerenter="preloadResult"
+          @focus="preloadResult"
         >
           <span v-if="pending" class="cta-spinner" aria-hidden="true" />
           <span>{{ pending ? "Calculating your cost" : ctaLabel }}</span>

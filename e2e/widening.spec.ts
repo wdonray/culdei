@@ -197,6 +197,14 @@ test("public pages cache and private calculation does not", async ({
   const place = await request.get("/places/hamburg-nj");
   expect(place.headers()["cache-control"] ?? "").toContain("public");
 
+  for (const path of ["/", "/privacy", "/methodology", "/terms"]) {
+    const page = await request.get(path);
+    expect(page.headers()["cache-control"] ?? "").toContain("public");
+    expect(page.headers()["cache-control"] ?? "").toContain(
+      "stale-while-revalidate",
+    );
+  }
+
   const calculate = await request.post("/api/calculate", {
     data: {
       placeId: "hamburg-nj",
@@ -209,6 +217,38 @@ test("public pages cache and private calculation does not", async ({
   });
   expect(calculate.ok()).toBe(true);
   expect(calculate.headers()["cache-control"] ?? "").toContain("no-store");
+
+  // Error responses from the private route are never cached either.
+  const invalid = await request.post("/api/calculate", {
+    data: { placeId: "hamburg-nj" },
+  });
+  expect(invalid.status()).toBe(400);
+  expect(invalid.headers()["cache-control"] ?? "").toContain("private");
+  expect(invalid.headers()["cache-control"] ?? "").toContain("no-store");
+});
+
+test("slow calculation shows pending state and keeps entries", async ({
+  page,
+}) => {
+  await page.goto("/");
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/calculate", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const cta = page.getByRole("button", {
+    name: "See the result for Hamburg",
+  });
+  await cta.click();
+  await expect(
+    page.getByRole("button", { name: /Calculating your cost/ }),
+  ).toHaveAttribute("aria-busy", "true");
+  release();
+  await expect(page.locator("#verdict-heading")).toBeVisible();
+  await expect(page.locator("#budget")).not.toHaveValue("");
 });
 
 test("API failure keeps the last result in reserved geometry", async ({
