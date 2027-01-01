@@ -303,6 +303,16 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
   await expect(heading).toBeFocused();
   await expect(page.getByText(/Result ready below/)).toBeVisible();
   await expect(page.getByText("2 · Your result")).toBeVisible();
+  await expect(page.locator(".result-ready-dot")).toBeVisible();
+  const verdictCue = await page.locator("#verdict").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      boxShadow: style.boxShadow,
+      backgroundColor: style.backgroundColor,
+    };
+  });
+  expect(verdictCue.boxShadow).toBe("none");
+  expect(verdictCue.backgroundColor).toBe("rgba(0, 0, 0, 0)");
   await page.getByRole("link", { name: "Change numbers" }).click();
   await page.getByLabel("Monthly budget").fill("4000");
   await expect(

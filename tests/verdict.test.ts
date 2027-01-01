@@ -115,4 +115,19 @@ describe("copy guardrails", () => {
     expect(main).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(main).not.toContain("106.25%");
   });
+
+  it("keeps result arrival subtle, with no section-sized ring or tint", () => {
+    const main = readFileSync(
+      join(process.cwd(), "app/assets/css/main.css"),
+      "utf8",
+    );
+    expect(main).not.toContain("verdict-highlight");
+    expect(main).not.toMatch(/\.verdict\.is-updated\s*\{[^}]*box-shadow/);
+    expect(main).not.toMatch(/\.verdict\.is-updated\s*\{[^}]*background/);
+    expect(main).toContain(".verdict.is-updated .result-ready-dot");
+    expect(main).toContain("animation: verdict-arrive 360ms ease-out");
+    expect(main).toMatch(
+      /\.verdict-headline:focus-visible,[\s\S]*?text-decoration-line: underline/,
+    );
+  });
 });

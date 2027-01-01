@@ -269,14 +269,17 @@ function clearSaved(): void {
     :class="{ 'is-updated': updated }"
     aria-labelledby="verdict-heading"
   >
-    <p class="step-eyebrow">
-      {{
-        dirty
-          ? "2 · Previous result"
-          : submitted
-            ? "2 · Your result"
-            : "2 · Sample result"
-      }}
+    <p class="step-eyebrow result-eyebrow">
+      <span>
+        {{
+          dirty
+            ? "2 · Previous result"
+            : submitted
+              ? "2 · Your result"
+              : "2 · Sample result"
+        }}
+      </span>
+      <span class="result-ready-dot" aria-hidden="true"></span>
     </p>
     <p class="place-line">
       {{ result.place.name }}, {{ result.place.state }} ·
