@@ -80,7 +80,9 @@ const SAMPLE = {
   minimumPmiFlatMonthlyCents: 14_671,
 };
 
-const RETRIEVED_AT = "2027-01-01";
+// Refresh pipeline sets the retrieval date; default keeps the
+// original slice reproducible byte for byte.
+const RETRIEVED_AT = process.env.CULDEI_RETRIEVED_AT ?? "2027-01-01";
 const ACS_BASE =
   "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData";
 const TABLES = ["b25103", "b25141", "b25132", "b25133", "b25134", "b25135"];

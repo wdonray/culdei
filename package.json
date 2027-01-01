@@ -28,6 +28,8 @@
   "scripts": {
     "build": "nuxt build",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build && npm run test:e2e",
+    "data:refresh": "tsc scripts/refresh-evidence.ts --outDir $HOME/.cache/culdei-refresh-build --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck && node $HOME/.cache/culdei-refresh-build/scripts/refresh-evidence.js --write",
+    "data:verify": "tsc scripts/refresh-evidence.ts --outDir $HOME/.cache/culdei-refresh-build --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck && node $HOME/.cache/culdei-refresh-build/scripts/refresh-evidence.js",
     "dev": "nuxt dev",
     "format": "prettier --write app server shared tests e2e nuxt.config.ts vitest.config.ts playwright.config.ts package.json tsconfig.json README.md .github/workflows/ci.yml",
     "format:check": "prettier --check app server shared tests e2e nuxt.config.ts vitest.config.ts playwright.config.ts package.json tsconfig.json README.md .github/workflows/ci.yml",
