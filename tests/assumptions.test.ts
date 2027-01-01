@@ -100,7 +100,14 @@ describe("calculation wiring", () => {
     const hamburg = findPlace("hamburg-nj")!;
     const result = calculatePlace(hamburg, DEFAULT_REQUEST);
     expect(validateAssumptions(result.assumptions.registry)).toEqual([]);
-    expect(result.assumptions.utilitiesSource).toBe("user-override");
+    // Blank utilities means "use the estimate", not a user override.
+    expect(result.assumptions.utilitiesSource).toBe("built-in-default");
+    const overridden = calculatePlace(hamburg, {
+      ...DEFAULT_REQUEST,
+      utilitiesCents: 31_000,
+    });
+    expect(overridden.utilitiesCents).toBe(31_000);
+    expect(overridden.assumptions.utilitiesSource).toBe("user-override");
     const rate = result.assumptions.registry.find(
       (item) => item.key === "mortgage-rate",
     );

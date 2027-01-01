@@ -5,6 +5,8 @@ export interface PlaceRecord extends PlaceSummary {
   annualInsuranceCents: number;
   closingBps: number;
   distanceMiles: number;
+  /** Monthly utilities basket estimate; null uses the sample seed chain. */
+  monthlyUtilitiesCents?: number | null;
   /**
    * Relative margin of error in basis points from ingestion, when
    * known. Sample seed places leave this unset: unknown uncertainty
@@ -17,8 +19,7 @@ export interface PlaceRecord extends PlaceSummary {
 // Hamburg tax seed happens to equal the ACS median, but nearby-place
 // seeds do not, and no ACS/FHFA value is displayed yet, so the label
 // must not claim ACS/FHFA provenance. See docs/evidence/assumptions.md.
-const sourceLabel =
-  "Culdei sample seed. Real ACS and FHFA data is not displayed yet";
+const sourceLabel = "Culdei sample seed, shown when real data is unavailable";
 const sourceDate = "December 2026";
 
 export const PLACES: readonly PlaceRecord[] = [
@@ -28,6 +29,9 @@ export const PLACES: readonly PlaceRecord[] = [
     state: "NJ",
     zip: "07419",
     modeledPriceCents: 36_300_000,
+    priceRangeLowCents: null,
+    priceRangeHighCents: null,
+    dataMode: "sample",
     annualTaxCents: 855_300,
     annualInsuranceCents: 155_000,
     closingBps: 250,
@@ -42,6 +46,9 @@ export const PLACES: readonly PlaceRecord[] = [
     state: "PA",
     zip: "18101",
     modeledPriceCents: 25_000_000,
+    priceRangeLowCents: null,
+    priceRangeHighCents: null,
+    dataMode: "sample",
     annualTaxCents: 360_000,
     annualInsuranceCents: 140_000,
     closingBps: 250,
@@ -56,6 +63,9 @@ export const PLACES: readonly PlaceRecord[] = [
     state: "PA",
     zip: "18336",
     modeledPriceCents: 28_500_000,
+    priceRangeLowCents: null,
+    priceRangeHighCents: null,
+    dataMode: "sample",
     annualTaxCents: 420_000,
     annualInsuranceCents: 145_000,
     closingBps: 250,
@@ -70,6 +80,9 @@ export const PLACES: readonly PlaceRecord[] = [
     state: "NY",
     zip: "12771",
     modeledPriceCents: 29_000_000,
+    priceRangeLowCents: null,
+    priceRangeHighCents: null,
+    dataMode: "sample",
     annualTaxCents: 620_000,
     annualInsuranceCents: 150_000,
     closingBps: 250,
@@ -84,6 +97,9 @@ export const PLACES: readonly PlaceRecord[] = [
     state: "PA",
     zip: "18015",
     modeledPriceCents: 32_000_000,
+    priceRangeLowCents: null,
+    priceRangeHighCents: null,
+    dataMode: "sample",
     annualTaxCents: 430_000,
     annualInsuranceCents: 145_000,
     closingBps: 250,
@@ -98,6 +114,9 @@ export const PLACES: readonly PlaceRecord[] = [
     state: "NJ",
     zip: "07461",
     modeledPriceCents: 34_500_000,
+    priceRangeLowCents: null,
+    priceRangeHighCents: null,
+    dataMode: "sample",
     annualTaxCents: 790_000,
     annualInsuranceCents: 155_000,
     closingBps: 250,
@@ -130,6 +149,7 @@ export function toSummary(place: PlaceRecord): PlaceSummary {
     annualInsuranceCents: _insurance,
     closingBps: _closing,
     distanceMiles: _distance,
+    monthlyUtilitiesCents: _utilities,
     relativeMoeBps: _relativeMoe,
     ...summary
   } = place;

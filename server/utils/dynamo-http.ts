@@ -30,6 +30,7 @@ export interface DynamoHttpConfig {
   secretAccessKey: string;
   sessionToken?: string;
   tableName?: string;
+  timeoutMs?: number;
 }
 
 type AttributeValue =
@@ -71,7 +72,7 @@ export function unmarshal(value: AttributeValue): unknown {
   return out;
 }
 
-function marshalItem(item: DynamoItem): Record<string, AttributeValue> {
+export function marshalItem(item: DynamoItem): Record<string, AttributeValue> {
   const out: Record<string, AttributeValue> = {};
   for (const [k, v] of Object.entries(item)) {
     if (v !== undefined) out[k] = marshal(v);
@@ -162,6 +163,7 @@ export class DynamoHttpTransport implements DynamoTransport {
       method: "POST",
       headers,
       body,
+      signal: AbortSignal.timeout(this.config.timeoutMs ?? 10_000),
     });
     const text = await response.text();
     const parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};

@@ -216,6 +216,10 @@ export interface StoredPlace {
   lonMicrodegrees?: number;
   ownerOccupiedUnits?: number;
   annualUtilitiesCents?: number | null;
+  monthlyUtilitiesCents?: number | null;
+  priceRangeLowCents?: number | null;
+  priceRangeHighCents?: number | null;
+  dataMode?: "real" | "sample";
 }
 
 export function placeToItem(place: StoredPlace): DynamoItem {
@@ -258,6 +262,16 @@ export function placeToItem(place: StoredPlace): DynamoItem {
     ...(place.annualUtilitiesCents !== undefined
       ? { annualUtilitiesCents: place.annualUtilitiesCents }
       : {}),
+    ...(place.monthlyUtilitiesCents !== undefined
+      ? { monthlyUtilitiesCents: place.monthlyUtilitiesCents }
+      : {}),
+    ...(place.priceRangeLowCents !== undefined
+      ? { priceRangeLowCents: place.priceRangeLowCents }
+      : {}),
+    ...(place.priceRangeHighCents !== undefined
+      ? { priceRangeHighCents: place.priceRangeHighCents }
+      : {}),
+    ...(place.dataMode !== undefined ? { dataMode: place.dataMode } : {}),
   };
   assertNoPersonalFinanceFields(item);
   assertItemSize(item);
@@ -284,7 +298,7 @@ function requireInteger(item: DynamoItem, field: string): number {
 
 function optionalInteger(item: DynamoItem, field: string): number | undefined {
   const value = item[field];
-  if (value === undefined) return undefined;
+  if (value === undefined || value === null) return undefined;
   if (typeof value !== "number" || !Number.isInteger(value)) {
     throw new Error(
       `Stored item ${item.pk} field ${field} must be an integer.`,
@@ -344,10 +358,22 @@ export function itemToPlace(item: DynamoItem): StoredPlace {
     ...(annualUtilitiesCents !== undefined
       ? { annualUtilitiesCents: annualUtilitiesCents as number | null }
       : {}),
+    monthlyUtilitiesCents:
+      optionalInteger(item, "monthlyUtilitiesCents") ?? null,
+    priceRangeLowCents: optionalInteger(item, "priceRangeLowCents") ?? null,
+    priceRangeHighCents: optionalInteger(item, "priceRangeHighCents") ?? null,
+    dataMode: item.dataMode === "sample" ? "sample" : "real",
   };
 }
 
 export interface NearbyRow {
+  placeId?: string;
+  zip?: string;
+  annualTaxCents?: number;
+  annualInsuranceCents?: number;
+  monthlyUtilitiesCents?: number | null;
+  priceRangeLowCents?: number | null;
+  priceRangeHighCents?: number | null;
   geoid: string;
   name: string;
   state: string;

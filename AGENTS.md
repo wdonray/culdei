@@ -103,13 +103,19 @@ prerendering place HTML). Do not revert to those instructions.
   shows Calculating with spinner and aria-busy; success scrolls to the
   result and focuses its heading (reduced motion instant); validation
   focuses the first error.
-- ACS/FHFA snapshot (PR #158) is non-displayed only: golden backtest and
-  manifest in `data/source-snapshot.json`, runtime still serves labeled
-  sample seeds. Display is blocked on the items in
-  `docs/backend/source-snapshot.md` (CV vs relative-MOE reconciliation,
-  dollar-year treatment, multi-county handling and crosswalks, held-out
-  sale-price backtest, automated refresh/storage, tax/insurance/closing/
-  utilities/rate inputs, Census/FHFA attribution placement).
+- Real-data display (#140/#141, Jan 1, 2027): runtime reads the
+  published DynamoDB snapshot (45 evidence places, hybrid modelled
+  price with range, tax/insurance anchors, PMI matrix, utilities
+  basket, nearby recomputed per user inputs) only when
+  `CULDEI_DYNAMODB_TABLE` and Lambda role credentials are configured;
+  otherwise, and on unreachable/unpublished/stale data, it serves
+  labeled sample seeds. The source label always matches what is
+  shown, with Census/FHFA attribution next to real figures. Remaining
+  AWS steps (seed load, runtime policy on the Amplify Lambda role,
+  env vars, budget-alert confirmation) are in
+  `docs/backend/dynamodb-runbook.md`; until they finish the preview
+  shows sample data. Held-out sale-price validation is still open:
+  no accuracy claim beyond method checks.
 - Amplify lessons that must not regress: compute runtime pinned to
   Node 22, Phosphor inlined into the Nitro bundle (external tracing caused
   EMFILE 502s; transpile alone does not fix it), and no HTML prerender for

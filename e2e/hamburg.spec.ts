@@ -119,7 +119,9 @@ test("unknown place and API failure are handled plainly", async ({ page }) => {
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
-  await expect(page.getByText("Enter Hamburg, NJ or 07419.")).toBeVisible();
+  await expect(
+    page.getByText("Enter a covered city and state, like Phoenix, AZ."),
+  ).toBeVisible();
   await expect(page.getByLabel("Place", { exact: true })).toBeFocused();
 
   await page.route("**/api/calculate", (route) =>

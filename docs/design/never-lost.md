@@ -227,3 +227,45 @@ targets, focus-visible outlines, print expands every panel, reduced
 motion instant. Remaining gap: a manual VoiceOver/NVDA pass on real
 assistive technology has still not been done; automated checks cannot
 prove announcement wording or order.
+
+## Real-data display (Jan 1, 2027, #140/#141)
+
+Designer justification, recorded before frontend changes. The layout,
+hierarchy, tabs, and spacing do not change; only provenance copy and
+nearby detail change, in reserved geometry, so zero layout shift and
+the approved composition hold at desktop and 390px.
+
+- Source line replaces the sample label in the same slot under the
+  step eyebrow: real mode reads the place, ZIP when known, and
+  "ACS 2020-2024 + FHFA HPI through 2025"; sample fallback keeps
+  "Sample data" wording. The mode is never ambiguous: a figure is
+  either real with vintage or sample, never blended.
+- Attribution sits next to the figures it covers, per the #130
+  contracts: Census derived-value non-endorsement and FHFA
+  neither-endorsed-nor-certified text render in the result source
+  block directly below the panels, same muted source-line style,
+  before the disclaimer. Methodology carries BLS/EIA/FCC text.
+- Modelled price shows its range where the price figure appears
+  (breakdown principal-and-interest detail line): "Modeled price
+  $336,153 (range $306,742 to $365,564). Rate in assumptions." The
+  range is the ACS margin of error propagated through the trend
+  factor, labeled a range, never a confidence promise.
+- Nearby rows gain one driver line in the existing meta slot:
+  largest cost drivers in plain words ("Mostly lower property tax
+  and home price"), then distance as straight-line miles
+  ("16.4 straight-line miles"), because haversine distance must not
+  read as driving distance. Ordering stays cost, then distance.
+- Place entry widens from Hamburg-only to the covered places when
+  real data is live: description names the format ("City and state,
+  like Phoenix, AZ"), the tool subtitle states coverage truthfully
+  for the active mode, and the CTA names the resolved place. In
+  sample fallback the Hamburg-only copy stays, because only sample
+  places resolve then.
+- Utilities estimate defaults to the place basket; the assumptions
+  drawer field may stay blank to use the estimate, and any entered
+  amount wins. The drawer description says so in one line.
+
+Design review: full-page desktop and 390px screenshots of the real
+Hamburg result (local dynalite seed) compared element by element
+against the sample result before merge; pass requires identical
+geometry except the copy slots above.
