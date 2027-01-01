@@ -1,8 +1,13 @@
 import { mount } from "@vue/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CalculateResponse, NearbyPlace } from "#shared/contracts";
 import ContentPageView from "~/components/ContentPageView.vue";
 import ResultState from "~/components/ResultState.vue";
+import AssumptionDrawer from "~/components/AssumptionDrawer.vue";
+import MoneyField from "~/components/MoneyField.vue";
+
+// Analytics needs Nuxt runtime config; result actions still run.
+vi.mock("~/composables/useAnalytics", () => ({ track: vi.fn() }));
 import VerdictResult from "~/components/VerdictResult.vue";
 import { findGuide, findTrustPage } from "~/data/site";
 
@@ -173,6 +178,12 @@ describe("VerdictResult chart and table parity", () => {
     expect(tables[0]!.text()).toContain("Principal and interest");
     expect(tables[0]!.text()).toContain("$2,100");
     expect(tables[0]!.text()).toContain("Total monthly cost");
+    // Table carries the same group subtotals the chart shows.
+    expect(tables[0]!.text()).toContain("Paid through the lender");
+    expect(tables[0]!.text()).toContain("$3,000");
+    expect(tables[0]!.text()).toContain("Other costs of owning");
+    expect(tables[0]!.text()).toContain("$454");
+    expect(tables[1]!.text()).toContain("Not part of the total");
     expect(tables[1]!.text()).toContain("Down payment");
     expect(tables[1]!.text()).toContain("Share of cash needed");
     expect(tables[1]!.text()).toContain("Total needed");
@@ -364,5 +375,121 @@ describe("VerdictResult nearby expansion (#128)", () => {
     expect(wrapper.get(".nearby-more").text()).toBe(
       "Show 2 more places within 75 straight-line miles",
     );
+  });
+});
+
+describe("VerdictResult result audit (#134)", () => {
+  it("context links match the place state, never another state", () => {
+    const base = fixture();
+    const pa = mount(VerdictResult, {
+      props: {
+        result: fixture({
+          place: {
+            ...base.place,
+            id: "allentown-pa",
+            name: "Allentown",
+            state: "PA",
+          },
+        }),
+      },
+    });
+    expect(pa.text()).not.toContain("New Jersey");
+    expect(pa.text()).not.toContain("NJ Transit");
+    expect(pa.text()).toContain(
+      "Check local transit schedules for this place.",
+    );
+    expect(pa.find('a[href="https://cms.usa.gov/state-taxes"]').exists()).toBe(
+      true,
+    );
+
+    const nj = mount(VerdictResult, { props: { result: fixture() } });
+    expect(nj.text()).toContain("Official New Jersey tax information");
+    expect(nj.text()).toContain("NJ Transit schedules");
+  });
+
+  it("clears the share status when a new result arrives", async () => {
+    const wrapper = mount(VerdictResult, { props: { result: fixture() } });
+    const save = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("Save on this device"))!;
+    await save.trigger("click");
+    expect(wrapper.get(".share-status").text()).toBe("Saved on this device.");
+    await wrapper.setProps({
+      result: fixture({ monthlyBudgetCents: 400_000 }),
+    });
+    expect(wrapper.get(".share-status").text()).toBe("");
+  });
+
+  it("nearby expansion and collapse keep focus on the successor button", async () => {
+    const nearby = [1, 2, 3, 4, 5].map((n) =>
+      nearbyFixture(`near-${n}`, `Near ${n}`, 10 + n, -10_000 * n),
+    );
+    const wrapper = mount(VerdictResult, {
+      props: { result: fixture({ nearby, nearbyRadiusMiles: 25 }) },
+      attachTo: document.body,
+    });
+    const more = wrapper.get(".nearby-more");
+    (more.element as HTMLElement).focus();
+    await more.trigger("click");
+    expect(document.activeElement?.textContent).toContain("Show fewer places");
+    const less = wrapper.get(".nearby-less");
+    await less.trigger("click");
+    expect(document.activeElement?.textContent).toContain(
+      "Show 2 more places within 25 straight-line miles",
+    );
+    wrapper.unmount();
+  });
+});
+
+describe("AssumptionDrawer result audit (#134)", () => {
+  function mountDrawer() {
+    return mount(AssumptionDrawer, {
+      props: {
+        rate: "7.21",
+        utilities: "",
+        hoa: "",
+        price: "",
+        modeledPriceLabel: "$363,000",
+      },
+      attachTo: document.body,
+      global: {
+        components: { MoneyField },
+        stubs: { Teleport: true },
+      },
+    });
+  }
+
+  it("rejects utilities and HOA above the calculate contract in the dialog", async () => {
+    const wrapper = mountDrawer();
+    await wrapper.get(".assumptions-button").trigger("click");
+    await wrapper.get("#utilities").setValue("9,999");
+    await wrapper.get("#hoa").setValue("6,000");
+    const done = wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Done")!;
+    await done.trigger("click");
+    expect(wrapper.emitted("done")).toBeUndefined();
+    expect(wrapper.text()).toContain(
+      "Enter utilities up to $5,000 a month, or leave blank.",
+    );
+    expect(wrapper.text()).toContain(
+      "Enter HOA fees up to $5,000 a month, or leave blank.",
+    );
+    expect(document.activeElement?.id).toBe("utilities");
+    wrapper.unmount();
+  });
+
+  it("use modeled price returns focus to the price field", async () => {
+    const wrapper = mountDrawer();
+    await wrapper.get(".assumptions-button").trigger("click");
+    await wrapper.get("#price").setValue("400,000");
+    const reset = wrapper
+      .findAll("button")
+      .find((button) => button.text() === "Use modeled price")!;
+    (reset.element as HTMLElement).focus();
+    await reset.trigger("click");
+    expect((wrapper.get("#price").element as HTMLInputElement).value).toBe("");
+    expect(document.activeElement?.id).toBe("price");
+    wrapper.unmount();
   });
 });

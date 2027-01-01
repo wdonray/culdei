@@ -72,7 +72,7 @@ function cancel(): void {
   opener.value?.focus();
 }
 
-function done(): void {
+async function done(): Promise<void> {
   const rateBps = parseRateInput(draftRate.value);
   const utilitiesCents = draftUtilities.value.trim()
     ? parseMoneyInput(draftUtilities.value)
@@ -85,14 +85,18 @@ function done(): void {
     : null;
   errors.rate =
     rateBps !== null && rateBps <= 2_000 ? "" : "Enter a rate up to 20%.";
+  // Bounds match the calculate contract (shared/contracts.ts), so
+  // an out-of-range amount fails here, in the dialog, instead of
+  // closing it and failing the recalculation.
   errors.utilities =
-    draftUtilities.value.trim() === "" || utilitiesCents !== null
+    draftUtilities.value.trim() === "" ||
+    (utilitiesCents !== null && utilitiesCents <= 500_000)
       ? ""
-      : "Enter a utilities amount or leave blank.";
+      : "Enter utilities up to $5,000 a month, or leave blank.";
   errors.hoa =
-    draftHoa.value.trim() === "" || hoaCents !== null
+    draftHoa.value.trim() === "" || (hoaCents !== null && hoaCents <= 500_000)
       ? ""
-      : "Enter HOA fees or leave blank.";
+      : "Enter HOA fees up to $5,000 a month, or leave blank.";
   errors.price =
     draftPrice.value.trim() === "" ||
     (priceCents !== null &&
@@ -110,7 +114,8 @@ function done(): void {
         : errors.utilities
           ? "utilities"
           : "hoa";
-    document.getElementById(firstError)?.focus();
+    await nextTick();
+    panel.value?.querySelector<HTMLElement>(`#${firstError}`)?.focus();
     return;
   }
   open.value = false;
@@ -122,6 +127,14 @@ function done(): void {
     price: draftPrice.value,
   });
   opener.value?.focus();
+}
+
+async function useModeledPrice(): Promise<void> {
+  draftPrice.value = "";
+  // The button unmounts once the field is blank; focus returns to
+  // the price field it cleared so it never leaves the dialog.
+  await nextTick();
+  panel.value?.querySelector<HTMLElement>("#price")?.focus();
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -206,7 +219,7 @@ function onKeydown(event: KeyboardEvent): void {
               v-if="draftPrice.trim()"
               type="button"
               class="ghost-button reset-price"
-              @click="draftPrice = ''"
+              @click="useModeledPrice"
             >
               Use modeled price
             </button>

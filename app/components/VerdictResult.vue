@@ -54,6 +54,8 @@ const cashView = ref<"chart" | "table">("chart");
 const shareStatus = ref("");
 const showAllNearby = ref(false);
 const showFarther = ref(false);
+const nearbyMoreButton = ref<HTMLButtonElement | null>(null);
+const nearbyLessButton = ref<HTMLButtonElement | null>(null);
 const verdictHeading = ref<HTMLElement | null>(null);
 
 // Summary plus in-page tabs: both verdict axes stay visible above the tab
@@ -425,21 +427,33 @@ const expansion = computed(() => {
   return null;
 });
 
-function expandNearby(): void {
+async function expandNearby(): Promise<void> {
   if (expansion.value?.kind === "nearby") showAllNearby.value = true;
   else if (expansion.value?.kind === "farther") showFarther.value = true;
+  else return;
+  // The pressed button is replaced by its successor in the same
+  // slot; focus follows it instead of dropping to the page body.
+  await nextTick();
+  (nearbyMoreButton.value ?? nearbyLessButton.value)?.focus();
 }
 
-function collapseNearby(): void {
+async function collapseNearby(): Promise<void> {
   showAllNearby.value = false;
   showFarther.value = false;
+  await nextTick();
+  nearbyMoreButton.value?.focus();
 }
 
 // A new result starts from the first three again; a stale expanded
-// list must never pose as the new answer.
+// list must never pose as the new answer. The share status also
+// clears: it described the previous numbers, not this answer.
 watch(
   () => props.result,
-  () => collapseNearby(),
+  () => {
+    showAllNearby.value = false;
+    showFarther.value = false;
+    shareStatus.value = "";
+  },
 );
 
 const taxShare = computed(() =>
@@ -690,9 +704,21 @@ function clearSaved(): void {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in [...lenderRows, ...otherRows]" :key="row.name">
+              <tr v-for="row in lenderRows" :key="row.name">
                 <th scope="row">{{ row.name }}</th>
                 <td>{{ formatMoney(row.cents) }}</td>
+              </tr>
+              <tr>
+                <th scope="row">Paid through the lender</th>
+                <td>{{ formatMoney(result.lenderMonthlyCents) }}</td>
+              </tr>
+              <tr v-for="row in otherRows" :key="row.name">
+                <th scope="row">{{ row.name }}</th>
+                <td>{{ formatMoney(row.cents) }}</td>
+              </tr>
+              <tr>
+                <th scope="row">Other costs of owning</th>
+                <td>{{ formatMoney(otherTotal) }}</td>
               </tr>
               <tr v-if="includeUtilities">
                 <th scope="row">Utilities (estimate)</th>
@@ -850,17 +876,17 @@ function clearSaved(): void {
               </tr>
               <tr>
                 <th scope="row">You have</th>
-                <td aria-label="Not part of the total" />
+                <td><span class="sr-only">Not part of the total</span></td>
                 <td>{{ formatMoney(result.cashCents) }}</td>
               </tr>
               <tr v-if="result.cashGapCents > 0">
                 <th scope="row">Gap</th>
-                <td aria-label="Not part of the total" />
+                <td><span class="sr-only">Not part of the total</span></td>
                 <td>{{ formatMoney(result.cashGapCents) }}</td>
               </tr>
               <tr v-else>
                 <th scope="row">Above minimum</th>
-                <td aria-label="Not part of the total" />
+                <td><span class="sr-only">Not part of the total</span></td>
                 <td>{{ formatMoney(cashChart.spareCents) }}</td>
               </tr>
             </tbody>
@@ -1080,6 +1106,7 @@ function clearSaved(): void {
         </section>
         <button
           v-if="expansion"
+          ref="nearbyMoreButton"
           type="button"
           class="ghost-button nearby-more"
           aria-expanded="false"
@@ -1090,6 +1117,7 @@ function clearSaved(): void {
         </button>
         <button
           v-if="showAllNearby || showFarther"
+          ref="nearbyLessButton"
           type="button"
           class="ghost-button nearby-less"
           aria-expanded="true"
@@ -1148,11 +1176,22 @@ function clearSaved(): void {
               <p>
                 Property tax is {{ taxShare }}% of monthly cost.
                 <a
+                  v-if="result.place.state === 'NJ'"
                   href="https://www.nj.gov/treasury/taxation/"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   Official New Jersey tax information<span class="sr-only">
+                    (opens in new tab)</span
+                  >
+                </a>
+                <a
+                  v-else
+                  href="https://cms.usa.gov/state-taxes"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Official state and local tax information<span class="sr-only">
                     (opens in new tab)</span
                   >
                 </a>
@@ -1163,7 +1202,7 @@ function clearSaved(): void {
             <PhCar :size="24" aria-hidden="true" />
             <div>
               <h4>Commute</h4>
-              <p>
+              <p v-if="result.place.state === 'NJ'">
                 Driving and transit schedules.
                 <a
                   href="https://www.njtransit.com"
@@ -1175,6 +1214,7 @@ function clearSaved(): void {
                   >
                 </a>
               </p>
+              <p v-else>Check local transit schedules for this place.</p>
             </div>
           </li>
           <li>

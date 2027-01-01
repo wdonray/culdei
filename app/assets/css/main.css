@@ -2885,6 +2885,13 @@ a {
 .nearby-less {
   width: 100%;
   margin-top: var(--space-16);
+  /* The exact-count label wraps at 390px instead of clipping and
+     forcing sideways scroll; the frame keeps its 44px target. */
+  height: auto;
+  min-height: var(--ghost-h);
+  padding-block: var(--space-12);
+  text-align: center;
+  white-space: normal;
 }
 .input-wrap input:focus {
   box-shadow: 0 0 0 var(--focus-w) var(--color-focus);

@@ -1,5 +1,6 @@
 import {
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   reactive,
@@ -13,6 +14,7 @@ import {
  */
 Object.assign(globalThis, {
   computed,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   reactive,
