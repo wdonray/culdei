@@ -11,6 +11,7 @@ import {
 import type { CalculateResponse } from "#shared/contracts";
 import AxisBand from "~/components/AxisBand.vue";
 import { formatMoney } from "~/composables/format";
+import { track } from "~/composables/useAnalytics";
 import {
   RESULT_SECTIONS,
   nextSection,
@@ -69,6 +70,7 @@ async function selectTab(
   // Clicking the already-selected tab is a no-op, not a hidden
   // scroll gesture.
   if (options.revealPanel && id === activeTab.value) return;
+  if (id !== activeTab.value) track("result_tab", { tab: id });
   const focusWasInPanel =
     document.activeElement instanceof HTMLElement &&
     document.activeElement.closest('[role="tabpanel"]') !== null;
@@ -354,8 +356,10 @@ async function copySummary(): Promise<void> {
   ].join("\n");
   try {
     await navigator.clipboard.writeText(text);
+    track("share_action", { action: "copy_summary", outcome: "success" });
     shareStatus.value = "Summary copied.";
   } catch {
+    track("share_action", { action: "copy_summary", outcome: "failure" });
     shareStatus.value = "Copy did not work in this browser.";
   }
 }
@@ -375,10 +379,12 @@ const directive = computed(() => {
   return "Monthly cost first, then Cash needed.";
 });
 function save(): void {
+  track("share_action", { action: "save_device", outcome: "success" });
   emit("save");
   shareStatus.value = "Saved on this device.";
 }
 function clearSaved(): void {
+  track("share_action", { action: "clear_saved", outcome: "success" });
   emit("clear");
   shareStatus.value = "Saved numbers cleared.";
 }

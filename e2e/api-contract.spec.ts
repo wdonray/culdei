@@ -165,3 +165,21 @@ test("places errors are never public-cached", async ({ request }) => {
   expect(post.headers()["allow"]).toBe("GET, HEAD");
   expect(post.headers()["cache-control"]).toBe("private, no-store");
 });
+
+test("health is liveness only, uncached, with request id (#129)", async ({
+  request,
+}) => {
+  const response = await request.get("/api/health", {
+    headers: { "x-request-id": "e2e-health-1234" },
+  });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toBe("private, no-store");
+  expect(response.headers()["x-request-id"]).toBe("e2e-health-1234");
+  const body = await response.json();
+  expect(body.status).toBe("ok");
+  expect(body.dataMode).toBe("sample-seed");
+  expect(body.checks).toEqual({ app: "ok" });
+  const wrong = await request.post("/api/health", { data: {} });
+  expect(wrong.status()).toBe(405);
+  expect(wrong.headers()["allow"]).toBe("GET, HEAD");
+});

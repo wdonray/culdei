@@ -1,0 +1,106 @@
+{
+  "budgets": [
+    {
+      "limitUsd": 5,
+      "name": "culdei-cost-50pct",
+      "notifications": [
+        {
+          "action": "Review Amplify/Dynamo usage within one business day.",
+          "notificationType": "ACTUAL",
+          "severity": "warn",
+          "thresholdPercent": 50,
+          "thresholdType": "PERCENTAGE"
+        },
+        {
+          "action": "Forecast breach: check for abuse or a runaway publish loop.",
+          "notificationType": "FORECASTED",
+          "severity": "warn",
+          "thresholdPercent": 50,
+          "thresholdType": "PERCENTAGE"
+        }
+      ],
+      "type": "COST"
+    },
+    {
+      "limitUsd": 5,
+      "name": "culdei-cost-100pct",
+      "notifications": [
+        {
+          "action": "Target breached: throttle calculate/search, verify cache hit rate, escalate to Donray same day.",
+          "notificationType": "ACTUAL",
+          "severity": "critical",
+          "thresholdPercent": 100,
+          "thresholdType": "PERCENTAGE"
+        }
+      ],
+      "type": "COST"
+    },
+    {
+      "limitUsd": 5,
+      "name": "culdei-cost-200pct",
+      "notifications": [
+        {
+          "action": "Double target: consider pausing preview compute until cause is known; Donray decision.",
+          "notificationType": "ACTUAL",
+          "severity": "critical",
+          "thresholdPercent": 200,
+          "thresholdType": "PERCENTAGE"
+        }
+      ],
+      "type": "COST"
+    }
+  ],
+  "cloudWatchAlarms": [
+    {
+      "action": "1M read units in an hour is abuse-shaped at launch traffic; check rate limiting and cache.",
+      "comparison": "GreaterThanThreshold",
+      "dimensions": { "TableName": "culdei" },
+      "metric": "ConsumedReadCapacityUnits",
+      "name": "culdei-dynamo-consumed-read-capacity",
+      "namespace": "AWS/DynamoDB",
+      "periodSeconds": 3600,
+      "severity": "warn",
+      "statistic": "Sum",
+      "threshold": 1000000
+    },
+    {
+      "action": "Throttling means users see errors; check hot partition or publish loop.",
+      "comparison": "GreaterThanThreshold",
+      "dimensions": { "TableName": "culdei" },
+      "metric": "ThrottledRequests",
+      "name": "culdei-dynamo-throttled-requests",
+      "namespace": "AWS/DynamoDB",
+      "periodSeconds": 300,
+      "severity": "critical",
+      "statistic": "Sum",
+      "threshold": 0
+    },
+    {
+      "action": "Compute errors: check /api/health, recent deploy, error reports.",
+      "comparison": "GreaterThanThreshold",
+      "dimensions": { "App": "culdei", "Branch": "main" },
+      "metric": "5xxErrors",
+      "name": "culdei-amplify-5xx",
+      "namespace": "AWS/AmplifyHosting",
+      "periodSeconds": 300,
+      "severity": "critical",
+      "statistic": "Sum",
+      "threshold": 10
+    }
+  ],
+  "externalServices": [
+    {
+      "guardrail": "Sample rate and monthly event cap set in provider before enabling; errors only, no tracing, no session replay.",
+      "service": "error-reporting",
+      "status": "disabled-no-dsn"
+    },
+    {
+      "guardrail": "Aggregate counters only (DynamoDB daily aggregates preferred); no per-user event store, no third-party tracker by default.",
+      "service": "analytics",
+      "status": "disabled-no-endpoint"
+    }
+  ],
+  "note": "Apply only at AWS provisioning with Donray approval (#141). Replace ACCOUNT_ID, REGION, and SNS_TOPIC_ARN at apply time; no real identifiers live in the repo. Alerts notify a human; they do not cap spend. Hard controls are API throttling, public-page caching, no-Scan IAM, and rate/payload budgets.",
+  "status": "definitions-only-gated-on-141",
+  "targetMonthlyUsd": 5
+}
