@@ -60,6 +60,39 @@ export default defineNuxtConfig({
     },
     routeRules: {
       "/how-we-make-money": { redirect: "/privacy" },
+      // Public SSR pages cache like place/guide pages. The homepage
+      // HTML carries only the labeled sample result; saved numbers
+      // stay in browser storage and never reach SSR.
+      "/": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/privacy": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/methodology": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/terms": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/disclaimer": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/corrections": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
       "/api/calculate": {
         headers: { "cache-control": "private, no-store" },
       },
