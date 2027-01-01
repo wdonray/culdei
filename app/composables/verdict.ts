@@ -20,8 +20,11 @@ export function monthlyBand(
   owningCents: number,
   budgetCents: number,
 ): MonthlyBand {
+  if (budgetCents <= 0) return "out-of-reach";
   if (owningCents <= budgetCents) return "comfortable";
-  if (owningCents <= Math.round(budgetCents * 1.1)) return "stretch";
+  // Exact +10% in integers; rounding budget * 1.1 once called a cent
+  // over the line "stretch" while the backend said over-budget.
+  if (owningCents * 10 <= budgetCents * 11) return "stretch";
   return "out-of-reach";
 }
 
@@ -29,7 +32,7 @@ export function monthlyBand(
 export function cashBand(cashCents: number, neededCents: number): CashBand {
   const gap = neededCents - cashCents;
   if (gap <= 0) return "ready";
-  if (gap <= neededCents * 0.05) return "close";
+  if (gap * 20 <= neededCents) return "close";
   return "a-ways-off";
 }
 
