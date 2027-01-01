@@ -1099,7 +1099,7 @@ function clearSaved(): void {
         <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
       </div>
       <p class="source-line">
-        Sources: ACS, FHFA · Sample data, {{ result.assumptions.sourceDate }} ·
+        Sample data, {{ result.assumptions.sourceDate }} ·
         {{ result.place.qualityLabel }}
       </p>
       <p class="source-line">

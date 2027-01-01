@@ -1,0 +1,1079 @@
+{
+  "schemaVersion": 1,
+  "status": "non-displayed-evidence",
+  "runtimeDisplay": "None. Runtime serves labeled sample seeds; ratified values below are pending display-gate changes with quantified Hamburg deltas.",
+  "retrievedAt": "2027-01-01",
+  "generatedBy": "scripts/build-assumptions-evidence.ts",
+  "origins": [
+    {
+      "table": "B25103",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25103.dat",
+      "vintage": "ACS 2020-2024 5-year estimates",
+      "retrievedAt": "2027-01-01",
+      "sha256": "ba3a7cd0955d1d94d8e34632ba9e5e41780a97d4820fa7c534d23da7dfe2e1c8",
+      "bytes": 15291783,
+      "keptRows": 69946,
+      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+    },
+    {
+      "table": "B25141",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25141.dat",
+      "vintage": "ACS 2020-2024 5-year estimates",
+      "retrievedAt": "2027-01-01",
+      "sha256": "6fc0efda85cf3cbd769f6939671d3a24639177e625e1653a75eb0a7c94aa3842",
+      "bytes": 97394714,
+      "keptRows": 69946,
+      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+    },
+    {
+      "table": "B25132",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25132.dat",
+      "vintage": "ACS 2020-2024 5-year estimates",
+      "retrievedAt": "2027-01-01",
+      "sha256": "214f512b946120b0081cea871ec2da0ac13bd4cc747101102ea646d6809c25c4",
+      "bytes": 25272416,
+      "keptRows": 69946,
+      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+    },
+    {
+      "table": "B25133",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25133.dat",
+      "vintage": "ACS 2020-2024 5-year estimates",
+      "retrievedAt": "2027-01-01",
+      "sha256": "f80062a45c1263c2e09dd51ecb2add1f0690d9eea5ccb0309adad232c733c5b2",
+      "bytes": 24794105,
+      "keptRows": 69946,
+      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+    },
+    {
+      "table": "B25134",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25134.dat",
+      "vintage": "ACS 2020-2024 5-year estimates",
+      "retrievedAt": "2027-01-01",
+      "sha256": "83d937d06c66eb0c22792b22c666abfedc96c9eaea59b9b878dff350b6b403e9",
+      "bytes": 24997955,
+      "keptRows": 69946,
+      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+    },
+    {
+      "table": "B25135",
+      "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b25135.dat",
+      "vintage": "ACS 2020-2024 5-year estimates",
+      "retrievedAt": "2027-01-01",
+      "sha256": "ec55c5a61f00cd0f0d20a61e665ccfeda2b5f1e817b4f0acf98d14c1b5cd2c4c",
+      "bytes": 17796274,
+      "keptRows": 69946,
+      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+    }
+  ],
+  "transcribedCitations": [
+    {
+      "input": "electricity cross-check",
+      "source": "EIA-861 Electric Sales, Revenue, and Average Price, Table 5A, 2024: NJ residential average bill $128.13/month (662 kWh, 19.34 cents/kWh), US $142.26. Public domain.",
+      "url": "https://www.eia.gov/electricity/sales_revenue_price/pdf/table_5A.pdf"
+    },
+    {
+      "input": "internet",
+      "source": "FCC Urban Rate Survey 2027 (DA 26-1261): reasonable-comparability benchmarks $76.60-$112.91 by tier; national seed $85/month median list rate. Urban tracts, list prices, national only.",
+      "url": "https://docs.fcc.gov/public/attachments/DA-26-1261A1.txt"
+    },
+    {
+      "input": "trash",
+      "source": "BLS Consumer Expenditure Survey: trash collection about $23/month averaged over all consumer units; may already be in property tax or HOA dues, so the seed must carry a set-to-zero path. Detailed split pending primary-table verification.",
+      "url": "https://www.bls.gov/news.release/pdf/cesan.pdf"
+    },
+    {
+      "input": "closing costs",
+      "source": "CFPB: closing costs excluding down payment typically range from 2-5% of the home purchase price. NJ realty transfer fee is seller-paid (NJ Division of Taxation), so the Hamburg buyer adder is zero.",
+      "url": "https://www.consumerfinance.gov/owning-a-home/prepare/determine-your-down-payment/"
+    },
+    {
+      "input": "mortgage rate",
+      "source": "Editable estimate plus text link to Freddie Mac PMMS. FRED terms prohibit storing, caching, or redistributing series content; Freddie Mac licenses automatically updated syndicated PMMS data, terms not yet cleared for a stored value. No published rate is stored.",
+      "url": "https://www.freddiemac.com/pmms"
+    },
+    {
+      "input": "pmi",
+      "source": "CFPB: PMI typically required below 20% down, varies by down payment and credit score. Fannie Mae Selling Guide B7-1-01: MI required above 80% LTV. Planning matrix validated against a public insurer rate card as an internal benchmark only; no rate-card values stored.",
+      "url": "https://www.consumerfinance.gov/ask-cfpb/what-is-private-mortgage-insurance-en-122/"
+    },
+    {
+      "input": "insurance cross-check",
+      "source": "NAIC homeowners report (2023 data, July 2026) read as a cross-check only. NAIC terms require written permission to reproduce or store its tables, so no NAIC value is stored here; the ratified seed is the public-domain ACS B25141 interpolated median.",
+      "url": "https://content.naic.org/sites/default/files/publication-hmr-zu-homeowners-report.pdf"
+    }
+  ],
+  "decisions": [
+    {
+      "input": "property-tax",
+      "verdict": "ratified-method",
+      "source": "ACS B25103 median real estate taxes paid, owner-occupied",
+      "vintage": "2020-2024 5-year, 2024 dollars",
+      "geography": "place, county, state, national",
+      "method": "Anchor to the median tax itself at the modeled price; scale proportionally only for user prices away from the anchor. Never effective-rate times HPI-trended price (double-counts appreciation into a levy-driven bill). Dollar-year trending factor not yet ratified.",
+      "fallback": "user override, place, county, state, national, built-in",
+      "gate": "relative MOE at most 15% for place; suppressed or top-coded medians never used",
+      "confidence": "medium-high where the gate passes",
+      "blocked": "dollar-year trend factor; display wiring"
+    },
+    {
+      "input": "home-insurance",
+      "verdict": "ratified-method",
+      "source": "ACS B25141 homeowners insurance bins, with-mortgage owners, interpolated median (derived, not a Census-published median)",
+      "vintage": "2020-2024 5-year, 2024 dollars",
+      "geography": "place, county, state, national",
+      "method": "Interpolated with-mortgage median anchored at the modeled price, proportional scaling for user prices. Editable estimate, never a quote. Flood and wind-only policies out of scope.",
+      "fallback": "user override, place, county, state, national, built-in",
+      "gate": "median-bin count relative MOE at most 30%",
+      "confidence": "medium-low",
+      "blocked": "NAIC state table storage (written permission or legal determination); dollar-year trend; display wiring"
+    },
+    {
+      "input": "closing-costs",
+      "verdict": "ratified-default",
+      "source": "CFPB 2-5% planning range; state primary authorities NJ/PA/NY",
+      "vintage": "CFPB guidance retrieved 2027-01-01",
+      "geography": "national default, verified buyer-paid state adder only",
+      "method": "All-in default 250 bps of price inside the 200-500 bps range. State adder only after base/adder double-count decomposition; seller-paid taxes excluded. NJ buyer adder zero.",
+      "fallback": "verified state adder, national default",
+      "gate": "primary state citation per adder; no 50-state claim (47 unverified)",
+      "confidence": "medium",
+      "blocked": "base/adder decomposition; HMDA component validation; 47 states"
+    },
+    {
+      "input": "mortgage-rate",
+      "verdict": "blocked-storage",
+      "source": "Freddie Mac PMMS (link only); FRED MORTGAGE30US not usable",
+      "vintage": "weekly survey; no value stored",
+      "geography": "national",
+      "method": "Editable estimate with a text link to the PMMS page. Never label the stored estimate as a published average.",
+      "fallback": "user-entered rate only",
+      "gate": "no stored or cached published rate",
+      "confidence": "low (user assumption)",
+      "blocked": "Freddie syndication terms unread; FRED storage expressly prohibited"
+    },
+    {
+      "input": "utilities",
+      "verdict": "ratified-method",
+      "source": "ACS B25132/B25133/B25134 charged-household interpolated medians; EIA state bill cross-check; BLS CE trash; FCC URS internet",
+      "vintage": "ACS 2020-2024; EIA 2024; FCC 2027 survey",
+      "geography": "place (5,000+ occupied units), county, state, national; trash and internet national only",
+      "method": "Basket: electricity + gas (or other fuel, never both) + water/sewer + trash + internet. Charged-household medians, not all-occupied. Never added on top of a selected-monthly-owner-costs total (double count).",
+      "fallback": "user override, place, county, state, national, built-in",
+      "gate": "place only at 5,000+ occupied units and median-bin MOE gate; top-censored medians are floors",
+      "confidence": "medium county/state, low place, low-medium trash",
+      "blocked": "AWWA water rates paywalled; no free local trash/internet; BLS trash split and EIA gas use per customer need primary verification; display wiring"
+    },
+    {
+      "input": "pmi",
+      "verdict": "ratified-matrix",
+      "source": "CFPB and Fannie Mae boundary; LTV planning matrix 25/40/60/85 bps",
+      "vintage": "guidance retrieved 2027-01-01",
+      "geography": "national, by LTV",
+      "method": "Annual bps of loan by LTV band, zero at or below 80% LTV, credit-agnostic planning estimate assuming roughly good credit; copy must say lower credit can cost multiples more.",
+      "fallback": "none; deterministic from loan and LTV",
+      "gate": "boundary tests at 80/85/90/95% LTV",
+      "confidence": "medium-high shape, low for any individual borrower",
+      "blocked": "no insurer rate-card republication license; display wiring"
+    }
+  ],
+  "hamburg": {
+    "taxByLevel": {
+      "place": {
+        "annualCents": 855300,
+        "moeCents": 98300,
+        "relativeMoeBps": 1149
+      },
+      "county": {
+        "annualCents": 856800,
+        "moeCents": 10200,
+        "relativeMoeBps": 119
+      },
+      "state": {
+        "annualCents": 959000,
+        "moeCents": 2500,
+        "relativeMoeBps": 26
+      },
+      "national": {
+        "annualCents": 311900,
+        "moeCents": 400,
+        "relativeMoeBps": 13
+      }
+    },
+    "insuranceByLevel": {
+      "place": {
+        "cents": 80000,
+        "medianBinIndex": 3,
+        "topCensored": false,
+        "medianBinRelativeMoeBps": 6031,
+        "totalCount": 712
+      },
+      "county": {
+        "cents": 113027,
+        "medianBinIndex": 5,
+        "topCensored": false,
+        "medianBinRelativeMoeBps": 729,
+        "totalCount": 33062
+      },
+      "state": {
+        "cents": 128013,
+        "medianBinIndex": 5,
+        "topCensored": false,
+        "medianBinRelativeMoeBps": 123,
+        "totalCount": 1430840
+      },
+      "national": {
+        "cents": 130786,
+        "medianBinIndex": 5,
+        "topCensored": false,
+        "medianBinRelativeMoeBps": 40,
+        "totalCount": 51067639
+      }
+    },
+    "utilitiesByLevel": {
+      "place": {
+        "electricity": {
+          "cents": 9021,
+          "medianBinIndex": 1,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 2423,
+          "totalCount": 1504,
+          "monthlyCents": 9021
+        },
+        "gas": {
+          "cents": 7285,
+          "medianBinIndex": 2,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 5032,
+          "totalCount": 957,
+          "monthlyCents": 7285
+        },
+        "waterSewer": {
+          "cents": 100000,
+          "medianBinIndex": 5,
+          "topCensored": true,
+          "medianBinRelativeMoeBps": 1866,
+          "totalCount": 1248,
+          "monthlyCents": 8333
+        },
+        "otherFuel": {
+          "cents": 75000,
+          "medianBinIndex": 2,
+          "topCensored": true,
+          "medianBinRelativeMoeBps": 3259,
+          "totalCount": 376,
+          "monthlyCents": 6250
+        }
+      },
+      "county": {
+        "electricity": {
+          "cents": 13798,
+          "medianBinIndex": 2,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 595,
+          "totalCount": 56175,
+          "monthlyCents": 13798
+        },
+        "gas": {
+          "cents": 10505,
+          "medianBinIndex": 4,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 1097,
+          "totalCount": 22304,
+          "monthlyCents": 10505
+        },
+        "waterSewer": {
+          "cents": 69224,
+          "medianBinIndex": 3,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 1063,
+          "totalCount": 25177,
+          "monthlyCents": 5769
+        },
+        "otherFuel": {
+          "cents": 75000,
+          "medianBinIndex": 2,
+          "topCensored": true,
+          "medianBinRelativeMoeBps": 396,
+          "totalCount": 25499,
+          "monthlyCents": 6250
+        }
+      },
+      "state": {
+        "electricity": {
+          "cents": 15246,
+          "medianBinIndex": 3,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 97,
+          "totalCount": 3335691,
+          "monthlyCents": 15246
+        },
+        "gas": {
+          "cents": 10323,
+          "medianBinIndex": 4,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 124,
+          "totalCount": 2039626,
+          "monthlyCents": 10323
+        },
+        "waterSewer": {
+          "cents": 66972,
+          "medianBinIndex": 3,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 132,
+          "totalCount": 2226839,
+          "monthlyCents": 5581
+        },
+        "otherFuel": {
+          "cents": 75000,
+          "medianBinIndex": 2,
+          "topCensored": true,
+          "medianBinRelativeMoeBps": 189,
+          "totalCount": 231717,
+          "monthlyCents": 6250
+        }
+      },
+      "national": {
+        "electricity": {
+          "cents": 15645,
+          "medianBinIndex": 3,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 28,
+          "totalCount": 123140290,
+          "monthlyCents": 15645
+        },
+        "gas": {
+          "cents": 7428,
+          "medianBinIndex": 2,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 34,
+          "totalCount": 65752409,
+          "monthlyCents": 7428
+        },
+        "waterSewer": {
+          "cents": 59194,
+          "medianBinIndex": 3,
+          "topCensored": false,
+          "medianBinRelativeMoeBps": 21,
+          "totalCount": 89091163,
+          "monthlyCents": 4933
+        },
+        "otherFuel": {
+          "cents": 75000,
+          "medianBinIndex": 2,
+          "topCensored": true,
+          "medianBinRelativeMoeBps": 45,
+          "totalCount": 7996103,
+          "monthlyCents": 6250
+        }
+      }
+    },
+    "resolved": {
+      "tax": {
+        "cents": 855300,
+        "level": "place"
+      },
+      "insurance": {
+        "cents": 113027,
+        "level": "county"
+      },
+      "utilitiesBasketMonthlyCents": 40872,
+      "utilitiesBasketParts": {
+        "electricityMonthlyCents": 13798,
+        "gasMonthlyCents": 10505,
+        "waterSewerMonthlyCents": 5769,
+        "trashMonthlyCents": 2300,
+        "internetMonthlyCents": 8500,
+        "level": "county for ACS parts, national for trash and internet"
+      }
+    },
+    "sampleImpact": {
+      "displayedOwningMonthlyCents": 372746,
+      "displayedLenderMonthlyCents": 327371,
+      "displayedMinimumCashCents": 3510830,
+      "sampleLoanCents": 33721830,
+      "sampleLtvBps": 9290,
+      "samplePmiBpsRatified": 60,
+      "deltasMonthlyCents": {
+        "propertyTax": 0,
+        "homeInsurance": -3498,
+        "closingCosts": 0,
+        "mortgageRate": 0,
+        "pmi": 2810,
+        "utilitiesBelowTotal": 12372,
+        "owningTotalIfWired": -688,
+        "minimumCashIfPmiWired": 30810
+      },
+      "pmiByLtv": [
+        {
+          "ltvBps": 9700,
+          "loanCents": 35211000,
+          "flat50MonthlyCents": 14671,
+          "matrixMonthlyCents": 24941,
+          "deltaMonthlyCents": 10270
+        },
+        {
+          "ltvBps": 9000,
+          "loanCents": 32670000,
+          "flat50MonthlyCents": 13613,
+          "matrixMonthlyCents": 10890,
+          "deltaMonthlyCents": -2723
+        },
+        {
+          "ltvBps": 8500,
+          "loanCents": 30855000,
+          "flat50MonthlyCents": 12856,
+          "matrixMonthlyCents": 6428,
+          "deltaMonthlyCents": -6428
+        },
+        {
+          "ltvBps": 8000,
+          "loanCents": 29040000,
+          "flat50MonthlyCents": 0,
+          "matrixMonthlyCents": 0,
+          "deltaMonthlyCents": 0
+        }
+      ],
+      "note": "Pending display-gate change only. Displayed Hamburg sample is unchanged by this snapshot. Displayed sample LTV is about 92.9%, so the PMI matrix and insurance seed together would move owning by the recorded delta; minimum cash moves through the three-month reserve."
+    }
+  },
+  "seedLabelAudit": [
+    {
+      "placeId": "hamburg-nj",
+      "seedAnnualTaxCents": 855300,
+      "acsMedianAnnualTaxCents": 855300,
+      "acsRelativeMoeBps": 1149,
+      "seedEqualsAcsMedian": true
+    },
+    {
+      "placeId": "allentown-pa",
+      "seedAnnualTaxCents": 360000,
+      "acsMedianAnnualTaxCents": 382900,
+      "acsRelativeMoeBps": 405,
+      "seedEqualsAcsMedian": false
+    },
+    {
+      "placeId": "matamoras-pa",
+      "seedAnnualTaxCents": 420000,
+      "acsMedianAnnualTaxCents": 152000,
+      "acsRelativeMoeBps": 1138,
+      "seedEqualsAcsMedian": false
+    },
+    {
+      "placeId": "port-jervis-ny",
+      "seedAnnualTaxCents": 620000,
+      "acsMedianAnnualTaxCents": 533900,
+      "acsRelativeMoeBps": 1723,
+      "seedEqualsAcsMedian": false
+    },
+    {
+      "placeId": "bethlehem-pa",
+      "seedAnnualTaxCents": 430000,
+      "acsMedianAnnualTaxCents": 426800,
+      "acsRelativeMoeBps": 337,
+      "seedEqualsAcsMedian": false
+    },
+    {
+      "placeId": "sussex-nj",
+      "seedAnnualTaxCents": 790000,
+      "acsMedianAnnualTaxCents": null,
+      "acsRelativeMoeBps": null,
+      "seedEqualsAcsMedian": false
+    }
+  ],
+  "candidates": {
+    "count": 45,
+    "taxPassingGate": 45,
+    "insurancePassingGate": 44,
+    "medianTaxAnnualCents": 315000,
+    "medianInsuranceAnnualCents": 117215,
+    "medianUtilitiesMonthlyCents": 38224,
+    "places": [
+      {
+        "placeId": "allentown-pa",
+        "name": "Allentown",
+        "state": "PA",
+        "geoid": "4202000",
+        "taxAnnualCents": 382900,
+        "taxRelativeMoeBps": 405,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 93694,
+        "insuranceMedianBinRelativeMoeBps": 1734,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 38949
+      },
+      {
+        "placeId": "scranton-pa",
+        "name": "Scranton",
+        "state": "PA",
+        "geoid": "4269000",
+        "taxAnnualCents": 322400,
+        "taxRelativeMoeBps": 360,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 107589,
+        "insuranceMedianBinRelativeMoeBps": 1595,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 44001
+      },
+      {
+        "placeId": "rochester-ny",
+        "name": "Rochester",
+        "state": "NY",
+        "geoid": "3663000",
+        "taxAnnualCents": 315200,
+        "taxRelativeMoeBps": 384,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 76102,
+        "insuranceMedianBinRelativeMoeBps": 1134,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 40245
+      },
+      {
+        "placeId": "buffalo-ny",
+        "name": "Buffalo",
+        "state": "NY",
+        "geoid": "3611000",
+        "taxAnnualCents": 162200,
+        "taxRelativeMoeBps": 413,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 95342,
+        "insuranceMedianBinRelativeMoeBps": 1252,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 36361
+      },
+      {
+        "placeId": "syracuse-ny",
+        "name": "Syracuse",
+        "state": "NY",
+        "geoid": "3673000",
+        "taxAnnualCents": 321000,
+        "taxRelativeMoeBps": 327,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 85715,
+        "insuranceMedianBinRelativeMoeBps": 1661,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 39829
+      },
+      {
+        "placeId": "albany-ny",
+        "name": "Albany",
+        "state": "NY",
+        "geoid": "3601000",
+        "taxAnnualCents": 509100,
+        "taxRelativeMoeBps": 629,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 94407,
+        "insuranceMedianBinRelativeMoeBps": 2196,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 39773
+      },
+      {
+        "placeId": "newark-nj",
+        "name": "Newark",
+        "state": "NJ",
+        "geoid": "3451000",
+        "taxAnnualCents": 726200,
+        "taxRelativeMoeBps": 333,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 155114,
+        "insuranceMedianBinRelativeMoeBps": 1875,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 40689
+      },
+      {
+        "placeId": "wilmington-de",
+        "name": "Wilmington",
+        "state": "DE",
+        "geoid": "1077580",
+        "taxAnnualCents": 186400,
+        "taxRelativeMoeBps": 542,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 95608,
+        "insuranceMedianBinRelativeMoeBps": 2012,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 39984
+      },
+      {
+        "placeId": "baltimore-md",
+        "name": "Baltimore",
+        "state": "MD",
+        "geoid": "2404000",
+        "taxAnnualCents": 335400,
+        "taxRelativeMoeBps": 167,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 124505,
+        "insuranceMedianBinRelativeMoeBps": 489,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 43156
+      },
+      {
+        "placeId": "richmond-va",
+        "name": "Richmond",
+        "state": "VA",
+        "geoid": "5167000",
+        "taxAnnualCents": 315000,
+        "taxRelativeMoeBps": 368,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 117215,
+        "insuranceMedianBinRelativeMoeBps": 783,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 38986
+      },
+      {
+        "placeId": "raleigh-nc",
+        "name": "Raleigh",
+        "state": "NC",
+        "geoid": "3755000",
+        "taxAnnualCents": 304800,
+        "taxRelativeMoeBps": 279,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 127813,
+        "insuranceMedianBinRelativeMoeBps": 637,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 34632
+      },
+      {
+        "placeId": "charlotte-nc",
+        "name": "Charlotte",
+        "state": "NC",
+        "geoid": "3712000",
+        "taxAnnualCents": 280800,
+        "taxRelativeMoeBps": 118,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 121975,
+        "insuranceMedianBinRelativeMoeBps": 383,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 34329
+      },
+      {
+        "placeId": "charleston-sc",
+        "name": "Charleston",
+        "state": "SC",
+        "geoid": "4513330",
+        "taxAnnualCents": 221400,
+        "taxRelativeMoeBps": 388,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 195249,
+        "insuranceMedianBinRelativeMoeBps": 1479,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 38228
+      },
+      {
+        "placeId": "atlanta-ga",
+        "name": "Atlanta",
+        "state": "GA",
+        "geoid": "1304000",
+        "taxAnnualCents": 423100,
+        "taxRelativeMoeBps": 303,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 137879,
+        "insuranceMedianBinRelativeMoeBps": 626,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 34746
+      },
+      {
+        "placeId": "orlando-fl",
+        "name": "Orlando",
+        "state": "FL",
+        "geoid": "1253000",
+        "taxAnnualCents": 321300,
+        "taxRelativeMoeBps": 613,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 197718,
+        "insuranceMedianBinRelativeMoeBps": 1072,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 35227
+      },
+      {
+        "placeId": "tampa-fl",
+        "name": "Tampa",
+        "state": "FL",
+        "geoid": "1271000",
+        "taxAnnualCents": 326400,
+        "taxRelativeMoeBps": 444,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 220844,
+        "insuranceMedianBinRelativeMoeBps": 968,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 37520
+      },
+      {
+        "placeId": "columbus-oh",
+        "name": "Columbus",
+        "state": "OH",
+        "geoid": "3918000",
+        "taxAnnualCents": 334100,
+        "taxRelativeMoeBps": 186,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 100144,
+        "insuranceMedianBinRelativeMoeBps": 434,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 35648
+      },
+      {
+        "placeId": "cleveland-oh",
+        "name": "Cleveland",
+        "state": "OH",
+        "geoid": "3916000",
+        "taxAnnualCents": 175900,
+        "taxRelativeMoeBps": 279,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 93872,
+        "insuranceMedianBinRelativeMoeBps": 942,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 37036
+      },
+      {
+        "placeId": "cincinnati-oh",
+        "name": "Cincinnati",
+        "state": "OH",
+        "geoid": "3915000",
+        "taxAnnualCents": 316900,
+        "taxRelativeMoeBps": 413,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 114529,
+        "insuranceMedianBinRelativeMoeBps": 632,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 41278
+      },
+      {
+        "placeId": "pittsburgh-pa",
+        "name": "Pittsburgh",
+        "state": "PA",
+        "geoid": "4261000",
+        "taxAnnualCents": 182200,
+        "taxRelativeMoeBps": 351,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 99906,
+        "insuranceMedianBinRelativeMoeBps": 958,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 38224
+      },
+      {
+        "placeId": "indianapolis-in",
+        "name": "Indianapolis",
+        "state": "IN",
+        "geoid": "1836003",
+        "taxAnnualCents": 203700,
+        "taxRelativeMoeBps": 182,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 119885,
+        "insuranceMedianBinRelativeMoeBps": 438,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 39176
+      },
+      {
+        "placeId": "nashville-tn",
+        "name": "Nashville",
+        "state": "TN",
+        "geoid": "4752006",
+        "taxAnnualCents": 247200,
+        "taxRelativeMoeBps": 125,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 132440,
+        "insuranceMedianBinRelativeMoeBps": 517,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 34333
+      },
+      {
+        "placeId": "birmingham-al",
+        "name": "Birmingham",
+        "state": "AL",
+        "geoid": "0107000",
+        "taxAnnualCents": 99700,
+        "taxRelativeMoeBps": 512,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 121874,
+        "insuranceMedianBinRelativeMoeBps": 1160,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 41729
+      },
+      {
+        "placeId": "new-orleans-la",
+        "name": "New Orleans",
+        "state": "LA",
+        "geoid": "2255000",
+        "taxAnnualCents": 260600,
+        "taxRelativeMoeBps": 357,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 333333,
+        "insuranceMedianBinRelativeMoeBps": 1434,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 44841
+      },
+      {
+        "placeId": "houston-tx",
+        "name": "Houston",
+        "state": "TX",
+        "geoid": "4835000",
+        "taxAnnualCents": 419800,
+        "taxRelativeMoeBps": 174,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 213694,
+        "insuranceMedianBinRelativeMoeBps": 580,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 34469
+      },
+      {
+        "placeId": "dallas-tx",
+        "name": "Dallas",
+        "state": "TX",
+        "geoid": "4819000",
+        "taxAnnualCents": 507500,
+        "taxRelativeMoeBps": 284,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 205781,
+        "insuranceMedianBinRelativeMoeBps": 802,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 37086
+      },
+      {
+        "placeId": "austin-tx",
+        "name": "Austin",
+        "state": "TX",
+        "geoid": "4805000",
+        "taxAnnualCents": 802400,
+        "taxRelativeMoeBps": 142,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 161088,
+        "insuranceMedianBinRelativeMoeBps": 598,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 31581
+      },
+      {
+        "placeId": "phoenix-az",
+        "name": "Phoenix",
+        "state": "AZ",
+        "geoid": "0455000",
+        "taxAnnualCents": 185000,
+        "taxRelativeMoeBps": 130,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 110871,
+        "insuranceMedianBinRelativeMoeBps": 366,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 39098
+      },
+      {
+        "placeId": "las-vegas-nv",
+        "name": "Las Vegas",
+        "state": "NV",
+        "geoid": "3240000",
+        "taxAnnualCents": 206500,
+        "taxRelativeMoeBps": 232,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 94574,
+        "insuranceMedianBinRelativeMoeBps": 658,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 37013
+      },
+      {
+        "placeId": "denver-co",
+        "name": "Denver",
+        "state": "CO",
+        "geoid": "0820000",
+        "taxAnnualCents": 275100,
+        "taxRelativeMoeBps": 120,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 178137,
+        "insuranceMedianBinRelativeMoeBps": 620,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 32060
+      },
+      {
+        "placeId": "colorado-springs-co",
+        "name": "Colorado Springs",
+        "state": "CO",
+        "geoid": "0816000",
+        "taxAnnualCents": 176500,
+        "taxRelativeMoeBps": 142,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 178678,
+        "insuranceMedianBinRelativeMoeBps": 664,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 35434
+      },
+      {
+        "placeId": "salt-lake-city-ut",
+        "name": "Salt Lake City",
+        "state": "UT",
+        "geoid": "4967000",
+        "taxAnnualCents": 272900,
+        "taxRelativeMoeBps": 180,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 98284,
+        "insuranceMedianBinRelativeMoeBps": 1441,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 28503
+      },
+      {
+        "placeId": "boise-id",
+        "name": "Boise",
+        "state": "ID",
+        "geoid": "1608830",
+        "taxAnnualCents": 288300,
+        "taxRelativeMoeBps": 208,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 90154,
+        "insuranceMedianBinRelativeMoeBps": 983,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 29718
+      },
+      {
+        "placeId": "portland-or",
+        "name": "Portland",
+        "state": "OR",
+        "geoid": "4159000",
+        "taxAnnualCents": 574300,
+        "taxRelativeMoeBps": 125,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 102922,
+        "insuranceMedianBinRelativeMoeBps": 532,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 36029
+      },
+      {
+        "placeId": "spokane-wa",
+        "name": "Spokane",
+        "state": "WA",
+        "geoid": "5367000",
+        "taxAnnualCents": 294700,
+        "taxRelativeMoeBps": 187,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 105464,
+        "insuranceMedianBinRelativeMoeBps": 744,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 41938
+      },
+      {
+        "placeId": "sacramento-ca",
+        "name": "Sacramento",
+        "state": "CA",
+        "geoid": "0664000",
+        "taxAnnualCents": 384200,
+        "taxRelativeMoeBps": 211,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 113484,
+        "insuranceMedianBinRelativeMoeBps": 629,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 38017
+      },
+      {
+        "placeId": "fresno-ca",
+        "name": "Fresno",
+        "state": "CA",
+        "geoid": "0627000",
+        "taxAnnualCents": 272300,
+        "taxRelativeMoeBps": 206,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 115669,
+        "insuranceMedianBinRelativeMoeBps": 617,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 46162
+      },
+      {
+        "placeId": "minneapolis-mn",
+        "name": "Minneapolis",
+        "state": "MN",
+        "geoid": "2743000",
+        "taxAnnualCents": 433900,
+        "taxRelativeMoeBps": 143,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 167769,
+        "insuranceMedianBinRelativeMoeBps": 695,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 33023
+      },
+      {
+        "placeId": "detroit-mi",
+        "name": "Detroit",
+        "state": "MI",
+        "geoid": "2622000",
+        "taxAnnualCents": 140200,
+        "taxRelativeMoeBps": 114,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 115976,
+        "insuranceMedianBinRelativeMoeBps": 971,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 52329
+      },
+      {
+        "placeId": "milwaukee-wi",
+        "name": "Milwaukee",
+        "state": "WI",
+        "geoid": "5553000",
+        "taxAnnualCents": 366800,
+        "taxRelativeMoeBps": 123,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 95228,
+        "insuranceMedianBinRelativeMoeBps": 671,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 44464
+      },
+      {
+        "placeId": "st-louis-mo",
+        "name": "St. Louis",
+        "state": "MO",
+        "geoid": "2965000",
+        "taxAnnualCents": 203300,
+        "taxRelativeMoeBps": 374,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 142741,
+        "insuranceMedianBinRelativeMoeBps": 746,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 36962
+      },
+      {
+        "placeId": "kansas-city-mo",
+        "name": "Kansas City",
+        "state": "MO",
+        "geoid": "2938000",
+        "taxAnnualCents": 267100,
+        "taxRelativeMoeBps": 165,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 163791,
+        "insuranceMedianBinRelativeMoeBps": 668,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 39248
+      },
+      {
+        "placeId": "des-moines-ia",
+        "name": "Des Moines",
+        "state": "IA",
+        "geoid": "1921000",
+        "taxAnnualCents": 349600,
+        "taxRelativeMoeBps": 163,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 118450,
+        "insuranceMedianBinRelativeMoeBps": 779,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 40196
+      },
+      {
+        "placeId": "omaha-ne",
+        "name": "Omaha",
+        "state": "NE",
+        "geoid": "3137000",
+        "taxAnnualCents": 412800,
+        "taxRelativeMoeBps": 133,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 183254,
+        "insuranceMedianBinRelativeMoeBps": 612,
+        "insurancePassesGate": true,
+        "utilitiesMonthlyCents": 38763
+      },
+      {
+        "placeId": "hamburg-nj",
+        "name": "Hamburg",
+        "state": "NJ",
+        "geoid": "3429220",
+        "taxAnnualCents": 855300,
+        "taxRelativeMoeBps": 1149,
+        "taxPassesGate": true,
+        "insuranceAnnualCents": 80000,
+        "insuranceMedianBinRelativeMoeBps": 6031,
+        "insurancePassesGate": false,
+        "utilitiesMonthlyCents": 35439
+      }
+    ]
+  }
+}

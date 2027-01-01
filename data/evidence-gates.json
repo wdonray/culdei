@@ -30,20 +30,21 @@
     ]
   },
   "insurance": {
-    "status": "provisional",
-    "method": "State band anchored to latest free NAIC HO-3 average premium by state, scaled by modeled price relative to state median coverage amount when NAIC table is extracted; show as estimate, editable assumption.",
+    "status": "method-ratified-2027-01-01-display-pending",
+    "method": "ACS B25141 with-mortgage interpolated median (derived, not a Census-published median), anchored at modeled price, fallback place/county/state/national gated on median-bin count relative MOE at most 30 percent; editable estimate, never a quote. NAIC is a cross-check only: its terms require written permission to store or reproduce its tables.",
     "bandsBpsOfModeledPricePerYear": {
       "low": 35,
       "typical": 50,
       "high": 90
     },
-    "bandMeaning": "Planning envelope only (0.35%-0.90% of modeled price per year). Not a quote, not state-verified.",
+    "bandMeaning": "Superseded planning envelope, kept for history. The ratified ACS county seed for Hamburg is about 31 bps of modeled price, below the old floor; do not publish the envelope as a state band.",
     "blocked": [
-      "NAIC state table extraction (latest free release) not done; do not publish state bands as verified until extracted with vintage."
+      "NAIC state table storage blocked on written permission or legal determination (2023 data report, July 2026).",
+      "Dollar-year trending and display wiring pending; see docs/evidence/assumptions.md."
     ]
   },
   "pmi": {
-    "status": "provisional",
+    "status": "matrix-ratified-2027-01-01-display-pending",
     "appliesWhen": "Conventional loan, LTV above 80 percent (down payment below 20 percent).",
     "annualBpsOfLoanByLtv": [
       {
@@ -68,9 +69,9 @@
       }
     ],
     "notes": [
-      "Credit-score-agnostic planning matrix; real PMI varies by credit score and down payment (CFPB).",
-      "Replaces flat 50 bps assumption only after backend ticket adopts it with tests; this file alone changes no math.",
-      "Sensitivity: show or test plus/minus 25 bps at high LTV before freeze."
+      "Credit-score-agnostic planning matrix ratified Jan 1, 2027 over flat 50 bps; assumes roughly good credit, real PMI varies by credit score and down payment (CFPB).",
+      "Validated against a public insurer rate card as an internal benchmark only; no rate-card values stored.",
+      "Display wiring pending: Hamburg sample PMI delta +$28/month, minimum cash +$308 via reserve; see data/assumptions-evidence.json."
     ],
     "blocked": [
       "No insurer rate-card licensing/quote validation; never present as a quote."
@@ -83,7 +84,7 @@
       "max": 500,
       "default": 250
     },
-    "method": "CFPB 2-5 percent planning range; state adder only where a primary state authority is cited in docs/evidence/insurance-pmi-closing.md; seller-paid taxes excluded from buyer cash.",
+    "method": "CFPB 2-5 percent planning range, all-in default 250 bps; state adder only for verified buyer-paid taxes after base/adder double-count decomposition, seller-paid excluded (NJ buyer adder zero). PA base/split and NY payer/transfer-tax citations still open.",
     "representativeStateAuthoritiesVerified": [
       "NJ",
       "PA",
@@ -92,5 +93,36 @@
     "blocked": [
       "50-state closing-cost citation table is INCOMPLETE: 47 states unverified. Do not claim 50-state coverage."
     ]
+  },
+  "assumptions": {
+    "status": "evidence-ratified-2027-01-01-display-pending",
+    "record": "data/assumptions-evidence.json; docs/evidence/assumptions.md; scripts/build-assumptions-evidence.ts",
+    "propertyTax": {
+      "source": "ACS B25103 median real estate taxes paid, 2020-2024 5-year",
+      "method": "Anchor to median tax at modeled price; fallback user/place/county/state/national; place gate relative MOE at most 15 percent",
+      "hamburgDeltaMonthlyCents": 0,
+      "blocked": [
+        "dollar-year trend factor",
+        "display wiring"
+      ]
+    },
+    "mortgageRate": {
+      "status": "blocked-storage",
+      "method": "Editable estimate plus text link to Freddie Mac PMMS; no stored or cached published rate (FRED terms prohibit storage; Freddie syndication terms unread)",
+      "blocked": [
+        "Freddie syndication terms"
+      ]
+    },
+    "utilities": {
+      "source": "ACS B25132/B25133/B25134 charged-household interpolated medians; BLS CE trash; FCC Urban Rate Survey internet; EIA cross-check",
+      "method": "Basket electricity + gas-or-other-fuel + water/sewer + trash + internet; fallback user/place(5000+ occupied units)/county/state/national/built-in",
+      "hamburgBasketMonthlyCents": 40872,
+      "hamburgDeltaMonthlyCents": 12372,
+      "blocked": [
+        "AWWA paywalled",
+        "no free local trash/internet",
+        "display wiring"
+      ]
+    }
   }
 }

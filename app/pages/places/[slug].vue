@@ -246,7 +246,7 @@ async function copyShareText(): Promise<void> {
         <ul class="source-chips" aria-label="Sources">
           <li class="chip-sand" :title="result.assumptions.sourceLabel">
             <PhReceipt :size="16" aria-hidden="true" />
-            <span>Source: ACS, FHFA</span>
+            <span>Source: sample data</span>
           </li>
           <li class="chip-sand">
             <PhCalendarBlank :size="16" aria-hidden="true" />

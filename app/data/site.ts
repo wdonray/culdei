@@ -143,7 +143,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Where the numbers come from",
         paragraphs: [
           "Culdei compares a typical home’s monthly cost and cash needed with your budget and cash.",
-          "Home values and income: American Community Survey. Price movement: FHFA house price index. Source and date sit next to each estimate.",
+          "The current sample uses sample numbers while real data is checked. Planned sources are the American Community Survey for home values and income, and the FHFA house price index for price movement. Source and date sit next to each estimate.",
         ],
       },
       {
