@@ -243,6 +243,11 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+.input-wrap input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
 .input-wrap input.has-prefix {
   padding-left: var(--money-pad-left);
 }

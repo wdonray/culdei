@@ -5,11 +5,7 @@ import {
   PhCheckCircle,
   PhHouse,
 } from "@phosphor-icons/vue";
-import {
-  DEFAULT_REQUEST,
-  type CalculateRequest,
-  type CalculateResponse,
-} from "#shared/contracts";
+import type { CalculateRequest, CalculateResponse } from "#shared/contracts";
 import {
   formatMoney,
   parseMoneyInput,
@@ -63,18 +59,14 @@ usePageSeo(
   }),
 );
 
-const placeInput = ref("Hamburg, NJ");
-const resolvedPlace = ref<{ id: string; name: string; state: string }>({
-  id: "hamburg-nj",
-  name: "Hamburg",
-  state: "NJ",
-});
-const budgetInput = ref(
-  (DEFAULT_REQUEST.monthlyBudgetCents / 100).toLocaleString("en-US"),
+// Empty start (#187): no prefilled place, budget, or cash. Examples
+// live in placeholder attributes only. Saved inputs restore below.
+const placeInput = ref("");
+const resolvedPlace = ref<{ id: string; name: string; state: string } | null>(
+  null,
 );
-const cashInput = ref(
-  (DEFAULT_REQUEST.cashCents / 100).toLocaleString("en-US"),
-);
+const budgetInput = ref("");
+const cashInput = ref("");
 const rateInput = ref("7.21");
 const utilitiesInput = ref("");
 const hoaInput = ref("");
@@ -86,9 +78,10 @@ const lastSubmitted = ref<CalculateRequest | null>(null);
 const hasSubmitted = ref(false);
 const resultRevealed = ref(false);
 const currentRequest = computed<CalculateRequest | null>(() => {
-  const placeId = placeMatchesResolved(placeInput.value)
-    ? resolvedPlace.value.id
-    : "";
+  const placeId =
+    placeMatchesResolved(placeInput.value) && resolvedPlace.value
+      ? resolvedPlace.value.id
+      : "";
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
   const cashCents = parseMoneyInput(cashInput.value);
   const rateBps = parseRateInput(rateInput.value);
@@ -124,25 +117,24 @@ function sameRequest(
 ): boolean {
   return Boolean(a && b && JSON.stringify(a) === JSON.stringify(b));
 }
-const isSample = computed(() =>
-  sameRequest(currentRequest.value, DEFAULT_REQUEST),
-);
 const inputsDirty = computed(
   () =>
     Boolean(lastSubmitted.value) &&
     !sameRequest(currentRequest.value, lastSubmitted.value),
 );
-const previewPaused = computed(
-  () => inputsDirty.value || (!hasSubmitted.value && !isSample.value),
-);
+const previewPaused = computed(() => inputsDirty.value || !hasSubmitted.value);
 const previewEmptyCopy = computed(() => {
   if (inputsDirty.value)
     return {
       eyebrow: "Numbers changed",
       title: "Your previous result is below.",
-      body: `Update the form, then press \u201cUpdate the result for ${resolvedPlace.value.name}\u201d to refresh this preview.`,
+      body: `Update the form, then press \u201cUpdate the result for ${resolvedPlace.value?.name ?? "your place"}\u201d to refresh this preview.`,
     };
-  if (currentRequest.value)
+  if (
+    placeInput.value.trim() &&
+    budgetInput.value.trim() &&
+    cashInput.value.trim()
+  )
     return {
       eyebrow: "Ready to preview",
       title: "Your preview updates when you submit.",
@@ -159,10 +151,13 @@ const status = computed(() => {
   if (pending.value) return "Calculating your cost.";
   if (inputsDirty.value) return "Your numbers changed. Update the result.";
   if (hasSubmitted.value) return "Result ready below.";
-  if (isSample.value) return "Sample numbers. Change any number.";
-  return currentRequest.value
+  const fieldsReady =
+    placeInput.value.trim() !== "" &&
+    (parseMoneyInput(budgetInput.value) ?? 0) >= 10_000 &&
+    parseMoneyInput(cashInput.value) !== null;
+  return fieldsReady
     ? "Your numbers are ready. See the result."
-    : "Finish your numbers to see the result.";
+    : "Enter your place, budget, and cash.";
 });
 watch([placeInput, budgetInput, cashInput], () => {
   statusOverride.value = "";
@@ -181,11 +176,7 @@ watch([placeInput, budgetInput, cashInput], () => {
   if (placeMatchesResolved(placeInput.value)) errors.place = "";
 });
 
-const { data: result } = await useFetch<CalculateResponse>("/api/calculate", {
-  method: "POST",
-  body: DEFAULT_REQUEST,
-  key: "hamburg-default-result",
-});
+const result = ref<CalculateResponse | null>(null);
 
 const resultStale = computed(() =>
   result.value
@@ -194,26 +185,21 @@ const resultStale = computed(() =>
 );
 
 const ctaLabel = computed(() => {
-  if (inputsDirty.value)
+  if (inputsDirty.value && resolvedPlace.value)
     return `Update the result for ${resolvedPlace.value.name}`;
-  if (!hasSubmitted.value && !isSample.value) return "See the result";
-  return `See the result for ${resolvedPlace.value.name}`;
+  if (currentRequest.value && resolvedPlace.value)
+    return `See the result for ${resolvedPlace.value.name}`;
+  return "See the result";
 });
-const placeholderCopy = computed(() => {
-  if (isSample.value)
-    return "Check the sample numbers, change any number, then press the button.";
-  return currentRequest.value
+const placeholderCopy = computed(() =>
+  placeInput.value.trim() && budgetInput.value.trim() && cashInput.value.trim()
     ? "Press the button to see your result."
-    : "Enter your numbers above, then press the button.";
-});
+    : "Enter your numbers above, then press the button.",
+);
 
 onMounted(() => {
-  if (window.location.hash) {
-    preloadResult();
-    resultRevealed.value = true;
-    hasSubmitted.value = true;
-    lastSubmitted.value = { ...DEFAULT_REQUEST };
-  }
+  // A bare hash reveals nothing; only the user's own saved inputs
+  // restore, and they recalculate below.
   const saved = readSavedInputs();
   if (!saved) return;
   placeInput.value = saved.place;
@@ -279,6 +265,7 @@ function clearSaved(): void {
 function placeMatchesResolved(input: string): boolean {
   const place = input.trim().toLowerCase();
   const resolved = resolvedPlace.value;
+  if (!resolved) return false;
   return (
     place === `${resolved.name}, ${resolved.state}`.toLowerCase() ||
     place === resolved.name.toLowerCase() ||
@@ -289,11 +276,22 @@ function placeMatchesResolved(input: string): boolean {
 async function resolvePlaceInput(): Promise<boolean> {
   if (placeMatchesResolved(placeInput.value)) return true;
   try {
-    const response = await $fetch<{
-      places: { id: string; name: string; state: string; zip: string }[];
-    }>("/api/places", { query: { q: placeInput.value.trim() } });
     const input = placeInput.value.trim().toLowerCase();
-    const exact = response.places.filter(
+    // Search by full entry, then by name part: sample-mode search
+    // matches names/ZIPs, not "City, ST" strings.
+    const queries = [
+      placeInput.value.trim(),
+      placeInput.value.split(",")[0]?.trim() ?? "",
+    ].filter((q, i, all) => q && all.indexOf(q) === i);
+    let places: { id: string; name: string; state: string; zip: string }[] = [];
+    for (const q of queries) {
+      const response = await $fetch<{ places: typeof places }>("/api/places", {
+        query: { q },
+      });
+      places = response.places;
+      if (places.length) break;
+    }
+    const exact = places.filter(
       (place) =>
         input === `${place.name}, ${place.state}`.toLowerCase() ||
         input === place.name.toLowerCase() ||
@@ -314,9 +312,10 @@ async function resolvePlaceInput(): Promise<boolean> {
 }
 
 function validate(): CalculateRequest | null {
-  const placeId = placeMatchesResolved(placeInput.value)
-    ? resolvedPlace.value.id
-    : "";
+  const placeId =
+    placeMatchesResolved(placeInput.value) && resolvedPlace.value
+      ? resolvedPlace.value.id
+      : "";
   const monthlyBudgetCents = parseMoneyInput(budgetInput.value);
   const cashCents = parseMoneyInput(cashInput.value);
   const rateBps = parseRateInput(rateInput.value);
@@ -456,19 +455,12 @@ function applyAssumptions(values: {
           </li>
         </ul>
         <aside
-          v-if="result"
           class="sample-preview"
           :aria-label="
-            previewPaused
-              ? previewEmptyCopy.eyebrow
-              : hasSubmitted
-                ? 'Your preview'
-                : result.dataMode === 'real'
-                  ? 'Preview'
-                  : 'Sample preview'
+            previewPaused || !result ? previewEmptyCopy.eyebrow : 'Your preview'
           "
         >
-          <div v-if="previewPaused" class="preview-empty">
+          <div v-if="previewPaused || !result" class="preview-empty">
             <p class="sample-preview-eyebrow preview-empty-eyebrow">
               <PhHouse :size="20" aria-hidden="true" />
               {{ previewEmptyCopy.eyebrow }}
@@ -477,15 +469,7 @@ function applyAssumptions(values: {
             <p class="preview-empty-body">{{ previewEmptyCopy.body }}</p>
           </div>
           <template v-else>
-            <p class="sample-preview-eyebrow">
-              {{
-                hasSubmitted
-                  ? "Your preview"
-                  : result.dataMode === "real"
-                    ? "Preview"
-                    : "Sample preview"
-              }}
-            </p>
+            <p class="sample-preview-eyebrow">Your preview</p>
             <dl>
               <div>
                 <dt>Monthly cost</dt>
@@ -526,13 +510,7 @@ function applyAssumptions(values: {
               </div>
             </dl>
           </template>
-          <p v-if="!previewPaused">
-            {{
-              hasSubmitted
-                ? "Matches your result below."
-                : "Full result opens when you press the button."
-            }}
-          </p>
+          <p v-if="!previewPaused && result">Matches your result below.</p>
         </aside>
       </div>
 
@@ -544,23 +522,14 @@ function applyAssumptions(values: {
       >
         <p class="step-eyebrow">1 · Check a place</p>
         <h2 class="tool-title">Your numbers</h2>
-        <p class="tool-sub">
-          {{
-            result?.dataMode === "real"
-              ? "45 places with real Census and FHFA data in this preview."
-              : "Hamburg, NJ sample in this preview."
-          }}
-        </p>
+        <p class="tool-sub">Your numbers. Nothing is prefilled.</p>
 
         <MoneyField
           id="place"
           v-model="placeInput"
           label="Place"
-          :description="
-            result?.dataMode === 'real'
-              ? 'City and state, like Phoenix, AZ'
-              : 'Hamburg, NJ or 07419'
-          "
+          description="City and state, or ZIP"
+          placeholder="Phoenix, AZ"
           inputmode="text"
           autocomplete="off"
           :error="errors.place"
@@ -572,6 +541,7 @@ function applyAssumptions(values: {
             v-model="budgetInput"
             label="Monthly budget"
             description="Total housing cost"
+            placeholder="3,500"
             autocomplete="off"
             prefix="$"
             :error="errors.budget"
@@ -581,6 +551,7 @@ function applyAssumptions(values: {
             v-model="cashInput"
             label="Cash available"
             description="For down payment and closing"
+            placeholder="50,000"
             autocomplete="off"
             prefix="$"
             :error="errors.cash"
@@ -640,18 +611,10 @@ function applyAssumptions(values: {
         />
       </template>
     </VerdictResult>
-    <section v-else-if="result" class="result-placeholder">
+    <section v-else class="result-placeholder">
       <p class="step-eyebrow">2 · Your result</p>
       <h2>Your full result will appear here.</h2>
       <p>{{ placeholderCopy }}</p>
     </section>
-    <ResultState
-      v-else
-      kind="error"
-      title="We could not load place data"
-      message="Your entries are still here. Try again."
-      action-label="Try again"
-      @action="submit()"
-    />
   </PageShell>
 </template>

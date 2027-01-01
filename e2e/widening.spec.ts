@@ -1,6 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+async function fillGolden(page: import("@playwright/test").Page) {
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Monthly budget").fill("3,500");
+  await page.getByLabel("Cash available").fill("50,000");
+}
+
 test("Hamburg place page is gated, labeled, and private in metadata", async ({
   page,
 }) => {
@@ -18,15 +24,25 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   ).toHaveAttribute("href", "https://www.homes.com/");
   await expect(page.getByText("Income margin of error: high")).toBeVisible();
   await expect(page.getByText(/Save \$/).first()).toBeVisible();
-  // Embedded check answers on the place page itself. Its prefilled sample
-  // must match the headline and nearby figures, so submitting it unchanged
-  // repeats the headline monthly cost instead of a different one.
+  // Embedded check answers on the place page itself. Budget and cash
+  // start empty (#187); entering the golden numbers repeats the
+  // headline monthly cost.
   const headlineMonthly = await page
     .locator(".place-lede strong")
     .first()
     .innerText();
-  await expect(page.getByLabel("Monthly budget")).toHaveValue("3,500");
-  await expect(page.getByLabel("Cash available")).toHaveValue("50,000");
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("");
+  await expect(page.getByLabel("Monthly budget")).toHaveAttribute(
+    "placeholder",
+    "3,500",
+  );
+  await expect(page.getByLabel("Cash available")).toHaveValue("");
+  await expect(page.getByLabel("Cash available")).toHaveAttribute(
+    "placeholder",
+    "50,000",
+  );
+  await page.getByLabel("Monthly budget").fill("3,500");
+  await page.getByLabel("Cash available").fill("50,000");
   await page.getByRole("button", { name: "See my answer" }).click();
   await expect(page.locator(".place-answer")).toContainText("budget");
   await expect(page.locator(".place-answer")).toContainText(headlineMonthly);
@@ -143,8 +159,9 @@ test("sitemap excludes the sample place and robots shields the API", async ({
 
 test("chart and table views carry the same numbers", async ({ page }) => {
   await page.goto("/");
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   const breakdown = page.locator("#breakdown");
   await breakdown.getByRole("button", { name: "Table" }).click();
@@ -239,8 +256,10 @@ test("slow calculation shows pending state and keeps entries", async ({
     await held;
     await route.continue();
   });
+  await fillGolden(page);
   const cta = page.getByRole("button", {
-    name: "See the result for Hamburg",
+    name: "See the result",
+    exact: true,
   });
   await cta.click();
   await expect(
@@ -255,8 +274,9 @@ test("API failure keeps the last result in reserved geometry", async ({
   page,
 }) => {
   await page.goto("/");
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   const verdict = page.locator("#verdict");
   const beforeBox = (await verdict.boundingBox())!;

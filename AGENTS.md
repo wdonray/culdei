@@ -134,9 +134,11 @@ disclosure before launch.
 Callouts use the shared Callout component variants only; compact
 content-sized height, first-line icon alignment, no one-off banners.
 
-Homepage initial state: prefilled sample numbers plus compact Sample
-preview in hero; full result hidden until explicit submit (saved
-numbers/hash may reveal). Do not pre-reveal full verdict below CTA.
+Homepage initial state (Jan 1, 2027, #187): empty start. Place,
+budget, and cash are blank with placeholder examples only; hero
+preview shows unavailable-content message; no verdict or amounts
+until explicit submit. Saved inputs restore (user's own data); bare
+hash reveals nothing. Place pages name the place, budget/cash empty.
 
 Cleared-input guardrail: stale preview amounts/verdict words must not
 show against edited or blank fields. One unavailable-content preview message (never repeated "Not yet" rows), truthful CTA/status/

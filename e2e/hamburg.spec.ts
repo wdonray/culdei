@@ -32,12 +32,32 @@ async function waitForScrollSettled(page: import("@playwright/test").Page) {
 
 async function revealResult(page: import("@playwright/test").Page) {
   await page.goto("/");
+  // Empty start (#187): blank fields, placeholder examples only.
+  await expect(page.getByLabel("Place", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Place", { exact: true })).toHaveAttribute(
+    "placeholder",
+    "Phoenix, AZ",
+  );
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("");
+  await expect(page.getByLabel("Monthly budget")).toHaveAttribute(
+    "placeholder",
+    "3,500",
+  );
+  await expect(page.getByLabel("Cash available")).toHaveValue("");
+  await expect(page.getByLabel("Cash available")).toHaveAttribute(
+    "placeholder",
+    "50,000",
+  );
+  await expect(page.getByText("No preview yet")).toBeAttached();
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Monthly budget").fill("3,500");
+  await page.getByLabel("Cash available").fill("50,000");
   await expect(page.getByText("2 · Your result")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
   ).toBeHidden();
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
@@ -128,8 +148,10 @@ test("unknown place and API failure are handled plainly", async ({ page }) => {
     route.fulfill({ status: 500, body: "failed" }),
   );
   await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Monthly budget").fill("3,500");
+  await page.getByLabel("Cash available").fill("50,000");
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   await expect(
     page.getByText("We could not calculate your cost. Try again."),
@@ -378,9 +400,11 @@ test("never lost: CTA scrolls to focused result and dirty state is clear", async
   await expect(page.locator("datalist")).toHaveCount(0);
   await expect(page.getByText("1 · Check a place")).toBeVisible();
   await expect(page.getByText("2 · Your result")).toBeVisible();
-  await expect(page.getByText("2 · Your result")).toBeVisible();
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Monthly budget").fill("3,500");
+  await page.getByLabel("Cash available").fill("50,000");
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   const heading = page.getByRole("heading", {
     name: "A stretch monthly. Cash is ready.",
@@ -459,6 +483,12 @@ test("never lost: tabs control one panel with keyboard and hash", async ({
 });
 
 test("never lost: hash deep link opens the cash panel", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "culdei-inputs",
+      JSON.stringify({ place: "Hamburg, NJ", budget: "3,500", cash: "50,000" }),
+    );
+  });
   await page.goto("/#cash-needed");
   await expect(page.getByRole("tab", { name: "Cash needed" })).toHaveAttribute(
     "aria-selected",
@@ -607,10 +637,7 @@ test("cleared inputs pause preview and keep copy truthful", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByText("Sample preview")).toBeAttached();
-  await page.getByLabel("Monthly budget").fill("");
-  await page.getByLabel("Cash available").fill("");
-  await page.getByLabel("Place", { exact: true }).fill("");
+  await expect(page.getByText("No preview yet")).toBeAttached();
   await expect(page.getByText("No preview yet")).toBeAttached();
   await expect(
     page.getByText("Finish the form to see your preview."),
@@ -618,7 +645,7 @@ test("cleared inputs pause preview and keep copy truthful", async ({
   await expect(page.getByText("Not yet", { exact: true })).toHaveCount(0);
   await expect(page.getByText("$3,727/mo")).toHaveCount(0);
   await expect(
-    page.getByText("Finish your numbers to see the result."),
+    page.getByText("Enter your place, budget, and cash."),
   ).toBeVisible();
   await expect(
     page.getByText("Enter your numbers above, then press the button."),

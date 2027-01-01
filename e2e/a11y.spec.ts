@@ -8,6 +8,12 @@ import { expect, test } from "@playwright/test";
  * happy-path home page.
  */
 
+async function fillGolden(page: import("@playwright/test").Page) {
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Monthly budget").fill("3,500");
+  await page.getByLabel("Cash available").fill("50,000");
+}
+
 const ROUTES = [
   "/",
   "/places/hamburg-nj",
@@ -65,8 +71,9 @@ test("dark mode (system and explicit) is axe clean on result and dialog", async 
       .trim(),
   );
   expect(marker).toBe("#f4efe6");
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   await expect(page.locator("#verdict")).toBeVisible();
   let accessibility = await new AxeBuilder({ page }).analyze();
@@ -89,12 +96,13 @@ test("320px reflow has no sideways scroll on home, place, and result", async ({
     expect(overflow, route).toBeLessThanOrEqual(0);
   }
   await page.goto("/");
-  const cta = page.getByRole("button", { name: "See the result for Hamburg" });
+  const cta = page.getByRole("button", { name: "See the result", exact: true });
   const clipped = await cta.evaluate(
     (el) =>
       el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight,
   );
   expect(clipped).toBe(false);
+  await fillGolden(page);
   await cta.click();
   await expect(page.locator("#verdict")).toBeVisible();
   const overflow = await page.evaluate(
@@ -113,8 +121,9 @@ test("required fields say so; HOA and utilities are optional", async ({
       "true",
     );
   }
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   await page.getByRole("button", { name: /Change assumptions/ }).click();
   await expect(page.getByLabel(/Mortgage rate/)).toHaveAttribute(
@@ -136,7 +145,8 @@ test("validation error is described once and focus lands on the field", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByLabel("Monthly budget").fill("");
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByLabel("Cash available").fill("50,000");
   await page.getByRole("button", { name: /See the result/ }).click();
   const budget = page.getByLabel("Monthly budget");
   await expect(budget).toBeFocused();
@@ -158,8 +168,9 @@ test("dialog traps background with inert and focuses its first error", async ({
   page,
 }) => {
   await page.goto("/");
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   const opener = page.getByRole("button", { name: /Change assumptions/ });
   await opener.click();
@@ -182,8 +193,9 @@ test("dialog traps background with inert and focuses its first error", async ({
 
 test("external links warn that they open in a new tab", async ({ page }) => {
   await page.goto("/");
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   await expect(page.locator("#verdict")).toBeVisible();
   const external = page.locator('a[target="_blank"]');
@@ -198,8 +210,9 @@ test("breakdown table matches the chart total when utilities are included", asyn
   page,
 }) => {
   await page.goto("/");
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   await page.getByLabel("Include utilities in the total").check();
   const totalBar = page.locator(".total-bar");
@@ -218,8 +231,9 @@ test("breakdown table matches the chart total when utilities are included", asyn
 
 test("nearby show-more controls the list it expands", async ({ page }) => {
   await page.goto("/");
+  await fillGolden(page);
   await page
-    .getByRole("button", { name: "See the result for Hamburg" })
+    .getByRole("button", { name: "See the result", exact: true })
     .click();
   await page.getByRole("tab", { name: "Nearby places" }).click();
   const more = page.locator(".nearby-more");
@@ -246,6 +260,8 @@ test("appearance radiogroup supports Home and End", async ({ page }) => {
 test("place answer does not nest live regions", async ({ page }) => {
   await page.goto("/places/hamburg-nj");
   await expect(page.locator(".place-answer")).not.toHaveAttribute("aria-live");
+  await page.getByLabel("Monthly budget").fill("3,500");
+  await page.getByLabel("Cash available").fill("50,000");
   await page.getByRole("button", { name: "See my answer" }).click();
   await expect(page.locator("#place-answer-heading")).toBeFocused();
 });

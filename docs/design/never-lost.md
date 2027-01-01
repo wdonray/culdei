@@ -269,3 +269,34 @@ Design review: full-page desktop and 390px screenshots of the real
 Hamburg result (local dynalite seed) compared element by element
 against the sample result before merge; pass requires identical
 geometry except the copy slots above.
+
+## Empty-start form (Jan 1, 2027, #187)
+
+Designer justification, recorded before frontend changes. Donray
+decision: start empty, actual placeholder attributes, no prefilled
+default data. Prefilled Hamburg/$3,500/$50,000 read as the user's own
+data and produced a verdict-shaped preview before any input; that
+confusion outweighs immediate-value sample preview.
+
+- First visit: place, budget, and cash are empty. Labels and
+  descriptions stay stacked above each field; placeholders are
+  examples only ("Phoenix, AZ", "3,500", "50,000"), never the sole
+  label, in muted token color at full opacity for contrast.
+- Hero preview slot keeps its reserved geometry and shows the one
+  unavailable-content message ("No preview yet") until the user
+  submits valid inputs. No verdict, amounts, or sample preview
+  before submit. After submit the preview matches the result;
+  editing pauses it as previous-result state as before.
+- One clear next action: CTA reads "See the result" until a covered
+  place resolves, then names it. Status line says what to enter.
+  Validation focuses first error, one-line messages, reserved space,
+  zero layout shift at desktop and 390px.
+- Returning user: saved inputs in localStorage are the user's own
+  data and restore (with result) as before; Clear saved numbers in
+  the result remains the reset affordance. A bare hash with no saved
+  inputs reveals nothing.
+- Place pages: place is page context and stays named; budget and
+  cash start empty with placeholders. Typical-cost figures on the
+  page are place data, not user data, and stay.
+- Mortgage rate remains a labeled editable assumption in the drawer,
+  not user data.
