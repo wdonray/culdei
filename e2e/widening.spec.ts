@@ -80,7 +80,6 @@ test("trust and guide pages render with canonical metadata and axe clean", async
   for (const [path, heading] of [
     ["/methodology", "How Culdei estimates cost"],
     ["/corrections", "What changed, and when"],
-    ["/how-we-make-money", "Free tool, plain funding"],
     ["/privacy", "Your money numbers stay yours"],
     ["/terms", "Terms of use, in short"],
     ["/disclaimer", "Estimates, not offers"],
@@ -116,7 +115,7 @@ test("trust and guide pages render with canonical metadata and axe clean", async
     }
     return [...rows.values()];
   });
-  expect(tabRows.reduce((sum, count) => sum + count, 0)).toBe(6);
+  expect(tabRows.reduce((sum, count) => sum + count, 0)).toBe(5);
   expect(Math.min(...tabRows)).toBeGreaterThanOrEqual(2);
   expect(Math.max(...tabRows) - Math.min(...tabRows)).toBeLessThanOrEqual(1);
   await page.goto("/guides");

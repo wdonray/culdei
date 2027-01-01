@@ -4,7 +4,6 @@ import {
   PhCalendarBlank,
   PhCopy,
   PhInfo,
-  PhLockSimple,
   PhReceipt,
   PhWarningCircle,
 } from "@phosphor-icons/vue";
@@ -348,12 +347,9 @@ async function copyShareText(): Promise<void> {
               :error="cashError"
             />
           </div>
-          <p class="privacy-box">
-            <PhLockSimple :size="20" aria-hidden="true" />
-            <span>
-              Sent to calculate. Not stored or logged. Saved only on this
-              device.
-            </span>
+          <p class="privacy-note">
+            Not stored or logged. Saved only in this browser.
+            <a href="/privacy">Privacy</a>
           </p>
           <button
             class="primary-button"

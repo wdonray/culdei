@@ -114,3 +114,12 @@ prerendering place HTML). Do not revert to those instructions.
   Node 22, Phosphor inlined into the Nitro bundle (external tracing caused
   EMFILE 502s; transpile alone does not fix it), and no HTML prerender for
   Amplify SSR (prerender only sitemap/robots plain files).
+
+## Privacy and funding copy (Jan 1, 2027)
+
+Do not restore the teal boxed privacy callout or a standalone How we
+make money page. Entry privacy is one quiet line: "Not stored or
+logged. Saved only in this browser. Privacy" linked to /privacy.
+Funding fact lives once in Privacy while no ads, affiliate links, or
+paid placements exist. Future monetization requires point-of-use
+disclosure before launch.

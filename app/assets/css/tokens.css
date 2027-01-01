@@ -90,8 +90,6 @@
   --leading-field-desc: 20px;
   --text-field-msg: 14px;
   --leading-field-msg: 21px;
-  --text-privacy: 14.5px;
-  --leading-privacy: 22.5px;
   --text-cta: 16.5px;
   --text-chip: 14px;
   --text-place-line: 15px;
@@ -163,10 +161,6 @@
   --money-prefix-left: 15px;
   --money-pad-left: 32px;
   --money-gap: 14px;
-  --privacy-pad-y: 12px;
-  --privacy-pad-x: 14px;
-  --privacy-mt: 4px;
-  --privacy-mb: 18px;
   --cta-h: 52px;
   --cta-pad-y: 12px;
   --cta-pad-x: 22px;

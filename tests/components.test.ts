@@ -114,7 +114,7 @@ describe("ContentPageView", () => {
     expect(wrapper.find('a[href="/"]').exists()).toBe(true);
     // Trust pill tabs mark the current page, meta facts render as chips.
     const tabs = wrapper.findAll(".trust-tab");
-    expect(tabs).toHaveLength(6);
+    expect(tabs).toHaveLength(5);
     expect(wrapper.get(".trust-tab.is-active").attributes("aria-current")).toBe(
       "page",
     );

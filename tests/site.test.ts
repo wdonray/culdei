@@ -90,11 +90,10 @@ describe("SEO and share privacy", () => {
 });
 
 describe("trust and guide content", () => {
-  it("ships six trust pages and three guides with real sections", () => {
+  it("ships five trust pages and three guides with real sections", () => {
     expect(TRUST_PAGES.map((page) => page.slug)).toEqual([
       "methodology",
       "corrections",
-      "how-we-make-money",
       "privacy",
       "terms",
       "disclaimer",
@@ -116,7 +115,7 @@ describe("trust and guide content", () => {
       ])
       .join("\n");
     expect(all).toContain("Not stored or logged");
-    expect(all).toContain("free to use");
+    expect(all).toContain("Culdei is free and currently has no ads");
     expect(all.toLowerCase()).not.toContain("always free");
     expect(all.toLowerCase()).not.toContain("never leave this device");
     expect(all.toLowerCase()).not.toContain("not sent to");
