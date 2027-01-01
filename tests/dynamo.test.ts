@@ -282,6 +282,7 @@ function repositorySuite(
       });
       const nearby = await repo.getNearby("snap-1", "hamburg-nj");
       expect(nearby?.rows[0]?.name).toBe("Matamoras");
+      expect(nearby?.fartherRadiusMiles).toBeNull();
       expect(await repo.getNearby("snap-1", "nowhere")).toBeNull();
 
       const { launchMembershipToItem } = await import("../server/utils/dynamo");
@@ -354,6 +355,21 @@ describe("evidence seed items and item sizes", () => {
     expect(items.every((item) => item.pk.includes(EVIDENCE_SNAPSHOT_ID))).toBe(
       true,
     );
+    // Candidate pool shipping (#128): Hamburg nearby item carries
+    // same-radius plus farther-annulus rows, beyond the top five.
+    const hamburgNearby = items.find(
+      (item) =>
+        item.itemType === "nearby" && item.originPlaceId === "hamburg-nj",
+    )!;
+    expect(hamburgNearby.radiusMiles).toBe(25);
+    expect(hamburgNearby.fartherRadiusMiles).toBe(50);
+    const rows = hamburgNearby.rows as { distanceTenthsMile: number }[];
+    expect(rows.length).toBeGreaterThan(5);
+    expect(
+      rows.some(
+        (row) => row.distanceTenthsMile > 250 && row.distanceTenthsMile <= 500,
+      ),
+    ).toBe(true);
   });
 
   it("keeps every real item far under the 400 KB limit", () => {

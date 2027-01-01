@@ -72,6 +72,11 @@ export function runtimeDataConfig(
 export interface ResolvedPlace {
   place: PlaceRecord;
   nearbyPool: PlaceRecord[];
+  /**
+   * Pinned nearby radius from the stored snapshot; undefined in
+   * sample mode, where the radius adapts from the sample seeds.
+   */
+  nearbyRadiusMiles?: number;
 }
 
 interface CacheEntry<T> {
@@ -193,6 +198,7 @@ export async function resolvePlace(
           resolved = {
             place: storedToRecord(stored),
             nearbyPool: nearbyPoolFrom(stored, nearby),
+            nearbyRadiusMiles: nearby?.radiusMiles,
           };
         }
       }

@@ -35,6 +35,17 @@ export const NEARBY_RADIUS_STEPS_MILES: readonly number[] = [
 ];
 export const NEARBY_MIN_LOWER_COST = 3;
 export const NEARBY_MAX_RESULTS = 5;
+/** A listed row must be at least this much cheaper per month (#128). */
+export const NEARBY_MIN_SAVING_CENTS = 5_000;
+/** Farther-tier rows appended after same-radius reserves run out. */
+export const NEARBY_FARTHER_MAX_RESULTS = 3;
+/**
+ * Candidate rows shipped per tier in the snapshot pool. Display
+ * needs five same-radius plus three farther; the buffer lets
+ * user-input recomputation re-order and drop rows below the $50
+ * threshold without running out of replacements.
+ */
+export const NEARBY_CANDIDATE_POOL_PER_TIER = 8;
 /**
  * Deltas within this band of each other are treated as similar cost:
  * the estimate cannot honestly rank them, so distance decides.
@@ -174,4 +185,123 @@ export function selectNearby<T extends NearbyCandidate>(
     });
 
   return { results, radiusMiles, exhausted };
+}
+
+export interface NearbyExpansionSelection<T extends NearbyCandidate> {
+  /** Same-radius rows, cap NEARBY_MAX_RESULTS, originals first. */
+  nearby: RankedNearby<T>[];
+  /** Adaptive (or pinned) radius step for the nearby rows, in miles. */
+  radiusMiles: number;
+  /**
+   * Append-only farther rows: strictly beyond radiusMiles, within
+   * fartherRadiusMiles, cap NEARBY_FARTHER_MAX_RESULTS. Never merged
+   * into or re-sorted with the nearby rows, however much cheaper.
+   */
+  farther: RankedNearby<T>[];
+  /** Next radius step after radiusMiles; null at the maximum step. */
+  fartherRadiusMiles: number | null;
+  /** True when the radius found fewer than minLowerCost qualifying rows. */
+  exhausted: boolean;
+}
+
+export interface SelectNearbyExpansionOptions {
+  originState: string;
+  radiusStepsMiles?: readonly number[];
+  minLowerCost?: number;
+  maxResults?: number;
+  fartherMaxResults?: number;
+  /** Minimum monthly saving for any listed row; defaults to $50. */
+  minSavingCents?: number;
+  /**
+   * Pinned radius step from the stored snapshot. Real origins pin
+   * their scenario radius so user-input recomputation changes deltas
+   * and order inside each tier, never the tier boundaries: farther
+   * rows cannot displace nearby rows when inputs shift. Unset adapts
+   * the radius from the candidates themselves (sample seeds).
+   */
+  radiusMiles?: number;
+}
+
+/**
+ * Nearby expansion selection (#128 research decision): at least $50
+ * less a month, same-radius rows capped at five, then one labeled
+ * farther tier of at most three rows from the next radius step.
+ * Threshold lowering and user radius control were rejected; the
+ * radius adapts (or is pinned from the snapshot) and is always
+ * reported so copy can name it.
+ */
+export function selectNearbyExpansion<T extends NearbyCandidate>(
+  candidates: readonly T[],
+  options: SelectNearbyExpansionOptions,
+): NearbyExpansionSelection<T> {
+  const steps = options.radiusStepsMiles ?? NEARBY_RADIUS_STEPS_MILES;
+  const minLowerCost = options.minLowerCost ?? NEARBY_MIN_LOWER_COST;
+  const maxResults = options.maxResults ?? NEARBY_MAX_RESULTS;
+  const fartherMaxResults =
+    options.fartherMaxResults ?? NEARBY_FARTHER_MAX_RESULTS;
+  const minSavingCents = options.minSavingCents ?? NEARBY_MIN_SAVING_CENTS;
+
+  const usable = candidates.filter(
+    (candidate) =>
+      Number.isFinite(candidate.distanceMiles) &&
+      candidate.distanceMiles >= 0 &&
+      Number.isInteger(candidate.monthlyDeltaCents) &&
+      candidate.monthlyDeltaCents <= -minSavingCents,
+  );
+
+  let radiusMiles = steps[steps.length - 1] ?? 0;
+  if (
+    options.radiusMiles !== undefined &&
+    steps.includes(options.radiusMiles)
+  ) {
+    radiusMiles = options.radiusMiles;
+  } else {
+    for (const step of steps) {
+      radiusMiles = step;
+      const within = usable.filter(
+        (candidate) => candidate.distanceMiles <= step,
+      ).length;
+      if (within >= minLowerCost) break;
+    }
+  }
+
+  const rank = (rows: T[]): RankedNearby<T>[] =>
+    rows.map((candidate): RankedNearby<T> => {
+      const crossState = candidate.state !== options.originState;
+      return {
+        candidate,
+        crossState,
+        crossStateNote: crossState ? CROSS_STATE_NOTE : null,
+      };
+    });
+
+  const withinRadius = usable.filter(
+    (candidate) => candidate.distanceMiles <= radiusMiles,
+  );
+  const nearby = rank(sortNearby(withinRadius).slice(0, maxResults));
+  const radiusIndex = steps.indexOf(radiusMiles);
+  const fartherRadiusMiles =
+    radiusIndex >= 0 && radiusIndex < steps.length - 1
+      ? (steps[radiusIndex + 1] ?? null)
+      : null;
+  const farther =
+    fartherRadiusMiles === null
+      ? []
+      : rank(
+          sortNearby(
+            usable.filter(
+              (candidate) =>
+                candidate.distanceMiles > radiusMiles &&
+                candidate.distanceMiles <= fartherRadiusMiles,
+            ),
+          ).slice(0, fartherMaxResults),
+        );
+
+  return {
+    nearby,
+    radiusMiles,
+    farther,
+    fartherRadiusMiles: farther.length > 0 ? fartherRadiusMiles : null,
+    exhausted: withinRadius.length < minLowerCost,
+  };
 }

@@ -16,7 +16,31 @@ import {
   type NearbyRow,
 } from "./dynamo";
 
-export const EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01";
+/**
+ * v2 adds the nearby candidate pool (same-radius reserves plus the
+ * farther annulus) to every NEARBY item. Snapshots are immutable,
+ * so the pool ships as a new snapshot and the publish pointer moves
+ * to it only after every batch loads; v1 stays as the rollback.
+ */
+export const EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v2";
+export const PREVIOUS_EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01";
+
+interface NearbySnapshotRow {
+  geoid: string;
+  name: string;
+  state: string;
+  distanceTenthsMile: number;
+  monthlyOwningCents: number;
+  monthlyDeltaCents: number;
+  drivers: {
+    priceCents: number;
+    taxCents: number;
+    insuranceCents: number;
+    maintenanceCents: number;
+  };
+  modelledPriceCents: number;
+  relativeMoeBps: number;
+}
 
 interface NearbyOrigin {
   placeId: string;
@@ -33,22 +57,10 @@ interface NearbyOrigin {
   annualTaxCents: number;
   annualInsuranceCents: number;
   nearbyRadiusMiles: number;
-  nearby: {
-    geoid: string;
-    name: string;
-    state: string;
-    distanceTenthsMile: number;
-    monthlyOwningCents: number;
-    monthlyDeltaCents: number;
-    drivers: {
-      priceCents: number;
-      taxCents: number;
-      insuranceCents: number;
-      maintenanceCents: number;
-    };
-    modelledPriceCents: number;
-    relativeMoeBps: number;
-  }[];
+  fartherRadiusMiles?: number | null;
+  nearby: NearbySnapshotRow[];
+  /** Stratified candidate pool; absent in pre-v2 snapshots. */
+  candidatePool?: NearbySnapshotRow[];
 }
 
 export interface EvidenceSnapshots {
@@ -168,39 +180,42 @@ export function buildSeedItems(
         ownerOccupiedUnits: origin.ownerOccupiedUnits,
       }),
     );
-    const rows: NearbyRow[] = origin.nearby.map((row) => ({
-      placeId: originIdByGeoid.get(row.geoid) ?? `place-${row.geoid}`,
-      // Absolute anchors derived from the exact monthly drivers plus
-      // the origin anchors, so runtime can recompute each row with
-      // the user's rate and cash instead of serving scenario totals.
-      annualTaxCents: origin.annualTaxCents + row.drivers.taxCents * 12,
-      annualInsuranceCents:
-        origin.annualInsuranceCents + row.drivers.insuranceCents * 12,
-      monthlyUtilitiesCents: null,
-      priceRangeLowCents: Math.round(
-        (row.modelledPriceCents * (10_000 - row.relativeMoeBps)) / 10_000,
-      ),
-      priceRangeHighCents: Math.round(
-        (row.modelledPriceCents * (10_000 + row.relativeMoeBps)) / 10_000,
-      ),
-      geoid: row.geoid,
-      name: row.name,
-      state: row.state,
-      distanceTenthsMile: row.distanceTenthsMile,
-      monthlyOwningCents: row.monthlyOwningCents,
-      monthlyDeltaCents: row.monthlyDeltaCents,
-      priceDriverCents: row.drivers.priceCents,
-      taxDriverCents: row.drivers.taxCents,
-      insuranceDriverCents: row.drivers.insuranceCents,
-      maintenanceDriverCents: row.drivers.maintenanceCents,
-      modeledPriceCents: row.modelledPriceCents,
-      relativeMoeBps: row.relativeMoeBps,
-    }));
+    const rows: NearbyRow[] = (origin.candidatePool ?? origin.nearby).map(
+      (row) => ({
+        placeId: originIdByGeoid.get(row.geoid) ?? `place-${row.geoid}`,
+        // Absolute anchors derived from the exact monthly drivers plus
+        // the origin anchors, so runtime can recompute each row with
+        // the user's rate and cash instead of serving scenario totals.
+        annualTaxCents: origin.annualTaxCents + row.drivers.taxCents * 12,
+        annualInsuranceCents:
+          origin.annualInsuranceCents + row.drivers.insuranceCents * 12,
+        monthlyUtilitiesCents: null,
+        priceRangeLowCents: Math.round(
+          (row.modelledPriceCents * (10_000 - row.relativeMoeBps)) / 10_000,
+        ),
+        priceRangeHighCents: Math.round(
+          (row.modelledPriceCents * (10_000 + row.relativeMoeBps)) / 10_000,
+        ),
+        geoid: row.geoid,
+        name: row.name,
+        state: row.state,
+        distanceTenthsMile: row.distanceTenthsMile,
+        monthlyOwningCents: row.monthlyOwningCents,
+        monthlyDeltaCents: row.monthlyDeltaCents,
+        priceDriverCents: row.drivers.priceCents,
+        taxDriverCents: row.drivers.taxCents,
+        insuranceDriverCents: row.drivers.insuranceCents,
+        maintenanceDriverCents: row.drivers.maintenanceCents,
+        modeledPriceCents: row.modelledPriceCents,
+        relativeMoeBps: row.relativeMoeBps,
+      }),
+    );
     items.push(
       nearbyToItem({
         snapshotId,
         originPlaceId: origin.placeId,
         radiusMiles: origin.nearbyRadiusMiles,
+        fartherRadiusMiles: origin.fartherRadiusMiles ?? null,
         rows,
       }),
     );

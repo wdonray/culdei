@@ -431,6 +431,13 @@ export interface StoredNearby {
   snapshotId: string;
   originPlaceId: string;
   radiusMiles: number;
+  /** Outer radius of the farther tier; absent in pre-v2 snapshots. */
+  fartherRadiusMiles?: number | null;
+  /**
+   * Candidate pool rows (same-radius plus farther annulus), not
+   * just the displayed top five: runtime re-selects both tiers
+   * from these under user inputs.
+   */
   rows: NearbyRow[];
 }
 
@@ -441,6 +448,9 @@ export function nearbyToItem(nearby: StoredNearby): DynamoItem {
     snapshotId: nearby.snapshotId,
     originPlaceId: nearby.originPlaceId,
     radiusMiles: nearby.radiusMiles,
+    ...(nearby.fartherRadiusMiles !== undefined
+      ? { fartherRadiusMiles: nearby.fartherRadiusMiles }
+      : {}),
     rows: nearby.rows,
   };
   assertNoPersonalFinanceFields(item);
@@ -775,6 +785,11 @@ export class CuldeiRepository {
       snapshotId,
       originPlaceId,
       radiusMiles: requireRange(item, "radiusMiles", 0, 1_000),
+      fartherRadiusMiles:
+        item.fartherRadiusMiles === undefined ||
+        item.fartherRadiusMiles === null
+          ? null
+          : requireRange(item, "fartherRadiusMiles", 0, 1_000),
       rows: validatedNearbyRows(item),
     };
   }

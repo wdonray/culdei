@@ -12,7 +12,11 @@ import {
   SAMPLE_UTILITIES_SEED_CENTS,
   type AssumptionEntry,
 } from "./assumptions";
-import { selectNearby, type NearbyCandidate } from "./nearby";
+import {
+  NEARBY_MIN_SAVING_CENTS,
+  selectNearbyExpansion,
+  type NearbyCandidate,
+} from "./nearby";
 import { pmiBpsForLtvBps } from "./assumptions-evidence";
 import { attributionContract } from "#shared/trust-contracts";
 import { PLACES, toSummary, type PlaceRecord } from "./places";
@@ -36,10 +40,20 @@ interface PlaceCalculation {
   breakdown: CalculateResponse["breakdown"];
 }
 
+export interface CalculateOptions {
+  /**
+   * Pinned nearby radius from the stored snapshot (real origins).
+   * Tier boundaries stay fixed while deltas recompute from user
+   * inputs, so farther rows never displace nearby rows.
+   */
+  nearbyRadiusMiles?: number;
+}
+
 export function calculatePlace(
   place: PlaceRecord,
   request: CalculateRequest,
   nearbyPool?: readonly PlaceRecord[],
+  options: CalculateOptions = {},
 ): CalculateResponse {
   const result = calculateAmounts(place, request, request.priceCents ?? null);
   const verdictBand = verdictFor(
@@ -106,14 +120,21 @@ export function calculatePlace(
         },
       };
     });
-  const selection = selectNearby(candidates, { originState: place.state });
-  const nearby = selection.results.map(
-    ({ candidate, crossState, crossStateNote }) => ({
-      ...candidate.nearbyPlace,
-      crossState,
-      crossStateNote,
-    }),
-  );
+  const selection = selectNearbyExpansion(candidates, {
+    originState: place.state,
+    radiusMiles: options.nearbyRadiusMiles,
+  });
+  const toNearbyPlace = ({
+    candidate,
+    crossState,
+    crossStateNote,
+  }: (typeof selection.nearby)[number]): NearbyPlace => ({
+    ...candidate.nearbyPlace,
+    crossState,
+    crossStateNote,
+  });
+  const nearby = selection.nearby.map(toNearbyPlace);
+  const farther = selection.farther.map(toNearbyPlace);
 
   return {
     place: toSummary(place),
@@ -161,6 +182,9 @@ export function calculatePlace(
     },
     nearby,
     nearbyRadiusMiles: selection.radiusMiles,
+    farther,
+    fartherRadiusMiles: selection.fartherRadiusMiles,
+    nearbyMinSavingCents: NEARBY_MIN_SAVING_CENTS,
   };
 }
 

@@ -377,7 +377,7 @@ export const GUIDES: readonly ContentPage[] = [
       {
         heading: "Nearby means lower cost",
         paragraphs: [
-          "The nearby table shows monthly cost and the difference, ordered lowest first. It never labels a place better or worse, and context facts never change the order.",
+          "Nearby places cost at least $50 less a month within a stated straight-line radius, ordered lowest monthly cost first. Show more reveals same-radius places first, then one farther tier under its own heading. It never labels a place better or worse, and context facts never change the order.",
         ],
       },
     ],

@@ -117,6 +117,16 @@ prerendering place HTML). Do not revert to those instructions.
   `docs/backend/dynamodb-runbook.md`; until they finish the preview
   shows sample data. Held-out sale-price validation is still open:
   no accuracy claim beyond method checks.
+- Nearby expansion (#128, Jan 1, 2027): criteria subhead names
+  $50 threshold, actual straight-line radius, lowest first;
+  same-radius show more cap five exact-count, originals never
+  move; then one append-only farther tier cap three under its own
+  heading (never called nearby), one expansion button at a time.
+  No threshold lowering, no radius control. Real origins pin the
+  snapshot radius while deltas recompute. Candidate pool ships in
+  snapshot `evidence-2027-01-01-v2`; live farther tier needs that
+  reseed published (runbook), before which v1 rows serve with no
+  farther button. Hamburg golden and nearby first three unchanged.
 - Amplify lessons that must not regress: compute runtime pinned to
   Node 22, Phosphor inlined into the Nitro bundle (external tracing caused
   EMFILE 502s; transpile alone does not fix it), and no HTML prerender for

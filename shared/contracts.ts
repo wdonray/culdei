@@ -118,9 +118,27 @@ export interface CalculateResponse {
     utilitiesSource: string;
     registry: AssumptionProvenance[];
   };
+  /**
+   * Same-radius places at least nearbyMinSavingCents less a month,
+   * lowest monthly cost first, capped at five (#128). The first
+   * three are the first view; rows four and five are show-more
+   * reserves that append without moving the originals.
+   */
   nearby: NearbyPlace[];
   /** Adaptive radius step that produced the nearby list, in miles. */
   nearbyRadiusMiles: number;
+  /**
+   * One append-only farther tier: places beyond nearbyRadiusMiles
+   * and within fartherRadiusMiles, at least nearbyMinSavingCents
+   * less a month, lowest first, capped at three. Never merged into
+   * or re-sorted with nearby. Empty when no farther place qualifies
+   * or the nearby radius is already the maximum step.
+   */
+  farther: NearbyPlace[];
+  /** Outer radius of the farther tier; null when farther is empty. */
+  fartherRadiusMiles: number | null;
+  /** Minimum monthly saving for any listed row, integer cents. */
+  nearbyMinSavingCents: number;
 }
 
 export interface ApiError {

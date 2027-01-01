@@ -103,7 +103,10 @@ Body size is checked from `Content-Length` before reading and by
 byte length after; h3 buffers the body, so the Lambda payload cap
 is the hard memory bound and 2048 bytes is the contract bound.
 Search query length and result count are capped above; nearby
-results are already capped by `selectNearby`. Both routes send
+results are capped by `selectNearbyExpansion` (five same-radius
+plus three farther, each at least $50 less a month; response
+carries `nearbyRadiusMiles`, `farther`, `fartherRadiusMiles`, and
+`nearbyMinSavingCents`). Both routes send
 `x-content-type-options: nosniff`, `referrer-policy: no-referrer`,
 `x-frame-options: DENY`, and
 `cross-origin-resource-policy: same-origin`. The API is

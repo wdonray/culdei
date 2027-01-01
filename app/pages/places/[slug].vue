@@ -298,8 +298,18 @@ async function copyShareText(): Promise<void> {
         </section>
 
         <section class="content-section" aria-labelledby="nearby-table">
-          <h2 id="nearby-table">Nearby places by monthly cost</h2>
-          <p>Lowest monthly cost first.</p>
+          <h2 id="nearby-table">
+            {{
+              result.nearbyRadiusMiles >= 75
+                ? "Places by monthly cost"
+                : "Nearby places by monthly cost"
+            }}
+          </h2>
+          <p>
+            At least {{ formatMoney(result.nearbyMinSavingCents) }} less a
+            month, within {{ result.nearbyRadiusMiles }} straight-line miles of
+            {{ place.name }}, lowest monthly cost first.
+          </p>
           <div class="nearby-table-card">
             <table class="data-table nearby-table">
               <caption class="sr-only">

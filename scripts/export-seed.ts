@@ -24,6 +24,7 @@ import { marshalItem } from "../server/utils/dynamo-http";
 import {
   buildSeedItems,
   EVIDENCE_SNAPSHOT_ID,
+  PREVIOUS_EVIDENCE_SNAPSHOT_ID,
   type EvidenceSnapshots,
 } from "../server/utils/dynamo-seed";
 
@@ -71,6 +72,33 @@ export function validateSeedItems(items: readonly DynamoItem[]): string[] {
     (item) => item.itemType === "snapshot-manifest",
   );
   if (manifests.length === 0) issues.push("no snapshot manifests");
+  // Nearby expansion (#128): every origin ships a candidate pool
+  // beyond the displayed top five, and Hamburg (radius 25) must
+  // carry farther-annulus rows or the farther tier cannot render.
+  const nearbyItems = items.filter((item) => item.itemType === "nearby");
+  if (nearbyItems.length !== 45)
+    issues.push(`expected 45 nearby items, got ${nearbyItems.length}`);
+  for (const item of nearbyItems) {
+    const rows = Array.isArray(item.rows) ? item.rows : [];
+    if (rows.length < 3)
+      issues.push(`nearby pool too small for ${String(item.originPlaceId)}`);
+  }
+  const hamburgNearby = nearbyItems.find(
+    (item) => item.originPlaceId === "hamburg-nj",
+  );
+  const hamburgRows = Array.isArray(hamburgNearby?.rows)
+    ? (hamburgNearby.rows as { distanceTenthsMile?: unknown }[])
+    : [];
+  if (
+    !hamburgRows.some(
+      (row) =>
+        typeof row.distanceTenthsMile === "number" &&
+        row.distanceTenthsMile > 250 &&
+        row.distanceTenthsMile <= 500,
+    )
+  ) {
+    issues.push("hamburg-nj nearby pool has no farther-tier rows");
+  }
   return issues;
 }
 
@@ -98,8 +126,8 @@ function main(): void {
   }
   const pointer = publishPointerToItem({
     currentSnapshotId: EVIDENCE_SNAPSHOT_ID,
-    previousSnapshotId: null,
-    version: 1,
+    previousSnapshotId: PREVIOUS_EVIDENCE_SNAPSHOT_ID,
+    version: 2,
   });
   if (args.includes("--validate-only")) {
     console.log(
@@ -139,6 +167,7 @@ function main(): void {
           "data/launch-set-proposal.json",
           "data/assumptions-evidence.json",
         ],
+        previousSnapshotId: PREVIOUS_EVIDENCE_SNAPSHOT_ID,
         loadOrder:
           "batch-*.json in order, verify UnprocessedItems empty, then publish-pointer.json last",
       },

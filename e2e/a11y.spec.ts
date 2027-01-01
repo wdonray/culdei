@@ -238,10 +238,22 @@ test("nearby show-more controls the list it expands", async ({ page }) => {
   await page.getByRole("tab", { name: "Nearby places" }).click();
   const more = page.locator(".nearby-more");
   if ((await more.count()) === 0) test.skip();
+  // One expansion button at a time, exact count and radius label.
+  await expect(more).toHaveCount(1);
+  await expect(more).toHaveText(
+    "Show 2 more places within 50 straight-line miles",
+  );
   await expect(more).toHaveAttribute("aria-controls", "nearby-list");
   await expect(more).toHaveAttribute("aria-expanded", "false");
   await more.click();
-  await expect(more).toHaveAttribute("aria-expanded", "true");
+  const less = page.locator(".nearby-less");
+  await expect(less).toHaveAttribute("aria-controls", "nearby-list");
+  await expect(less).toHaveAttribute("aria-expanded", "true");
+  await less.click();
+  await expect(page.locator(".nearby-more")).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 });
 
 test("appearance radiogroup supports Home and End", async ({ page }) => {
