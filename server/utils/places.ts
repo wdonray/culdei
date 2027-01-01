@@ -127,6 +127,22 @@ export const PLACES: readonly PlaceRecord[] = [
   },
 ];
 
+/**
+ * Sample town centers for nearest-place lookup (#133), kept off
+ * PlaceRecord so stored-place round-trips stay exact. Real mode
+ * reads latMicrodegrees from the snapshot instead.
+ */
+export const SAMPLE_PLACE_CENTERS: Readonly<
+  Record<string, { lat: number; lon: number }>
+> = {
+  "hamburg-nj": { lat: 41.15, lon: -74.58 },
+  "allentown-pa": { lat: 40.6, lon: -75.47 },
+  "matamoras-pa": { lat: 41.37, lon: -74.7 },
+  "port-jervis-ny": { lat: 41.37, lon: -74.69 },
+  "bethlehem-pa": { lat: 40.63, lon: -75.37 },
+  "sussex-nj": { lat: 41.21, lon: -74.61 },
+};
+
 export function findPlace(placeId: string): PlaceRecord | undefined {
   return PLACES.find((place) => place.id === placeId);
 }

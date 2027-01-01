@@ -1,0 +1,205 @@
+<script setup lang="ts">
+import { PhCrosshair, PhWarningCircle } from "@phosphor-icons/vue";
+import {
+  normalizePlaceInput,
+  placeLabel,
+  type PlaceOption,
+} from "~/composables/homepageTool";
+
+/**
+ * Place entry (#133): plain text input with a covered-place
+ * suggestion listbox overlay and an in-field location button.
+ * No select, no datalist. The listbox overlays, so opening it
+ * moves nothing on the page. Keyboard: arrows move, Home and End
+ * jump, Enter chooses the active option, Escape closes.
+ */
+const props = withDefaults(
+  defineProps<{
+    modelValue: string;
+    error: string;
+    locating?: boolean;
+  }>(),
+  { locating: false },
+);
+
+const emit = defineEmits<{
+  "update:modelValue": [value: string];
+  select: [place: PlaceOption];
+  locate: [];
+}>();
+
+const suggestions = ref<PlaceOption[]>([]);
+const open = ref(false);
+const activeIndex = ref(-1);
+let debounce: ReturnType<typeof setTimeout> | null = null;
+let fetchSequence = 0;
+
+const activeId = computed(() =>
+  open.value && activeIndex.value >= 0
+    ? `place-option-${activeIndex.value}`
+    : undefined,
+);
+
+function close(): void {
+  // Cancel any pending fetch so the list cannot reopen after
+  // Escape, blur, or choosing an option.
+  if (debounce) clearTimeout(debounce);
+  debounce = null;
+  fetchSequence++;
+  open.value = false;
+  activeIndex.value = -1;
+}
+
+/** Open with a fixed match list (ambiguous submit disambiguation). */
+function openWith(matches: PlaceOption[]): void {
+  suggestions.value = matches;
+  open.value = matches.length > 0;
+  activeIndex.value = matches.length ? 0 : -1;
+}
+defineExpose({ openWith, close });
+
+async function fetchSuggestions(query: string): Promise<void> {
+  const sequence = ++fetchSequence;
+  try {
+    const response = await $fetch<{ places: PlaceOption[] }>("/api/places", {
+      query: { q: query },
+    });
+    if (sequence !== fetchSequence) return; // stale response
+    suggestions.value = response.places.slice(0, 6);
+    open.value = suggestions.value.length > 0;
+    activeIndex.value = -1;
+  } catch {
+    // Suggestion failure is silent; submit reports the real error.
+    if (sequence === fetchSequence) close();
+  }
+}
+
+function onInput(event: Event): void {
+  const value = (event.target as HTMLInputElement).value;
+  emit("update:modelValue", value);
+  if (debounce) clearTimeout(debounce);
+  const query = normalizePlaceInput(value);
+  if (query.length < 2) {
+    fetchSequence++;
+    suggestions.value = [];
+    close();
+    return;
+  }
+  debounce = setTimeout(() => void fetchSuggestions(query), 250);
+}
+
+function choose(place: PlaceOption): void {
+  emit("update:modelValue", placeLabel(place));
+  emit("select", place);
+  close();
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (!open.value && suggestions.value.length) {
+      open.value = true;
+      activeIndex.value =
+        event.key === "ArrowDown" ? 0 : suggestions.value.length - 1;
+    } else if (open.value) {
+      const delta = event.key === "ArrowDown" ? 1 : -1;
+      activeIndex.value =
+        (activeIndex.value + delta + suggestions.value.length) %
+        suggestions.value.length;
+    } else {
+      return;
+    }
+    event.preventDefault();
+  } else if (event.key === "Home" && open.value) {
+    activeIndex.value = 0;
+    event.preventDefault();
+  } else if (event.key === "End" && open.value) {
+    activeIndex.value = suggestions.value.length - 1;
+    event.preventDefault();
+  } else if (
+    event.key === "Enter" &&
+    open.value &&
+    activeIndex.value >= 0 &&
+    suggestions.value[activeIndex.value]
+  ) {
+    event.preventDefault();
+    choose(suggestions.value[activeIndex.value]!);
+  } else if (event.key === "Escape" && open.value) {
+    event.preventDefault();
+    close();
+  }
+}
+
+onBeforeUnmount(() => {
+  if (debounce) clearTimeout(debounce);
+});
+</script>
+
+<template>
+  <div class="field place-field">
+    <label class="field-title" for="place">Place</label>
+    <span id="place-description" class="field-description">
+      City and state, or ZIP
+    </span>
+    <div class="input-wrap">
+      <input
+        id="place"
+        class="has-locate"
+        :value="props.modelValue"
+        role="combobox"
+        aria-autocomplete="list"
+        :aria-expanded="open"
+        aria-controls="place-listbox"
+        :aria-activedescendant="activeId"
+        aria-describedby="place-description place-message"
+        :aria-invalid="props.error ? 'true' : undefined"
+        aria-required="true"
+        autocomplete="off"
+        inputmode="text"
+        placeholder="Phoenix, AZ"
+        @input="onInput"
+        @keydown="onKeydown"
+        @blur="close"
+      />
+      <button
+        type="button"
+        class="locate-button"
+        aria-label="Use my location"
+        title="Use my location"
+        :aria-busy="props.locating || undefined"
+        @click="emit('locate')"
+      >
+        <PhCrosshair :size="20" aria-hidden="true" />
+      </button>
+      <ul
+        v-if="open"
+        id="place-listbox"
+        class="place-suggestions"
+        role="listbox"
+        aria-label="Covered places"
+      >
+        <li
+          v-for="(place, index) in suggestions"
+          :id="`place-option-${index}`"
+          :key="place.id"
+          class="place-option"
+          :class="{ 'is-active': index === activeIndex }"
+          role="option"
+          :aria-selected="index === activeIndex"
+          @mousedown.prevent="choose(place)"
+          @mouseenter="activeIndex = index"
+        >
+          <span>{{ placeLabel(place) }}</span>
+          <span v-if="place.zip" class="place-option-zip">{{ place.zip }}</span>
+        </li>
+      </ul>
+    </div>
+    <p
+      id="place-message"
+      class="field-message"
+      :class="{ 'is-error': props.error }"
+    >
+      <PhWarningCircle v-if="props.error" :size="16" aria-hidden="true" />
+      <span class="field-message-text">{{ props.error }}</span>
+    </p>
+  </div>
+</template>

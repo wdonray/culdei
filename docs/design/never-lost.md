@@ -455,3 +455,70 @@ compared element by element: logo/wordmark, nav and current marking,
 menu button, hero, form, preview, result placeholder, footer links,
 and appearance segmented control hold approved geometry and tokens;
 no sideways overflow at 390px in either theme.
+
+## Homepage tool audit (Jan 1, 2027, #133)
+
+Designer/PM justification, recorded before frontend changes. Donray's
+Jan 1 empty-start decision supersedes the ticket's prefilled-sample
+scope: blank fields, placeholder examples only, no preview or verdict
+before explicit submit, saved inputs restore, clear resets. Audit
+defects fixed inside the approved composition; stacked title and
+description, one-line reserved validation, Phosphor only, no em
+dashes in product copy, zero layout shift at desktop and 390px.
+
+- Place disambiguation: plain text entry stays (no select, no
+  datalist). Typing shows covered-place suggestions in an overlay
+  listbox under the field, so nothing on the page moves. Full
+  combobox keyboard pattern (arrows, Home, End, Enter, Escape),
+  aria-expanded, aria-controls, aria-activedescendant, option
+  aria-selected. Choosing fills "City, ST" and keeps focus in the
+  field. An ambiguous name on submit opens the same list with
+  "Choose which <name>." instead of a generic error; no match reads
+  "That place is not covered yet."; a failed place check reads
+  differently from no match, so users retry instead of retyping.
+- Location: one quiet crosshair button inside the place field,
+  labeled "Use my location", tab order after the input. Permission
+  is requested only on that press, never on load. Denied, timed out,
+  and unavailable each get one plain sentence in the status line and
+  typing still works. Coordinates are rounded to two decimals before
+  they leave the browser, sent once to find the nearest covered
+  place, never stored or logged, and the saved inputs keep only the
+  chosen place name and the two money fields.
+- Money bounds match the API contract at the field, not after a
+  failed calculate: budget $100 to $50,000 a month, cash $0 to
+  $1,000,000, each with its own one-line message. Malformed money
+  ("3.5k", letters) reads "Use numbers only, like 3,500." instead of
+  pretending the field is empty. Pasted "$3,500.00" formats to
+  "3,500" on blur. Extra-zero hints stay non-blocking.
+- Clear saved numbers now resets the screen as well as storage:
+  fields empty, result and preview gone, focus back to Place, status
+  confirms. On a shared device the numbers must not stay visible
+  after clearing. The same clear control sits by the privacy line
+  whenever saved numbers exist, so a restored-but-uncovered place
+  can still be cleared without a result.
+- Restoring saved inputs never steals focus: if the saved place is
+  no longer covered, the error shows in place and focus stays where
+  the browser put it. Corrupt or out-of-bounds saved data is
+  discarded and the empty start stands. Blocked storage still
+  calculates; only saving reports the failure, once, in the status
+  line.
+
+Traceability: PRD core tool inputs and never-lost flow; frontend
+spec FE-002 inputs, localStorage, location permission; backend spec
+calculate bounds in shared/contracts.ts and place search (#127);
+empty-start decision Jan 1, 2027 (#187) over ticket-body samples.
+
+Design review: full-page desktop and 390px screenshots of empty,
+suggestions-open, error, and result states compared element by
+element before merge; pass requires identical geometry outside the
+overlay listbox and the in-field location button.
+
+Design critic pass (Jan 1, #133): PASS. Full-page desktop and 390px
+screenshots of empty, suggestions-open, error, and result states
+(saved outside the repo) compared element by element: header, hero,
+preview, stacked fields, in-field crosshair button, overlay listbox
+covering only the space below the field, one-line errors in reserved
+slots, privacy line with clear control, CTA, status line, and result
+hold approved geometry and tokens; no sideways overflow at 390px.
+Sample Hamburg result unchanged. Empty start holds: placeholders
+only, no preview amounts or verdict before submit.

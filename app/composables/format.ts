@@ -14,7 +14,7 @@ export function formatSignedMoney(cents: number, locale = "en-US"): string {
 
 export function parseMoneyInput(value: string): number | null {
   const normalized = value.replace(/[$,\s]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  if (!/^\d+(\.\d{0,2})?$/.test(normalized)) return null;
   const dollars = Number(normalized);
   return Number.isFinite(dollars) ? Math.round(dollars * 100) : null;
 }

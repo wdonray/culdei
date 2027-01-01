@@ -26,7 +26,17 @@ import {
   type StoredPlace,
 } from "./dynamo";
 import { DynamoHttpTransport } from "./dynamo-http";
-import { PLACES, searchPlaces, type PlaceRecord } from "./places";
+import {
+  PLACES,
+  SAMPLE_PLACE_CENTERS,
+  searchPlaces,
+  type PlaceRecord,
+} from "./places";
+import {
+  nearestPlace,
+  type NearestPlace,
+  type PlaceCenter,
+} from "./nearest-place";
 import type { PlaceSummary } from "#shared/contracts";
 
 export interface RuntimeDataConfig {
@@ -312,4 +322,64 @@ export async function runtimeDataMode(
   } catch {
     return "sample-seed";
   }
+}
+
+/**
+ * Nearest covered place to rounded coordinates (#133). Real snapshot
+ * centers when live, sample centers otherwise. Coordinates are used
+ * for this comparison only: never stored, logged, or cached.
+ */
+export async function nearestRuntimePlace(
+  lat: number,
+  lng: number,
+  now = new Date(),
+): Promise<NearestPlace | null> {
+  const repo = repository();
+  if (repo) {
+    try {
+      const snapshotId = await currentSnapshotId(repo, now);
+      if (snapshotId) {
+        const items = await repo.queryByPartition(
+          `SNAPSHOT#${snapshotId}`,
+          "PLACE#",
+        );
+        const centers: PlaceCenter[] = items
+          .map(itemToPlace)
+          .filter(
+            (place) =>
+              place.latMicrodegrees !== undefined &&
+              place.lonMicrodegrees !== undefined,
+          )
+          .map((place) => ({
+            id: place.id,
+            name: place.name,
+            state: place.state,
+            zip: place.zip ?? "",
+            lat: place.latMicrodegrees! / 1e6,
+            lon: place.lonMicrodegrees! / 1e6,
+          }));
+        // Real data is available: no nearby center means not
+        // covered, never a silent sample-seed answer.
+        return nearestPlace(lat, lng, centers);
+      }
+    } catch {
+      // fall through to sample centers
+    }
+  }
+  const centers: PlaceCenter[] = PLACES.flatMap((place) => {
+    const center = SAMPLE_PLACE_CENTERS[place.id];
+    return center
+      ? [
+          {
+            id: place.id,
+            name: place.name,
+            state: place.state,
+            zip: place.zip,
+            lat: center.lat,
+            lon: center.lon,
+          },
+        ]
+      : [];
+  });
+  return nearestPlace(lat, lng, centers);
 }
