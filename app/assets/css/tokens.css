@@ -345,6 +345,11 @@
     --color-segmented-bg: #22302a;
     --color-segmented-active-bg: #3a4a42;
     --color-hatch: #e8a084;
+    --color-cash-down: #5fb3a1;
+    --color-cash-closing: #e8a084;
+    --color-cash-moving: #c9c27a;
+    --color-cash-reserve: #9db4a8;
+    --color-cash-marker: #f4efe6;
     --color-scrim: rgb(0 0 0 / 62%);
     --shadow-tool: 0 12px 32px rgb(0 0 0 / 28%);
     --shadow-tabs-stuck: 0 12px 24px -16px rgb(0 0 0 / 55%);

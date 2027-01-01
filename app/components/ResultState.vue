@@ -19,8 +19,9 @@ withDefaults(
     title: string;
     message: string;
     actionLabel?: string;
+    headingLevel?: 1 | 2;
   }>(),
-  { actionLabel: "" },
+  { actionLabel: "", headingLevel: 2 },
 );
 
 defineEmits<{ action: [] }>();
@@ -39,7 +40,7 @@ const TAGS = {
     :data-kind="kind"
     :aria-busy="kind === 'loading' ? 'true' : undefined"
     :role="kind === 'error' ? 'alert' : undefined"
-    aria-live="polite"
+    :aria-live="kind === 'error' ? undefined : 'polite'"
   >
     <p class="state-tag" :class="`state-tag-${kind}`">
       <PhMapPin v-if="kind === 'empty'" :size="16" aria-hidden="true" />
@@ -52,7 +53,9 @@ const TAGS = {
       <PhInfo v-else :size="16" aria-hidden="true" />
       {{ TAGS[kind] }}
     </p>
-    <h2 class="state-title">{{ title }}</h2>
+    <component :is="`h${headingLevel}`" class="state-title">
+      {{ title }}
+    </component>
     <p class="state-message">{{ message }}</p>
     <div class="state-visual" aria-hidden="true">
       <div v-if="kind === 'loading'" class="skeleton" aria-hidden="true">

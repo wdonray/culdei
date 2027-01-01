@@ -442,7 +442,7 @@ function clearSaved(): void {
       </template>
     </p>
 
-    <Callout v-if="dirty" variant="warning" role="status">
+    <Callout v-if="dirty" variant="warning">
       <p>
         <strong>Your numbers changed.</strong> Previous result.
         <a href="#check-place" @click="focusTarget('place')">Update it</a>.
@@ -587,9 +587,13 @@ function clearSaved(): void {
                 <th scope="row">{{ row.name }}</th>
                 <td>{{ formatMoney(row.cents) }}</td>
               </tr>
+              <tr v-if="includeUtilities">
+                <th scope="row">Utilities (estimate)</th>
+                <td>{{ formatMoney(result.utilitiesCents) }}</td>
+              </tr>
               <tr>
                 <th scope="row">Total monthly cost</th>
-                <td>{{ formatMoney(result.owningMonthlyCents) }}</td>
+                <td>{{ formatMoney(totalCents) }}</td>
               </tr>
             </tbody>
           </table>
@@ -641,7 +645,7 @@ function clearSaved(): void {
           HOA not included. Add it in assumptions.
         </p>
 
-        <div class="total-bar">
+        <div class="total-bar" aria-live="polite" aria-atomic="true">
           <span>Total monthly cost</span>
           <span>{{ formatMoney(totalCents) }} a month</span>
         </div>
@@ -908,7 +912,7 @@ function clearSaved(): void {
         <p class="card-sub">
           Same budget, lowest monthly cost first. Cash not recalculated.
         </p>
-        <ul v-if="cheaperNearby.length" class="nearby-list">
+        <ul v-if="cheaperNearby.length" id="nearby-list" class="nearby-list">
           <li
             v-for="nearby in showAllNearby
               ? cheaperNearby
@@ -943,6 +947,7 @@ function clearSaved(): void {
           type="button"
           class="ghost-button nearby-more"
           :aria-expanded="showAllNearby"
+          aria-controls="nearby-list"
           @click="showAllNearby = !showAllNearby"
         >
           {{
@@ -957,7 +962,9 @@ function clearSaved(): void {
         <p class="share-note">
           Culdei does not list homes.
           <a href="https://www.homes.com/" target="_blank" rel="noopener"
-            >See current listings on Homes.com</a
+            >See current listings on Homes.com<span class="sr-only">
+              (opens in new tab)</span
+            ></a
           >. Culdei earns nothing from this link.
         </p>
       </section>
@@ -1006,7 +1013,9 @@ function clearSaved(): void {
                   target="_blank"
                   rel="noopener"
                 >
-                  Official New Jersey tax information
+                  Official New Jersey tax information<span class="sr-only">
+                    (opens in new tab)</span
+                  >
                 </a>
               </p>
             </div>
@@ -1022,7 +1031,9 @@ function clearSaved(): void {
                   target="_blank"
                   rel="noopener"
                 >
-                  NJ Transit schedules
+                  NJ Transit schedules<span class="sr-only">
+                    (opens in new tab)</span
+                  >
                 </a>
               </p>
             </div>
@@ -1038,7 +1049,9 @@ function clearSaved(): void {
                   target="_blank"
                   rel="noopener"
                 >
-                  FBI Crime Data Explorer
+                  FBI Crime Data Explorer<span class="sr-only">
+                    (opens in new tab)</span
+                  >
                 </a>
               </p>
             </div>
@@ -1054,7 +1067,9 @@ function clearSaved(): void {
                   target="_blank"
                   rel="noopener"
                 >
-                  American Community Survey
+                  American Community Survey<span class="sr-only">
+                    (opens in new tab)</span
+                  >
                 </a>
               </p>
             </div>

@@ -45,7 +45,6 @@ const rateInput = ref("7.21");
 const utilitiesInput = ref("285");
 const hoaInput = ref("");
 const errors = reactive({ place: "", budget: "", cash: "" });
-const placeSuccess = ref("");
 const statusOverride = ref("");
 const pending = ref(false);
 const resultUpdated = ref(false);
@@ -262,7 +261,6 @@ function validate(): CalculateRequest | null {
     : null;
 
   errors.place = placeId ? "" : "Enter Hamburg, NJ or 07419.";
-  placeSuccess.value = placeId ? "Hamburg, NJ found." : "";
   errors.budget =
     monthlyBudgetCents === null
       ? "Enter a monthly budget."

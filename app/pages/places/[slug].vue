@@ -371,7 +371,7 @@ async function copyShareText(): Promise<void> {
                   : "See my answer"
             }}</span>
           </button>
-          <div class="place-answer" aria-live="polite">
+          <div class="place-answer">
             <h3 id="place-answer-heading" tabindex="-1">
               {{ answerDirty ? "Previous answer" : "Your answer" }}
             </h3>
@@ -432,7 +432,9 @@ async function copyShareText(): Promise<void> {
         <p class="share-note place-outbound">
           Culdei does not list homes.
           <a href="https://www.homes.com/" target="_blank" rel="noopener"
-            >See current listings on Homes.com</a
+            >See current listings on Homes.com<span class="sr-only">
+              (opens in new tab)</span
+            ></a
           >. Culdei earns nothing from this link.
         </p>
       </template>

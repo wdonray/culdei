@@ -1,11 +1,19 @@
 <script setup lang="ts">
-defineProps<{ error: { statusCode?: number; statusMessage?: string } }>();
+const props = defineProps<{
+  error: { statusCode?: number; statusMessage?: string };
+}>();
+
+useHead({
+  title: `${props.error.statusMessage || "We could not load that page"} | Culdei`,
+  meta: [{ name: "robots", content: "noindex, follow" }],
+});
 </script>
 
 <template>
   <PageShell>
     <ResultState
       kind="error"
+      :heading-level="1"
       :title="error.statusMessage || 'We could not load that page'"
       message="This preview covers Hamburg, NJ (07419)."
     />

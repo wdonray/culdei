@@ -13,6 +13,7 @@ withDefaults(
     autocomplete?: string;
     inputmode?: "decimal" | "text";
     list?: string;
+    required?: boolean;
   }>(),
   {
     success: "",
@@ -21,6 +22,7 @@ withDefaults(
     autocomplete: undefined,
     inputmode: "decimal",
     list: undefined,
+    required: true,
   },
 );
 
@@ -43,6 +45,7 @@ defineEmits<{ "update:modelValue": [value: string] }>();
         :value="modelValue"
         :aria-describedby="`${id}-description ${id}-message`"
         :aria-invalid="error ? 'true' : undefined"
+        :aria-required="required ? 'true' : undefined"
         :autocomplete="autocomplete"
         :inputmode="inputmode"
         :list="list"
@@ -58,7 +61,6 @@ defineEmits<{ "update:modelValue": [value: string] }>();
       :id="`${id}-message`"
       class="field-message"
       :class="{ 'is-error': error, 'is-success': !error && success }"
-      aria-live="polite"
     >
       <PhWarningCircle v-if="error" :size="16" aria-hidden="true" />
       <PhCheckCircle v-else-if="success" :size="16" aria-hidden="true" />
