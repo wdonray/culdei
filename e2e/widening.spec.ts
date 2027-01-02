@@ -29,6 +29,12 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   await expect(
     page.getByRole("link", { name: "Browse homes on Homes.com" }),
   ).toHaveAttribute("href", "https://www.homes.com/");
+  await expect(
+    page.getByRole("link", { name: "Realtor.com home page" }),
+  ).toHaveAttribute("href", "https://www.realtor.com/");
+  await expect(
+    page.getByText(/a Move Network home page\. Culdei is not affiliated/),
+  ).toBeVisible();
   await expect(page.getByText("Income margin of error: high")).toHaveCount(0);
   await expect(page.getByText(/mi from Hamburg/).first()).toBeVisible();
   await expect(

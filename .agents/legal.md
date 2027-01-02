@@ -18,7 +18,7 @@ Owns fair-housing, privacy, source-license, outbound-link, and claim guardrails.
 
 ## Settled rules
 
-Context never affects verdict, nearby order, alerts, pricing, or recommendations. No safety/school/diversity scores, grades, rankings, filters, or banned selling language. Outbound: Homes.com homepage plain text; Realtor.com homepage only after notice and attribution, notice not sent; exclude Zillow, Redfin, deep/filter/logo/branded links. No paid legal review; use free public data or link out.
+Context never affects verdict, nearby order, alerts, pricing, or recommendations. No safety/school/diversity scores, grades, rankings, filters, or banned selling language. Outbound: Homes.com homepage plain text; Realtor.com homepage only after notice and attribution (notice sent Jan 2, 2027 from contact@culdei.com; monitor for revocation, remove immediately on request); exclude Zillow, Redfin, deep/filter/logo/branded links. No paid legal review; use free public data or link out.
 
 ## Decision rights
 

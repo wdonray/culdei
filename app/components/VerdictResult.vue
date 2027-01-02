@@ -10,10 +10,6 @@ import {
 } from "~/components/icons";
 import type { CalculateResponse } from "#shared/contracts";
 import { freshnessLabel } from "#shared/freshness";
-import {
-  OUTBOUND_LINK_REL,
-  renderableListingLinks,
-} from "#shared/trust-contracts";
 import AxisBand from "~/components/AxisBand.vue";
 import NearbyCard from "~/components/NearbyCard.vue";
 import { formatMoney } from "~/composables/format";
@@ -34,9 +30,6 @@ import {
   type CashBand,
   type MonthlyBand,
 } from "~/composables/verdict";
-
-// Zero-link fallback: renders nothing if no listing link is allowed.
-const listingLink = renderableListingLinks()[0];
 
 const props = withDefaults(
   defineProps<{
@@ -1165,15 +1158,7 @@ function clearSaved(): void {
         >
           Show fewer places
         </button>
-        <p v-if="listingLink" class="share-note">
-          Culdei does not list homes.
-          <a :href="listingLink.url" target="_blank" :rel="OUTBOUND_LINK_REL"
-            >Browse homes on Homes.com<span class="sr-only">
-              (opens in new tab)</span
-            ></a
-          >. Culdei earns nothing from this link and has no partnership with
-          Homes.com.
-        </p>
+        <ListingLinks />
       </section>
       <p class="panel-next">
         <button

@@ -8,7 +8,8 @@ is not proven yet. See `docs/morning-report-2027-01-02.md`.
 **Not launch-ready.** culdei.com and www serve branch main since
 Jan 1, 2027 evening and every route is `noindex, nofollow`; domain
 connected is not a launch. No indexation, sitemap submission,
-Realtor notice, or spending is authorized by this checklist. Public launch requires
+spending is authorized by this checklist. Realtor prior notice
+was sent Jan 2, 2027 (below); that is not a launch. Public launch requires
 Donray approval after every Blocked item below clears or is
 explicitly accepted by him.
 
@@ -48,8 +49,8 @@ only Donray can clear it.
 
 | Item                                              | Status          | Evidence / next step                                                                                                                                               |
 | ------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Outbound-link matrix enforced in code             | Done            | Homes.com homepage plain text only; Zillow/Redfin/deep links rejected; zero-link fallback (#130)                                                                   |
-| Realtor.com link                                  | Donray decision | Gated off; homepage only after prior notice and attribution, notice not sent                                                                                       |
+| Outbound-link matrix enforced in code             | Done            | Homes.com and Realtor.com homepages plain text only with adjacent attribution; Zillow/Redfin/deep links rejected; zero-link fallback (#130) |
+| Realtor.com link                                  | Done            | Prior notice sent Jan 2, 2027, 10:45 AM EST from contact@culdei.com to Webmaster@move.com, verified in Sent; homepage plain-text link enabled with approved Move Network attribution, no affiliation/payment; monitor inbox, remove immediately on revocation (#130, docs/legal/realtor-notice-draft.md) |
 | Census/FHFA attribution next to figures           | Done            | Non-endorsement copy renders with real figures; rendering check fails closed (#130/#140)                                                                           |
 | Privacy / methodology / corrections copy truthful | Done            | Updated for live data, location button, aggregate analytics and error reports on (#136, #129)                                                                                              |
 | Terms operator and liability wording              | Blocked         | Terms published Jan 2, 2027: Donray Williams named individual operator in New Jersey (no home address), $100 liability cap with lawful carveouts, New Jersey law, no arbitration; same operator/contact line on Privacy. Pre-launch blocker: contact@culdei.com mailbox not yet active (Spacemail Pro $18.88/2 yr recommended, WorkMail closed to new customers, awaiting Donray spend approval); published placeholder states the address is not active and routes number/method errors to Corrections only. Activate mailbox, swap the one-line placeholder in app/data/site.ts, test send/reply before launch; one-hour NJ lawyer review still recommended (#136, docs/legal/dedicated-email-research.md) |
@@ -63,6 +64,7 @@ only Donray can clear it.
 | DynamoDB provisioned                | Done            | Table `culdei` us-east-1 on-demand, GSIs, PITR, deletion protection, TTL; snapshot v3 published, v2 is rollback (#141)          |
 | IAM least privilege, no access keys | Done            | `culdei-runtime` on the SSR compute role only; publisher policy unattached; no keys created                                     |
 | Budget and cost alerts              | Done            | Budget `culdei-cost` $5/month with 50/100/200% actual alerts to the owner email; alerts notify, they do not cap spend           |
+| Spacemail payment method                          | Blocked         | contact@culdei.com is on a Spaceship Spacemail Pro trial ($0 now, renews Feb 1, 2027 at $18.88/2 years, auto-renew on, no payment method added yet). Add a payment method before Feb 1, 2027 or the mailbox, Terms contact, and Realtor revocation inbox lapse |
 | CloudWatch capacity/5xx alarms      | Blocked         | Alarms applied Jan 2, 2027; SNS subscription confirmation pending, so notification delivery is not proven. Runbook: `docs/backend/cloudwatch-alarms.md` |
 | CSP report-only                     | Done            | `Content-Security-Policy-Report-Only` on every route, no report endpoint (collecting violations would be analytics); enforcing CSP is a later step after a clean report-only period |
 | Analytics / error reporting         | Done            | Same-origin analytics and client error reports enabled Jan 2, 2027 with Donray approval and privacy copy in the same change; no cookies/IDs, DNT/GPC honored client and server, events stored as DynamoDB day-partition items (400-day TTL), errors log-only; Sentry still off, no account (#129). Deployed runtime IAM policy must carry the `ANALYTICS#*` PutItem grant or event writes drop silently |
@@ -91,8 +93,10 @@ Nothing below is agent-decidable. Each needs Donray's explicit word.
    Spacemail Pro spend approval (`docs/legal/dedicated-email-research.md`),
    then mailbox activation and the one-line placeholder swap.
    Blocks the legalCopy gate until the mailbox is active and tested.
-5. **Realtor.com notice** (#130): approve sending prior notice;
-   homepage link only, with attribution. Notice not sent.
+5. **Spacemail payment method**: add before Feb 1, 2027
+   renewal ($18.88/2 years) or contact@culdei.com lapses.
+   Realtor notice itself is done: sent Jan 2, 2027, 10:45 AM
+   EST from contact@culdei.com, verified in Sent (#130).
 6. **SNS confirmation** (#129/#141): CloudWatch alarms are
    applied; confirm the SNS subscription from the owner inbox
    so alarm email actually arrives. Seed v3 is live and verified.

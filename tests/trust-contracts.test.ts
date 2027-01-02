@@ -37,16 +37,39 @@ function readTree(dir: string): string {
 }
 
 describe("outbound listing link matrix", () => {
-  it("renders only the Homes.com homepage today", () => {
+  it("renders Homes and Realtor homepages, plain text, after notice", () => {
     const links = renderableListingLinks();
-    expect(links.map((link) => link.id)).toEqual(["homes"]);
-    expect(links[0]?.url).toBe("https://www.homes.com/");
-    expect(links[0]?.presentation).toBe("plain-text");
-    expect(links[0]?.earnsRevenue).toBe(false);
+    expect(links.map((link) => link.id)).toEqual(["homes", "realtor"]);
+    expect(links.map((link) => link.url)).toEqual([
+      "https://www.homes.com/",
+      "https://www.realtor.com/",
+    ]);
+    for (const link of links) {
+      expect(link.presentation).toBe("plain-text");
+      expect(link.earnsRevenue).toBe(false);
+      expect(link.label.length).toBeGreaterThan(0);
+      expect(link.attribution.length).toBeGreaterThan(0);
+    }
+    const realtor = links[1]!;
+    expect(realtor.gate).toEqual({
+      noticeSent: true,
+      attributionReady: true,
+    });
+    expect(`${realtor.prefix} ${realtor.label}${realtor.attribution}`).toBe(
+      "External link: Realtor.com home page: a Move Network home " +
+        "page. Culdei is not affiliated with Realtor.com and " +
+        "receives no payment for this link.",
+    );
   });
 
-  it("keeps Realtor gated until notice and attribution both hold", () => {
-    expect(validateListingLink("https://www.realtor.com/")).toEqual({
+  it("keeps Realtor gated unless notice and attribution both hold", () => {
+    expect(validateListingLink("https://www.realtor.com/").ok).toBe(true);
+    const closed = LISTING_LINK_MATRIX.map((rule) =>
+      rule.id === "realtor"
+        ? { ...rule, gate: { noticeSent: false, attributionReady: false } }
+        : rule,
+    );
+    expect(validateListingLink("https://www.realtor.com/", closed)).toEqual({
       ok: false,
       issue: "gated-domain",
     });
@@ -109,8 +132,8 @@ describe("outbound listing link matrix", () => {
     // No hard-coded listing URL or excluded brand in the app tree;
     // the matrix in shared/ is the single source.
     expect(app).not.toContain("homes.com/");
+    expect(app).not.toContain("realtor.com/");
     const lower = app.toLowerCase();
-    expect(lower).not.toContain("realtor");
     expect(lower).not.toContain("zillow");
     expect(lower).not.toContain("redfin");
     expect(app).toContain("renderableListingLinks()");
@@ -121,9 +144,12 @@ describe("outbound listing link matrix", () => {
     for (const link of blankLinks) {
       expect(link).toMatch(/noopener noreferrer|OUTBOUND_LINK_REL/);
     }
-    expect(app.match(/opens in new tab/g)?.length).toBeGreaterThanOrEqual(
-      blankLinks.length,
-    );
+    // Literal warnings plus the shared NEW_TAB_WARNING constant,
+    // which ListingLinks renders once per link.
+    const warnings =
+      (app.match(/opens in new tab/g)?.length ?? 0) +
+      (app.match(/NEW_TAB_WARNING/g)?.length ?? 0);
+    expect(warnings).toBeGreaterThanOrEqual(blankLinks.length);
   });
 });
 

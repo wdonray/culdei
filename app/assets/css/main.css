@@ -996,6 +996,11 @@ a {
   line-height: var(--leading-small);
 }
 
+.listing-link {
+  display: block;
+  margin-top: 0.25rem;
+}
+
 .text-button {
   min-height: var(--target);
   border: 0;

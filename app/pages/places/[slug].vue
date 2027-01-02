@@ -2,10 +2,6 @@
 import { PhArrowRight, PhCopy } from "~/components/icons";
 import { DEFAULT_REQUEST, type CalculateResponse } from "#shared/contracts";
 import { freshnessLabel } from "#shared/freshness";
-import {
-  OUTBOUND_LINK_REL,
-  renderableListingLinks,
-} from "#shared/trust-contracts";
 import { formatMoney, parseMoneyInput } from "~/composables/format";
 import {
   budgetError as validateBudget,
@@ -19,9 +15,6 @@ import {
   placeSeo,
   placeShareText,
 } from "~/data/site";
-
-// Zero-link fallback: renders nothing if no listing link is allowed.
-const listingLink = renderableListingLinks()[0];
 
 const route = useRoute();
 const slug = typeof route.params.slug === "string" ? route.params.slug : "";
@@ -558,15 +551,7 @@ async function copyShareText(): Promise<void> {
           </template>
         </section>
 
-        <p v-if="listingLink" class="share-note place-outbound">
-          Culdei does not list homes.
-          <a :href="listingLink.url" target="_blank" :rel="OUTBOUND_LINK_REL"
-            >Browse homes on Homes.com<span class="sr-only">
-              (opens in new tab)</span
-            ></a
-          >. Culdei earns nothing from this link and has no partnership with
-          Homes.com.
-        </p>
+        <ListingLinks class="place-outbound" />
       </template>
     </div>
   </PageShell>

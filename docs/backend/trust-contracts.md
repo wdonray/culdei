@@ -2,16 +2,18 @@
 
 Jan 1, 2027 slice; corrections intake opened Jan 2, 2027.
 Machine-readable contracts live in `shared/trust-contracts.ts`
-and are enforced by `tests/trust-contracts.test.ts`. No Realtor
-notice was sent, no account or spending, Hamburg golden
-unchanged.
+and are enforced by `tests/trust-contracts.test.ts`. Realtor
+prior notice sent Jan 2, 2027, 10:45 AM EST from
+contact@culdei.com to Webmaster@move.com, verified in Sent
+(`docs/legal/realtor-notice-draft.md`); homepage link enabled
+with approved attribution. Hamburg golden unchanged.
 
 ## Decision table
 
 | Area | Decision | Who | Why | Implementation effect | Blockers |
 | --- | --- | --- | --- | --- | --- |
-| Listing links | Homes.com homepage plain generic text only | Legal + PM + Backend | Only link the matrix allows today; earns nothing, no partnership implied | Rendered from `renderableListingLinks()`; `rel="noopener noreferrer"`, new-tab warning for screen readers | None |
-| Realtor.com | Gated off | Legal | Homepage only after prior written notice plus attribution; notice not sent | Matrix rule with `noticeSent: false`; validator rejects the domain; never renders | Donray approval to send notice |
+| Listing links | Homes.com and Realtor.com homepages, plain text only | Legal + PM + Backend | Earns nothing, no partnership implied | Rendered from `renderableListingLinks()` via `ListingLinks.vue`; `rel="noopener noreferrer"`, new-tab warning for screen readers | None |
+| Realtor.com | Enabled Jan 2, 2027 | Legal | Homepage only after prior written notice plus attribution; notice sent 10:45 AM EST from contact@culdei.com, verified in Sent | Matrix gate `noticeSent: true, attributionReady: true`; exact approved attribution adjacent; revocable, remove immediately on request, monitor contact@culdei.com | Spacemail payment method before Feb 1, 2027 renewal or revocation inbox lapses |
 | Zillow / Redfin / deep links | Excluded | Legal | Matrix exclusion; deep, search, and filter links imply a listing product Culdei is not | Validator rejects excluded domains, any path/query/fragment, lookalike hosts | None |
 | Zero-link fallback | Empty render is valid | PM + Legal | A missing link beats a non-compliant one | Components render nothing when no rule is renderable | None |
 | Corrections intake | Open Jan 2, 2027 | Legal + PM + Backend | Never collect a report that cannot be stored; no personal data needed to fix a number | Form asks four fields only; route writes Dynamo status `new`, 180-day TTL, refuses before reading the body when storage is unconfigured | Weekly moderation staffing |

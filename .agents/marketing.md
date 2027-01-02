@@ -39,4 +39,4 @@ every route. Not a launch, not an SEO surface: do not submit sitemaps
 or promote the URL. No place is launch-ready: 31 proposed launch
 places with intros and SERP review done, four gates unsigned, 13
 reserves, Hamburg tool-only. Place pages are not published launch
-pages. Realtor notice not sent. Indexing waits for #142 and Donray.
+pages. Realtor notice sent Jan 2, 2027; homepage link live with attribution, no partnership implied. Indexing waits for #142 and Donray.
