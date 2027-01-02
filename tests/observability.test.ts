@@ -1,24 +1,36 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   analyticsAllowed,
   buildAnalyticsEvent,
+  buildClientErrorReport,
   buildErrorReport,
   createAnalyticsTransport,
   createErrorReporter,
+  createReportCap,
+  parseClientErrorReport,
+  privacyOptOut,
   routeClass,
   scrubString,
   scrubValue,
   sentryEnabled,
 } from "#shared/observability";
 import {
+  buildClientErrorLogLine,
   buildHealth,
   buildLogLine,
   COST_ALERTS,
   COST_TARGET_USD,
+  parseAnalyticsBody,
+  parseErrorBody,
   resolveRequestId,
 } from "../server/utils/observability";
+import { CuldeiRepository, InMemoryTransport } from "../server/utils/dynamo";
+import {
+  setRepositoryForTests,
+  storeAnalyticsEvent,
+} from "../server/utils/runtime-data";
 
 const SENTINEL_BUDGET = 987_654_321;
 const SENTINEL_CASH = 876_543_210;
@@ -102,6 +114,47 @@ describe("analytics consent and transport", () => {
     expect(
       analyticsAllowed({ enabled: true, endpoint: "http://x.example.com" }),
     ).toBe(false);
+  });
+
+  it("same-origin /api path allowed; protocol-relative and tricks rejected", () => {
+    expect(
+      analyticsAllowed({ enabled: true, endpoint: "/api/analytics" }),
+    ).toBe(true);
+    for (const endpoint of [
+      "//evil.example.com/api/analytics",
+      "/api",
+      "/analytics",
+      "/api/analytics?budget=1",
+      "/api/analytics#x",
+      "\\evil.example.com",
+      "http://culdei.com/api/analytics",
+      "javascript:alert(1)",
+    ]) {
+      expect(analyticsAllowed({ enabled: true, endpoint }), endpoint).toBe(
+        false,
+      );
+    }
+    expect(
+      analyticsAllowed({
+        enabled: true,
+        endpoint: "/api/analytics",
+        doNotTrack: true,
+      }),
+    ).toBe(false);
+    expect(
+      analyticsAllowed({
+        enabled: true,
+        endpoint: "/api/analytics",
+        globalPrivacyControl: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("server honors DNT/GPC headers", () => {
+    expect(privacyOptOut({ dnt: "1" })).toBe(true);
+    expect(privacyOptOut({ secGpc: "1" })).toBe(true);
+    expect(privacyOptOut({ dnt: "0", secGpc: "0" })).toBe(false);
+    expect(privacyOptOut({})).toBe(false);
   });
 
   it("payload has date only, no identifiers", () => {
@@ -277,15 +330,230 @@ describe("cost alerts as code", () => {
     expect(raw).not.toMatch(/\b\d{12}\b/);
   });
 
-  it("no DSN, endpoint, or SDK dependency in the repo config", () => {
+  it("same-origin analytics on, no DSN or SDK dependency in config", () => {
     const config = readFileSync(join(process.cwd(), "nuxt.config.ts"), "utf8");
     expect(config).toContain('sentryDsn: ""');
-    expect(config).toContain('analyticsEndpoint: ""');
-    expect(config).toContain("analyticsEnabled: false");
+    expect(config).toContain('analyticsEndpoint: "/api/analytics"');
+    expect(config).toContain("analyticsEnabled: true");
     const pkg = JSON.parse(
       readFileSync(join(process.cwd(), "package.json"), "utf8"),
     ) as { dependencies: Record<string, string> };
     expect(Object.keys(pkg.dependencies)).not.toContain("@sentry/nuxt");
     expect(Object.keys(pkg.dependencies)).not.toContain("@sentry/vue");
+  });
+});
+
+describe("same-origin intake parsers (#129)", () => {
+  it("analytics body re-validates and drops client date and sentinels", () => {
+    const result = parseAnalyticsBody(
+      JSON.stringify({
+        event: "result_view",
+        props: {
+          monthly_band: "stretch",
+          cash_band: "ready",
+          monthlyBudgetCents: SENTINEL_BUDGET,
+          place: SENTINEL_PLACE,
+        },
+        date: "1999-01-01",
+      }),
+    );
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        event: "result_view",
+        props: { monthly_band: "stretch", cash_band: "ready" },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain(String(SENTINEL_BUDGET));
+    expect(JSON.stringify(result)).not.toContain(SENTINEL_PLACE);
+  });
+
+  it("analytics body rejects unknown events, bad JSON, and oversize", () => {
+    expect(
+      parseAnalyticsBody('{"event":"free_form","props":{}}'),
+    ).toMatchObject({ ok: false, statusCode: 400 });
+    expect(parseAnalyticsBody("not json")).toMatchObject({
+      ok: false,
+      statusCode: 400,
+    });
+    expect(parseAnalyticsBody(undefined)).toMatchObject({
+      ok: false,
+      statusCode: 400,
+    });
+    expect(
+      parseAnalyticsBody(
+        JSON.stringify({
+          event: "page_view",
+          props: { route: "home" },
+          pad: "x".repeat(2_000),
+        }),
+      ),
+    ).toMatchObject({ ok: false, statusCode: 413 });
+  });
+
+  it("client error payload is type, scrubbed message, route class only", () => {
+    const payload = buildClientErrorReport(
+      new TypeError(
+        `failed for budget ${SENTINEL_BUDGET} at https://culdei.com/places/${SENTINEL_PLACE}?cash=${SENTINEL_CASH}`,
+      ),
+      `/places/${SENTINEL_PLACE}?budget=${SENTINEL_BUDGET}`,
+    );
+    expect(payload.type).toBe("TypeError");
+    expect(payload.route).toBe("place");
+    const json = JSON.stringify(payload);
+    expect(json).not.toContain(String(SENTINEL_BUDGET));
+    expect(json).not.toContain(String(SENTINEL_CASH));
+    expect(json).not.toContain(SENTINEL_PLACE);
+    expect(Object.keys(payload).sort()).toEqual(["message", "route", "type"]);
+  });
+
+  it("error body re-scrubs, validates type and route, drops extras", () => {
+    const result = parseErrorBody(
+      JSON.stringify({
+        type: "evil type with spaces",
+        message: `boom ${SENTINEL_BUDGET} a@b.example.com /places/${SENTINEL_PLACE}`,
+        route: "not-a-route",
+        stack: `at secret ${SENTINEL_PLACE}`,
+        url: `https://culdei.com/places/${SENTINEL_PLACE}`,
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.value.type).toBe("Error");
+      expect(result.value.route).toBe("other");
+      const json = JSON.stringify(result.value);
+      expect(json).not.toContain(String(SENTINEL_BUDGET));
+      expect(json).not.toContain(SENTINEL_PLACE);
+      expect(json).not.toContain("a@b.example.com");
+      expect(json).not.toContain("stack");
+    }
+    expect(parseClientErrorReport({ message: "" })).toBeNull();
+    expect(parseClientErrorReport(null)).toBeNull();
+    expect(
+      parseErrorBody(JSON.stringify({ message: "x".repeat(3_000) })),
+    ).toMatchObject({ ok: false, statusCode: 413 });
+  });
+
+  it("client error log line is single-line JSON with no identifiers", () => {
+    const line = buildClientErrorLogLine(
+      { type: "TypeError", message: "boom", route: "place" },
+      "req-12345678",
+      new Date("2027-01-02T00:00:00Z"),
+    );
+    expect(line).not.toContain("\n");
+    const parsed = JSON.parse(line) as {
+      level: string;
+      event: string;
+      fields: Record<string, string>;
+    };
+    expect(parsed.level).toBe("error");
+    expect(parsed.event).toBe("client.error");
+    expect(parsed.fields).toEqual({
+      errorType: "TypeError",
+      message: "boom",
+      routeClass: "place",
+    });
+    expect(line).not.toContain("userAgent");
+  });
+
+  it("report cap admits five per session and no more", () => {
+    const admit = createReportCap(5);
+    expect([admit(), admit(), admit(), admit(), admit()]).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(admit()).toBe(false);
+  });
+});
+
+describe("privacy copy matches enabled analytics (#129)", () => {
+  it("names what is counted, opt-outs, expiry, and error reports", () => {
+    const site = readFileSync(join(process.cwd(), "app/data/site.ts"), "utf8");
+    const section = site.slice(
+      site.indexOf("Appearance and analytics"),
+      site.indexOf("Hosting and rate limits"),
+    );
+    expect(section).toContain("counts a few things in aggregate");
+    expect(section).toContain(
+      "no cookies, no visitor ID, and no fingerprinting",
+    );
+    expect(section).toContain("never part of a count");
+    expect(section).toContain("expire after 400 days");
+    expect(section).toContain("Do Not Track or Global Privacy Control");
+    expect(section).toContain("short error report");
+    expect(section).not.toContain("off by default");
+    expect(section).not.toContain("\u2014");
+  });
+});
+
+describe("analytics storage (#129)", () => {
+  afterEach(() => setRepositoryForTests(null));
+
+  it("stores event items by server day; unconfigured stores nothing", async () => {
+    setRepositoryForTests(null);
+    expect(
+      await storeAnalyticsEvent({
+        event: "page_view",
+        props: { route: "home" },
+      }),
+    ).toBe(false);
+    const transport = new InMemoryTransport();
+    setRepositoryForTests(new CuldeiRepository(transport));
+    const now = new Date("2027-01-02T12:00:00Z");
+    expect(
+      await storeAnalyticsEvent(
+        {
+          event: "result_view",
+          props: { monthly_band: "stretch", cash_band: "ready" },
+        },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      await storeAnalyticsEvent(
+        {
+          event: "result_view",
+          props: { monthly_band: "stretch", cash_band: "ready" },
+        },
+        now,
+      ),
+    ).toBe(true);
+    const rows = await transport.query("ANALYTICS#2027-01-02");
+    expect(rows).toHaveLength(2); // same-ms events never overwrite
+    expect(rows[0]?.itemType).toBe("analytics-event");
+    expect(rows[0]?.sk).toMatch(/^EVENT#2027-01-02T12:00:00\.000Z#/);
+    expect(rows[0]?.expiresAt).toBe(
+      Math.floor(now.getTime() / 1000) + 400 * 24 * 3600,
+    );
+  });
+
+  it("intake routes are private, rate limited, and opt-out aware", () => {
+    const config = readFileSync(join(process.cwd(), "nuxt.config.ts"), "utf8");
+    expect(config).toContain('"/api/analytics"');
+    expect(config).toContain('"/api/errors"');
+    const analytics = readFileSync(
+      join(process.cwd(), "server/api/analytics.ts"),
+      "utf8",
+    );
+    expect(analytics).toContain('consumeRateLimit(event, "analytics")');
+    expect(analytics).toContain("privacyOptOut");
+    expect(analytics).toContain("storeAnalyticsEvent");
+    const errors = readFileSync(
+      join(process.cwd(), "server/api/errors.ts"),
+      "utf8",
+    );
+    expect(errors).toContain('consumeRateLimit(event, "errors")');
+    expect(errors).toContain("buildClientErrorLogLine");
+    expect(errors).not.toContain("storeAnalyticsEvent");
+    const plugin = readFileSync(
+      join(process.cwd(), "app/plugins/error-reporting.client.ts"),
+      "utf8",
+    );
+    expect(plugin).toContain("errorHandler");
+    expect(plugin).toContain("unhandledrejection");
+    expect(plugin).toContain("createReportCap(5)");
   });
 });

@@ -32,6 +32,7 @@
  * rather than scanned.
  */
 import {
+  analyticsEventItem,
   correctionItem,
   CuldeiRepository,
   itemToPlace,
@@ -71,6 +72,7 @@ import {
   attributionContract,
   type CorrectionReport,
 } from "#shared/trust-contracts";
+import type { AnalyticsEvent } from "#shared/observability";
 
 export interface RuntimeDataConfig {
   tableName: string;
@@ -1064,6 +1066,32 @@ export async function storeCorrectionReport(
   const suffix = Math.random().toString(36).slice(2, 10);
   await repo.putItem(
     correctionItem(report, `${now.toISOString()}#${suffix}`, now),
+  );
+  return true;
+}
+
+/**
+ * Store one analytics event (#129): day partition from the server
+ * clock, enum props only, 400-day TTL. Returns false when storage
+ * is unconfigured; throws on write failure. The route drops either
+ * outcome silently with 204: analytics must never break the page,
+ * and a dropped event is never claimed as stored.
+ */
+export async function storeAnalyticsEvent(
+  event: AnalyticsEvent,
+  now = new Date(),
+): Promise<boolean> {
+  const repo = repository();
+  if (!repo) return false;
+  const suffix = Math.random().toString(36).slice(2, 10);
+  await repo.putItem(
+    analyticsEventItem(
+      event,
+      now.toISOString().slice(0, 10),
+      now.toISOString(),
+      suffix,
+      now,
+    ),
   );
   return true;
 }

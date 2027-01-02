@@ -51,7 +51,7 @@ only Donray can clear it.
 | Outbound-link matrix enforced in code             | Done            | Homes.com homepage plain text only; Zillow/Redfin/deep links rejected; zero-link fallback (#130)                                                                   |
 | Realtor.com link                                  | Donray decision | Gated off; homepage only after prior notice and attribution, notice not sent                                                                                       |
 | Census/FHFA attribution next to figures           | Done            | Non-endorsement copy renders with real figures; rendering check fails closed (#130/#140)                                                                           |
-| Privacy / methodology / corrections copy truthful | Done            | Updated for live data, location button, analytics off (#136, PR #200)                                                                                              |
+| Privacy / methodology / corrections copy truthful | Done            | Updated for live data, location button, aggregate analytics and error reports on (#136, #129)                                                                                              |
 | Terms operator and liability wording              | Donray decision | Truthful but thin; operator/contact and liability terms are Donray/legal calls, not invented (#136)                                                                |
 | Corrections intake open                           | Done            | Four-field form live, Dynamo status `new` with 180-day TTL, rate limited, no contact fields; weekly moderation runbook in `docs/backend/trust-contracts.md` (#130) |
 | Fair-housing guardrails                           | Done            | No scores, grades, rankings, or demographic/crime/school fields; nearby orders by cost and distance only, banned-field tests (#128)                                |
@@ -65,7 +65,7 @@ only Donray can clear it.
 | Budget and cost alerts              | Done            | Budget `culdei-cost` $5/month with 50/100/200% actual alerts to the owner email; alerts notify, they do not cap spend           |
 | CloudWatch capacity/5xx alarms      | Blocked         | Alarms applied Jan 2, 2027; SNS subscription confirmation pending, so notification delivery is not proven. Runbook: `docs/backend/cloudwatch-alarms.md` |
 | CSP report-only                     | Done            | `Content-Security-Policy-Report-Only` on every route, no report endpoint (collecting violations would be analytics); enforcing CSP is a later step after a clean report-only period |
-| Analytics / error reporting         | Donray decision | Built, off by default, no endpoint or DSN; enabling needs approval plus privacy-copy update (#129)                              |
+| Analytics / error reporting         | Done            | Same-origin analytics and client error reports enabled Jan 2, 2027 with Donray approval and privacy copy in the same change; no cookies/IDs, DNT/GPC honored client and server, events stored as DynamoDB day-partition items (400-day TTL), errors log-only; Sentry still off, no account (#129). Deployed runtime IAM policy must carry the `ANALYTICS#*` PutItem grant or event writes drop silently |
 | CI gates every PR                   | Done            | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green through PR #228                                      |
 | Accessibility automated checks      | Done            | Axe zero on all routes, 390px and 320px reflow pinned (#137)                                                                    |
 | Manual screen-reader journey        | Blocked         | Script ready (`docs/design/manual-screen-reader-journey.md`); VoiceOver/NVDA pass on real assistive technology still owed (#137) |
@@ -88,16 +88,14 @@ Nothing below is agent-decidable. Each needs Donray's explicit word.
    legal's; agents must not invent it. Blocks the legalCopy gate.
 5. **Realtor.com notice** (#130): approve sending prior notice;
    homepage link only, with attribution. Notice not sent.
-6. **Analytics / error reporting** (#129): approve enabling and the
-   provider/account; privacy copy updates in the same change.
-7. **SNS confirmation** (#129/#141): CloudWatch alarms are
+6. **SNS confirmation** (#129/#141): CloudWatch alarms are
    applied; confirm the SNS subscription from the owner inbox
    so alarm email actually arrives. Seed v3 is live and verified.
-8. **Manual screen-reader pass** (#137): human tester on real
+7. **Manual screen-reader pass** (#137): human tester on real
    VoiceOver/NVDA using the script in docs/design.
-9. **Price-tier classification** (#187): user scenario that may
+8. **Price-tier classification** (#187): user scenario that may
    affect the verdict, or context that never does. Blocks wiring.
-10. **Future versions** (#143-#145): V1.x compare, V2 accounts and
+9. **Future versions** (#143-#145): V1.x compare, V2 accounts and
     email, V3 monetization. Money and identity gates, not MVP.
     Decision table and measurable gates: `docs/evidence/future-gates.md`.
 

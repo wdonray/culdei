@@ -1,16 +1,19 @@
 # Observability, analytics, errors, cost alerts (#129)
 
-Jan 1, 2027 slice. Everything here is built locally and **off by
-default**: no analytics endpoint, no Sentry DSN, no account, no
-spending, no visual change, Hamburg sample unchanged. Enabling any
-transport in production requires Donray approval plus the
-privacy-copy update below; AWS alarms apply only at #141
-provisioning.
+Enabled Jan 2, 2027 with Donray approval (#129): same-origin
+analytics and client error reporting are **on**, with the privacy
+copy updated in the same change. No third-party tracker, no Sentry
+account or DSN, no new spending, no visual change, Hamburg golden
+and empty start unchanged. Kill switch:
+`NUXT_PUBLIC_ANALYTICS_ENABLED=false` stops client analytics;
+error reporting honors DNT/GPC only.
 
 Code: `shared/observability.ts` (taxonomy, scrubbers, error shape),
 `app/composables/useAnalytics.ts` (client transport),
-`server/utils/observability.ts` (logs, request id, health, cost
-thresholds), `server/api/health.ts`, definitions in
+`app/plugins/error-reporting.client.ts` (Vue/window error capture),
+`server/api/analytics.ts` and `server/api/errors.ts` (intake),
+`server/utils/observability.ts` (intake parsers, logs, request id,
+health, cost thresholds), `server/api/health.ts`, definitions in
 `docs/backend/cost-alerts.json`. Tests:
 `tests/observability.test.ts` (sentinel values asserted absent) and
 the health case in `e2e/api-contract.spec.ts`.
@@ -34,47 +37,73 @@ in, which is stronger than scrubbing them out afterwards.
 
 Payload: event, enum props, calendar date. No user or session id,
 no cookie, no user agent, no referrer, no screen size, no slug,
-no query. Aggregation is daily counters, matching the DynamoDB
-`ANALYTICS#<date>` aggregate design (400-day TTL), so the preferred
-transport at launch is a same-origin counter endpoint, not a
-third-party tracker.
+no query. Transport is same-origin `POST /api/analytics`
+(`analyticsEnabled: true`, `analyticsEndpoint: "/api/analytics"` in
+`nuxt.config.ts`; `analyticsAllowed` accepts a same-origin
+`/api/...` path or an HTTPS endpoint and rejects protocol-relative
+and plain-HTTP endpoints).
+
+The server re-validates through the allowlist, ignores the client
+date, stamps its own day, and stores one DynamoDB item per event:
+pk `ANALYTICS#<date>`, sk `EVENT#<iso>#<rand>`, itemType
+`analytics-event`, event plus enum props, 400-day TTL. The runtime
+IAM policy denies UpdateItem, so there are no atomic counters;
+counts are a Query over the day partition later. The deployed
+runtime policy must carry the `ANALYTICS#*` PutItem grant now in
+`docs/backend/iam/runtime-policy.json`; until it does, writes are
+denied and the route drops the event with 204. Unconfigured or
+failing storage also returns 204 and stores nothing: analytics
+never breaks the page and a dropped event is never claimed as
+stored. Intake is POST-only JSON, 1 KB body cap, rate limited
+(120 burst, 2/s refill per client).
 
 Consent posture: with no identifiers or fingerprinting there is
 nothing to banner, but DNT (`navigator.doNotTrack`) and GPC
-(`navigator.globalPrivacyControl`) are honored as opt-outs, and
-transport requires both an explicit enabled flag and an HTTPS
-endpoint (`NUXT_PUBLIC_ANALYTICS_ENABLED`,
-`NUXT_PUBLIC_ANALYTICS_ENDPOINT`). Before enabling: Privacy page
-gains a plain section naming what is counted, that bands are
-aggregate-only, and the DNT/GPC opt-out; result bands derive from
-the user's numbers, so that disclosure is not optional.
+(`navigator.globalPrivacyControl`) are honored as opt-outs on the
+client, and the server honors `dnt: 1` / `sec-gpc: 1` headers
+again by dropping the event with 204. The Privacy page names what
+is counted, that bands are aggregate-only, and the DNT/GPC
+opt-out; result bands derive from the user's numbers, so that
+disclosure is not optional.
 
 ## Error reporting
 
-Sentry-shaped events built locally, no SDK dependency: the official
-SDK would spend a large share of the 150 KB gzip client budget
-(#139) to send errors from a site with no account yet. The reporter
-is disabled without a valid DSN (`NUXT_SENTRY_DSN`), samples errors
-only (no tracing, no session replay), tags release
-(`NUXT_RELEASE`) and route class, and structurally omits request
-headers, body, cookies, and user. URLs reduce to origin plus route
-class; messages and extras pass the shared scrubber (sensitive
-keys at any depth, emails, long digit runs, URL query/hash).
+Sentry stays off: no account, no DSN (`NUXT_SENTRY_DSN` empty), no
+SDK dependency. The official SDK would spend a large share of the
+150 KB gzip client budget (#139) to send errors from a site with
+no account. The Sentry-shaped builder and injected-sender reporter
+remain in `shared/observability.ts` for a future account decision.
 
-Source-map plan at enable time: upload maps from CI with the
-release tag, keep maps out of the public bundle, verify one test
-error symbolicates without exposing source publicly. Provider
-monthly event cap and sample rate are set before the DSN goes in,
-not after the first bill.
+What runs instead, enabled Jan 2, 2027: a client plugin
+(`app/plugins/error-reporting.client.ts`) wraps the Vue error
+handler and listens for window `error` and `unhandledrejection`,
+honors DNT/GPC, caps reports at 5 per session, and posts
+`{type, message, route}` to same-origin `POST /api/errors`. Type
+and scrubbed message come from the shared error-report builder;
+route is the route class only. No stack, URL slug or query, user
+agent, or identifier is sent.
+
+The server re-scrubs and re-validates (type pattern, route-class
+enum, message scrubbed again), then writes one structured
+single-line JSON log entry (`client.error`) for CloudWatch and
+stores nothing else. No IP or user agent is logged. Intake is
+POST-only JSON, 2 KB body cap, rate limited (30 burst, 30/min
+refill per client), and DNT/GPC headers drop the report with 204.
+
+If a Sentry account is ever approved: upload source maps from CI
+with the release tag, keep maps out of the public bundle, verify
+one test error symbolicates without exposing source publicly, and
+set the provider monthly event cap and sample rate before the DSN
+goes in, not after the first bill.
 
 ## Server logs and health
 
 Single-line JSON, allowlisted fields: timestamp, level, event,
 request id, route class, status, duration. No IP, user agent,
 query, headers, or body. Inbound `x-request-id` is honored only
-when well-formed; arbitrary header text is never reflected. The API
-routes still log nothing by default; the logger exists so future
-logging inherits the scrubber instead of inventing its own.
+when well-formed; arbitrary header text is never reflected. The
+only route that logs is `/api/errors` (one `client.error` line per
+accepted report); every other API route logs nothing.
 
 `GET /api/health` is liveness only: status, release, time,
 `dataMode` (`live` when the published snapshot resolves,
@@ -104,10 +133,10 @@ identifiers live in the repo.
 
 | Decision | Who | Why | Implementation effect | Blockers |
 | --- | --- | --- | --- | --- |
-| Allowlist taxonomy, enum props, date-only payload | Backend + Legal + Marketing | Counts marketing needs (funnel, tabs, share) without finance or identity leakage | `buildAnalyticsEvent` drops everything else; sentinel tests | Privacy copy + Donray approval before enabling |
-| No cookies/ids/fingerprinting; honor DNT/GPC; no banner | Legal + PM | Nothing to consent to, opt-outs still respected | `analyticsAllowed` gate; transport off by default | Revisit if any identifier is ever proposed |
-| Aggregate daily counters over third-party tracker | Backend + Marketing | DynamoDB aggregate design already exists; no new vendor or account | Taxonomy matches `ANALYTICS#<date>` counters | Counter endpoint at display/Dynamo gate |
-| No Sentry SDK; local Sentry-shaped builder, injected sender | Backend + PM | SDK payload vs #139 budget; no account exists | Reporter disabled without DSN; scrubbing contract pinned | Account, DSN, source-map upload, event cap |
-| Logs allowlisted, routes log nothing by default | Backend + Legal | Budget/cash must never appear in logs | JSON builder + scrubber ready; no new log volume | Log retention decision at provisioning |
+| Allowlist taxonomy, enum props, date-only payload | Backend + Legal + Marketing | Counts marketing needs (funnel, tabs, share) without finance or identity leakage | `buildAnalyticsEvent` drops everything else; sentinel tests | Done Jan 2, 2027: privacy copy updated, Donray approved |
+| No cookies/ids/fingerprinting; honor DNT/GPC; no banner | Legal + PM | Nothing to consent to, opt-outs still respected | `analyticsAllowed` gate; DNT/GPC honored client and server | Revisit if any identifier is ever proposed |
+| Same-origin event items over third-party tracker | Backend + Marketing | No new vendor or account; runtime IAM denies UpdateItem, so no atomic counters | `POST /api/analytics` stores `ANALYTICS#<date>` / `EVENT#...` items, counted by Query | Deployed runtime policy must carry the `ANALYTICS#*` PutItem grant |
+| No Sentry SDK or account; same-origin error log | Backend + PM | SDK payload vs #139 budget; no account exists | Client plugin posts scrubbed type/message/route class to `/api/errors`; one CloudWatch log line, nothing stored | Sentry only on a future account decision: DSN, source-map upload, event cap |
+| Logs allowlisted; only `/api/errors` logs | Backend + Legal | Budget/cash must never appear in logs | JSON builder + scrubber; one `client.error` line per report | Log retention follows the platform default |
 | Health reports data mode truthfully | Backend + PM | Liveness must not disguise sample data as live | `/api/health` contract + e2e | None |
 | Cost alerts as definitions only | Backend + PM | $5 target with no spend cap needs early warning | Budgets applied; alarms JSON + apply runbook, thresholds test-pinned | SNS topic creation at apply time |

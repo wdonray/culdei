@@ -26,6 +26,14 @@ const LIMITS = {
   // Corrections intake (#130): a person reports an error rarely.
   // 5/hour per client bounds spam without blocking a real report.
   corrections: CORRECTION_RATE_LIMIT,
+  // Analytics (#129): page views plus tab/share events from one
+  // visitor are a handful a minute; 120 burst, 2/s refill bounds a
+  // script without dropping real counts.
+  analytics: { capacity: 120, refillPerSecond: 2 },
+  // Client error reports (#129): the client caps itself at 5 per
+  // session; 30 burst, 30/min refill bounds a broken page or a
+  // script flooding the log.
+  errors: { capacity: 30, refillPerSecond: 0.5 },
 } as const;
 
 const limiters = {
@@ -43,6 +51,16 @@ const limiters = {
   correctionsUnknown: new TokenBucketLimiter({
     capacity: LIMITS.corrections.capacity * 10,
     refillPerSecond: LIMITS.corrections.refillPerSecond * 10,
+  }),
+  analytics: new TokenBucketLimiter(LIMITS.analytics),
+  analyticsUnknown: new TokenBucketLimiter({
+    capacity: LIMITS.analytics.capacity * 10,
+    refillPerSecond: LIMITS.analytics.refillPerSecond * 10,
+  }),
+  errors: new TokenBucketLimiter(LIMITS.errors),
+  errorsUnknown: new TokenBucketLimiter({
+    capacity: LIMITS.errors.capacity * 10,
+    refillPerSecond: LIMITS.errors.refillPerSecond * 10,
   }),
 };
 

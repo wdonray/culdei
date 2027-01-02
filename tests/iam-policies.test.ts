@@ -57,8 +57,16 @@ describe("IAM policy documents", () => {
     const puts = load("runtime-policy.json").filter(
       (s) => s.Effect === "Allow" && s.Action?.includes("dynamodb:PutItem"),
     );
-    // Analytics is held and has no writer; no grant until enabled.
-    expect(puts.flatMap(leadingKeys)).toEqual(["CORRECTION#*"]);
+    // Analytics enabled Jan 2, 2027 (#129): event writes under
+    // ANALYTICS#* only. UpdateItem stays denied by the ceiling, so
+    // counts are event items, never atomic counters.
+    expect(puts.flatMap(leadingKeys).sort()).toEqual([
+      "ANALYTICS#*",
+      "CORRECTION#*",
+    ]);
+    for (const statement of puts) {
+      expect(statement.Action).not.toContain("dynamodb:UpdateItem");
+    }
   });
 
   it("publisher cannot write corrections or analytics", () => {
