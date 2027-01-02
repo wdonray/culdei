@@ -96,6 +96,7 @@ onMounted(() => {
           :aria-current="route.path === '/methodology' ? 'page' : undefined"
           >How it works</a
         >
+        <AppearanceSegmented v-model="appearance" />
       </nav>
     </header>
 
@@ -121,7 +122,6 @@ onMounted(() => {
           <a href="/licenses.txt">Licenses</a>
         </nav>
       </div>
-      <AppearanceSegmented v-model="appearance" />
     </footer>
   </div>
 </template>

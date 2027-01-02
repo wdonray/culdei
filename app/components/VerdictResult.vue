@@ -10,7 +10,6 @@ import {
 } from "~/components/icons";
 import type { CalculateResponse, PriceTierId } from "#shared/contracts";
 import { freshnessLabel } from "#shared/freshness";
-import AxisBand from "~/components/AxisBand.vue";
 import NearbyCard from "~/components/NearbyCard.vue";
 import { formatMoney } from "~/composables/format";
 import { track } from "~/composables/useAnalytics";
@@ -316,6 +315,17 @@ const percentOver = computed(() => {
   return `${Math.abs(ratio * 100).toFixed(1)}% ${ratio >= 0 ? "over" : "under"}`;
 });
 
+const monthlyScale = computed(() =>
+  Math.max(props.result.owningMonthlyCents, props.result.monthlyBudgetCents, 1),
+);
+const cashScale = computed(() =>
+  Math.max(props.result.cashCents, props.result.minimumCashCents, 1),
+);
+const pct = (v: number, scale: number) =>
+  `${Math.min(100, Math.max(0, (v / scale) * 100))}%`;
+const cashSpare = computed(() =>
+  Math.max(0, props.result.cashCents - props.result.minimumCashCents),
+);
 const axes = computed(() => [
   {
     id: "monthly",
@@ -348,7 +358,7 @@ const axes = computed(() => [
     marker:
       props.result.cashGapCents > 0
         ? `${formatMoney(props.result.cashGapCents)} gap`
-        : "Cash covers it",
+        : `Your ${formatMoney(props.result.cashCents)} covers ${formatMoney(props.result.minimumCashCents)} needed`,
   },
 ]);
 
@@ -367,13 +377,13 @@ const lenderRows = computed<BreakdownRow[]>(() => {
       cents: b.principalAndInterestCents,
       note:
         props.result.priceSource === "yours"
-          ? `Your price ${formatMoney(props.result.priceCents)}. Rate in assumptions.`
+          ? `Your price ${formatMoney(props.result.priceCents)}. Rate in Adjust estimate.`
           : activeTier.value !== "typical"
-            ? `${activeTier.value === "lower" ? "Lower-priced" : "Higher-priced"} homes modeled price ${formatMoney(props.result.priceCents)}. Rate in assumptions.`
+            ? `${activeTier.value === "lower" ? "Lower-priced" : "Higher-priced"} homes modeled price ${formatMoney(props.result.priceCents)}. Rate in Adjust estimate.`
             : props.result.place.priceRangeLowCents !== null &&
                 props.result.place.priceRangeHighCents !== null
-              ? `Modeled price ${formatMoney(props.result.priceCents)} (survey range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
-              : `Sample modeled price ${formatMoney(props.result.priceCents)}, not a listing. Rate in assumptions.`,
+              ? `Modeled price ${formatMoney(props.result.priceCents)} (survey range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in Adjust estimate.`
+              : `Sample modeled price ${formatMoney(props.result.priceCents)}, not a listing. Rate in Adjust estimate.`,
       tone: "teal",
     },
     {
@@ -630,7 +640,7 @@ function clearSaved(): void {
       <p class="price-tier-helper">{{ tierHelper }}</p>
     </div>
     <p v-else-if="tiers" class="price-tier-status">
-      Using your price. Clear it in Assumptions to compare price levels.
+      Using your price. Clear it in Adjust estimate to compare price levels.
     </p>
     <h2
       id="verdict-heading"
@@ -649,28 +659,46 @@ function clearSaved(): void {
       <strong>{{ formatMoney(result.owningMonthlyCents) }} per month</strong>
       before utilities.
       <strong v-if="result.monthlyDeltaCents > 0">
-        {{ formatMoney(result.monthlyDeltaCents) }} over budget.
+        {{ formatMoney(result.monthlyDeltaCents) }} over your
+        {{ formatMoney(result.monthlyBudgetCents) }} budget.
       </strong>
       <strong v-else-if="result.monthlyDeltaCents < 0">
-        {{ formatMoney(-result.monthlyDeltaCents) }} under budget.
+        {{ formatMoney(-result.monthlyDeltaCents) }} under your
+        {{ formatMoney(result.monthlyBudgetCents) }} budget.
       </strong>
       <strong v-else>Right at budget.</strong>
       <template v-if="result.cashGapCents > 0">
         <strong>{{ formatMoney(result.cashGapCents) }} cash gap.</strong>
       </template>
       <template v-else>
-        Cash covers
-        <strong>{{ formatMoney(result.minimumCashCents) }} needed.</strong>
+        Your {{ formatMoney(result.cashCents) }} cash covers the
+        <strong>{{ formatMoney(result.minimumCashCents) }} needed</strong>,
+        {{ formatMoney(cashSpare) }} to spare.
       </template>
     </p>
 
+    <div class="recap-strip">
+      <p>
+        <strong>Your numbers:</strong> {{ result.place.name }},
+        {{ result.place.state }} · Budget
+        {{ formatMoney(result.monthlyBudgetCents) }}/mo · Cash
+        {{ formatMoney(result.cashCents) }}
+      </p>
+      <span class="recap-actions"
+        ><a href="#check-place" @click="focusTarget('place')">Edit numbers</a
+        ><slot name="assumptions"
+      /></span>
+    </div>
     <Callout v-if="dirty" variant="warning">
       <p>
         <strong>Your numbers changed.</strong> Previous result.
         <a href="#check-place" @click="focusTarget('place')">Update it</a>.
       </p>
     </Callout>
-    <p class="next-step">
+    <p
+      v-if="result.cashGapCents > 0 || result.monthlyDeltaCents > 0"
+      class="next-step"
+    >
       <strong>Next:</strong> {{ directive }}
       <a href="#check-place" @click="focusTarget('place')">Change numbers</a>.
     </p>
@@ -691,7 +719,54 @@ function clearSaved(): void {
             :class="`tile-verdict tone-${monthly === 'comfortable' ? 'teal' : 'clay'}`"
             >{{ MONTHLY_LABELS[monthly] }}</span
           >
-          · {{ formatMoney(result.monthlyBudgetCents) }} budget
+          <template v-if="result.monthlyDeltaCents > 0"
+            >· {{ formatMoney(result.monthlyDeltaCents) }} over your
+            {{ formatMoney(result.monthlyBudgetCents) }} budget</template
+          >
+          <template v-else-if="result.monthlyDeltaCents < 0"
+            >· {{ formatMoney(-result.monthlyDeltaCents) }} under your
+            {{ formatMoney(result.monthlyBudgetCents) }} budget</template
+          >
+          <template v-else
+            >· right at your
+            {{ formatMoney(result.monthlyBudgetCents) }} budget</template
+          >
+        </span>
+        <span
+          class="relation"
+          role="meter"
+          aria-label="Monthly cost against your budget"
+          :aria-valuemin="0"
+          :aria-valuemax="monthlyScale"
+          :aria-valuenow="result.owningMonthlyCents"
+          :aria-valuetext="`${formatMoney(result.owningMonthlyCents)} a month against your ${formatMoney(result.monthlyBudgetCents)} budget`"
+        >
+          <span
+            class="relation-fill"
+            :style="{
+              width: pct(
+                Math.min(result.owningMonthlyCents, result.monthlyBudgetCents),
+                monthlyScale,
+              ),
+            }"
+          />
+          <span
+            v-if="result.monthlyDeltaCents > 0"
+            class="relation-over"
+            :style="{
+              left: pct(result.monthlyBudgetCents, monthlyScale),
+              width: pct(result.monthlyDeltaCents, monthlyScale),
+            }"
+          />
+          <span
+            class="relation-tick"
+            :style="{ left: pct(result.monthlyBudgetCents, monthlyScale) }"
+          />
+          <span
+            class="relation-label"
+            :style="{ left: pct(result.monthlyBudgetCents, monthlyScale) }"
+            >Your budget {{ formatMoney(result.monthlyBudgetCents) }}</span
+          >
         </span>
       </button>
       <button
@@ -705,18 +780,56 @@ function clearSaved(): void {
         <strong v-if="result.cashGapCents > 0">
           {{ formatMoney(result.cashGapCents) }} gap
         </strong>
-        <strong v-else
-          >{{ formatMoney(result.minimumCashCents) }} needed</strong
-        >
+        <strong v-else>{{ formatMoney(cashSpare) }} above needed</strong>
         <span>
           <span
             :class="`tile-verdict tone-${cash === 'ready' ? 'teal' : 'clay'}`"
             >{{ CASH_LABELS[cash] }}</span
           >
-          <template v-if="result.cashGapCents > 0">
-            · {{ formatMoney(result.minimumCashCents) }} needed
-          </template>
-          <template v-else>· covers it</template>
+          <template v-if="result.cashGapCents > 0"
+            >· you have {{ formatMoney(result.cashCents) }},
+            {{ formatMoney(result.minimumCashCents) }} needed</template
+          >
+          <template v-else
+            >· you have {{ formatMoney(result.cashCents) }},
+            {{ formatMoney(result.minimumCashCents) }} needed</template
+          >
+        </span>
+        <span
+          class="relation"
+          role="meter"
+          aria-label="Your cash against cash needed"
+          :aria-valuemin="0"
+          :aria-valuemax="cashScale"
+          :aria-valuenow="result.cashCents"
+          :aria-valuetext="`You have ${formatMoney(result.cashCents)}, ${formatMoney(result.minimumCashCents)} needed`"
+        >
+          <span
+            class="relation-fill"
+            :style="{
+              width: pct(
+                Math.min(result.cashCents, result.minimumCashCents),
+                cashScale,
+              ),
+            }"
+          />
+          <span
+            v-if="result.cashGapCents > 0"
+            class="relation-gap"
+            :style="{
+              left: pct(result.cashCents, cashScale),
+              width: pct(result.cashGapCents, cashScale),
+            }"
+          />
+          <span
+            class="relation-tick"
+            :style="{ left: pct(result.minimumCashCents, cashScale) }"
+          />
+          <span
+            class="relation-label"
+            :style="{ left: pct(result.minimumCashCents, cashScale) }"
+            >Needed {{ formatMoney(result.minimumCashCents) }}</span
+          >
         </span>
       </button>
     </div>
@@ -766,7 +879,6 @@ function clearSaved(): void {
       :hidden="activeTab !== 'breakdown'"
       @beforematch="selectTab('breakdown')"
     >
-      <AxisBand v-if="axes[0]" :axis="axes[0]" />
       <section id="breakdown" class="card" aria-labelledby="breakdown-heading">
         <h3 id="breakdown-heading" class="card-title" tabindex="-1">
           Monthly cost breakdown
@@ -876,7 +988,7 @@ function clearSaved(): void {
         </div>
 
         <p v-if="result.breakdown.hoaCents === null" class="row-note hoa-note">
-          HOA excluded. Add in assumptions.
+          HOA excluded. Add in Adjust estimate.
         </p>
 
         <div class="total-bar" aria-live="polite" aria-atomic="true">
@@ -898,21 +1010,6 @@ function clearSaved(): void {
           </label>
         </div>
       </section>
-      <p class="panel-next">
-        <button
-          type="button"
-          class="ghost-button"
-          @click="
-            selectTab('cash-needed', {
-              push: true,
-              scrollToTabs: true,
-              focusTab: true,
-            })
-          "
-        >
-          Next: Cash needed
-        </button>
-      </p>
     </div>
 
     <div
@@ -924,7 +1021,6 @@ function clearSaved(): void {
       :hidden="activeTab !== 'cash-needed'"
       @beforematch="selectTab('cash-needed')"
     >
-      <AxisBand v-if="axes[1]" :axis="axes[1]" />
       <section id="cash-needed" class="card" aria-labelledby="cash-heading">
         <h3 id="cash-heading" class="card-title" tabindex="-1">
           Cash needed to buy
@@ -1128,21 +1224,6 @@ function clearSaved(): void {
           <li>Closing costs · estimate</li>
         </ul>
       </section>
-      <p class="panel-next">
-        <button
-          type="button"
-          class="ghost-button"
-          @click="
-            selectTab('places', {
-              push: true,
-              scrollToTabs: true,
-              focusTab: true,
-            })
-          "
-        >
-          Next: Nearby places
-        </button>
-      </p>
     </div>
 
     <div
@@ -1256,21 +1337,6 @@ function clearSaved(): void {
         </button>
         <ListingLinks />
       </section>
-      <p class="panel-next">
-        <button
-          type="button"
-          class="ghost-button"
-          @click="
-            selectTab('sources', {
-              push: true,
-              scrollToTabs: true,
-              focusTab: true,
-            })
-          "
-        >
-          Next: Move context
-        </button>
-      </p>
     </div>
 
     <div
@@ -1380,19 +1446,9 @@ function clearSaved(): void {
           {{ result.assumptions.termMonths / 12 }} years. Editable estimate.
         </p>
       </section>
-      <p class="panel-next">
-        <a
-          class="ghost-button"
-          href="#check-place"
-          @click="focusTarget('place')"
-        >
-          Change numbers
-        </a>
-      </p>
     </div>
 
     <div class="result-below">
-      <slot name="assumptions" />
       <div class="share-save">
         <div class="share-buttons">
           <button type="button" class="ghost-button" @click="copySummary">

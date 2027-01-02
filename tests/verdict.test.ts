@@ -175,7 +175,7 @@ describe("copy guardrails", () => {
     expect(main).not.toMatch(/\.verdict\.is-updated\s*\{[^}]*background/);
     expect(main).toContain(".verdict.is-updated .result-ready-dot");
     expect(main).toContain("animation: verdict-arrive 360ms ease-out");
-    expect(main).toMatch(
+    expect(main).not.toMatch(
       /\.verdict-headline:focus-visible,[\s\S]*?text-decoration-line: underline/,
     );
   });

@@ -161,7 +161,7 @@ test("assumptions drawer overlays, cancels, and recalculates on Done", async ({
 }) => {
   await revealResult(page);
   const opener = page.getByRole("button", {
-    name: "Change assumptions",
+    name: "Adjust estimate",
   });
   await opener.scrollIntoViewIfNeeded();
   const before = await documentY(opener);
@@ -221,7 +221,7 @@ test("assumptions drawer is a fixed modal fully inside the viewport", async ({
 }) => {
   await revealResult(page);
   const opener = page.getByRole("button", {
-    name: "Change assumptions",
+    name: "Adjust estimate",
   });
   await opener.scrollIntoViewIfNeeded();
   await opener.click();
@@ -735,7 +735,7 @@ test("clarity labels, sanity hint, and your price (#187)", async ({ page }) => {
   await expect(page.getByText(/At purchase you would borrow/)).toBeVisible();
   await expect(page.getByText(/own \d+% \(down payment/)).toBeVisible();
   // Editable price switches provenance; reset restores modeled.
-  const opener = page.getByRole("button", { name: "Change assumptions" });
+  const opener = page.getByRole("button", { name: "Adjust estimate" });
   await opener.scrollIntoViewIfNeeded();
   await opener.click();
   await page.getByLabel("Home price").fill("610,000");
