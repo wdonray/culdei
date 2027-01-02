@@ -7,6 +7,10 @@ frontend:
         - npm ci --cache .npm --prefer-offline
     build:
       commands:
+        # Sentry vars (#236) bake into runtimeConfig at build time
+        # (nuxt.config.ts); SSR never sees Amplify env at runtime.
+        # Log presence only, never values.
+        - for v in NUXT_PUBLIC_SENTRY_DSN NUXT_SENTRY_DSN NUXT_SENTRY_WEBHOOK_SECRET NUXT_GITHUB_TOKEN; do if [ -n "$(printenv $v)" ]; then echo "$v present"; else echo "$v MISSING (Sentry feature off)"; fi; done
         - NITRO_PRESET=aws_amplify npm run build
   artifacts:
     baseDirectory: .amplify-hosting

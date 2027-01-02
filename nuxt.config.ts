@@ -16,27 +16,29 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   // Observability (#129/#236): same-origin analytics and client
   // error reporting enabled Jan 2, 2027 with Donray approval.
-  // Sentry project `culdei` exists; reporting to it stays off until
-  // a DSN arrives via Amplify env at build time (SSR never sees
-  // runtime env there). Env: NUXT_SENTRY_DSN +
-  // NUXT_PUBLIC_SENTRY_DSN (same DSN), NUXT_SENTRY_WEBHOOK_SECRET,
-  // NUXT_GITHUB_TOKEN. Analytics kill switch:
-  // NUXT_PUBLIC_ANALYTICS_ENABLED=false. Runbook:
+  // Amplify env vars exist only in the build container; the SSR
+  // Lambda never sees them (redeploy 93 verified: webhook 503).
+  // So read them here, at build time, into runtimeConfig defaults:
+  // private keys land only in the server (compute) bundle, never
+  // in client assets or HTML; only the DSN is public, by design.
+  // Nothing is committed: unset env = empty = feature off, and
+  // runtime NUXT_* overrides still win where a runtime provides
+  // them. Artifact-access risk + SSM migration path:
   // docs/backend/sentry.md.
   runtimeConfig: {
     // Corrections intake (#130) open since DynamoDB provisioning
     // (#141); the route also refuses when storage is unconfigured.
     // Kill switch env: NUXT_CORRECTIONS_INTAKE_ENABLED=false.
     correctionsIntakeEnabled: true,
-    sentryDsn: "",
-    sentryWebhookSecret: "",
-    githubToken: "",
+    sentryDsn: process.env.NUXT_SENTRY_DSN ?? "",
+    sentryWebhookSecret: process.env.NUXT_SENTRY_WEBHOOK_SECRET ?? "",
+    githubToken: process.env.NUXT_GITHUB_TOKEN ?? "",
     githubRepo: "wdonray/culdei",
     release: appVersion,
     public: {
       version: appVersion,
-      sentryDsn: "",
-      sentrySampleRate: "1",
+      sentryDsn: process.env.NUXT_PUBLIC_SENTRY_DSN ?? "",
+      sentrySampleRate: process.env.NUXT_PUBLIC_SENTRY_SAMPLE_RATE ?? "1",
       analyticsEndpoint: "/api/analytics",
       analyticsEnabled: true,
     },
