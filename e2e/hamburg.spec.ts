@@ -162,6 +162,7 @@ test("assumptions drawer overlays, cancels, and recalculates on Done", async ({
   await revealResult(page);
   const opener = page.getByRole("button", {
     name: "Adjust estimate",
+    exact: true,
   });
   await opener.scrollIntoViewIfNeeded();
   const before = await documentY(opener);
@@ -222,6 +223,7 @@ test("assumptions drawer is a fixed modal fully inside the viewport", async ({
   await revealResult(page);
   const opener = page.getByRole("button", {
     name: "Adjust estimate",
+    exact: true,
   });
   await opener.scrollIntoViewIfNeeded();
   await opener.click();
