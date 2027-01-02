@@ -6,7 +6,11 @@ import {
   PLACES_CACHE_CONTROL,
 } from "../utils/api-contract";
 import { applyApiHeaders, consumeRateLimit } from "../utils/api-guard";
-import { listCoveredPlaces, listStatePlaces } from "../utils/runtime-data";
+import {
+  InvalidCursorError,
+  listCoveredPlaces,
+  listStatePlaces,
+} from "../utils/runtime-data";
 
 /**
  * Covered-place directory (#135, #123). Without parameters: the
@@ -32,19 +36,34 @@ export default defineEventHandler(async (event) => {
     return apiError(429, "rate-limited", "Too many searches. Wait and retry.");
   }
   const query = getQuery(event);
+  // Repeated parameters arrive as arrays; reject instead of picking
+  // one silently.
+  if (Array.isArray(query.state) || Array.isArray(query.cursor)) {
+    setResponseStatus(event, 400, "That page link is not valid.");
+    return apiError(400, "invalid-cursor", "That page link is not valid.");
+  }
   const state = typeof query.state === "string" ? query.state : "";
   const cursor = typeof query.cursor === "string" ? query.cursor : null;
   if (state && !/^[A-Za-z]{2}$/.test(state)) {
     setResponseStatus(event, 400, "Use a two-letter state code.");
     return apiError(400, "invalid-state", "Use a two-letter state code.");
   }
-  if (cursor && cursor.length > 512) {
+  if (cursor && (!state || cursor.length > 512)) {
     setResponseStatus(event, 400, "That page link is not valid.");
     return apiError(400, "invalid-cursor", "That page link is not valid.");
   }
-  const body = state
-    ? await listStatePlaces(state, cursor)
-    : await listCoveredPlaces();
+  let body;
+  try {
+    body = state
+      ? await listStatePlaces(state, cursor)
+      : await listCoveredPlaces();
+  } catch (error) {
+    if (error instanceof InvalidCursorError) {
+      setResponseStatus(event, 400, "That page link is not valid.");
+      return apiError(400, "invalid-cursor", "That page link is not valid.");
+    }
+    throw error;
+  }
   const etag = etagFor(JSON.stringify(body));
   applyApiHeaders(event, PLACES_CACHE_CONTROL);
   setResponseHeader(event, "etag", etag);

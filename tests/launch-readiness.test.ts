@@ -47,6 +47,13 @@ describe("overnight final sweep hardening", () => {
     // Location button needs geolocation for this origin only.
     expect(headers).toContain("geolocation=(self)");
     expect(headers).toContain("camera=()");
+    // CSP is report-only with no report endpoint: no analytics or
+    // error transport is enabled by collecting violations.
+    expect(headers).toContain("Content-Security-Policy-Report-Only");
+    expect(headers).toContain("default-src 'self'");
+    expect(headers).toContain("frame-ancestors 'none'");
+    expect(headers).not.toContain("report-uri");
+    expect(headers).not.toContain('"Content-Security-Policy"');
   });
 
   it("names exact remaining Donray decisions and holds launch", () => {

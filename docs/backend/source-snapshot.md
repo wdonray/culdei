@@ -409,8 +409,8 @@ a census-designated-place inclusion rule.
 ## Display wiring status (Jan 1, 2027, #140/#141)
 
 Real-data display is wired behind environment configuration.
-Runtime reads the published DynamoDB snapshot (45 evidence
-places, hybrid modelled price with MOE range, ratified tax and
+Runtime reads the published DynamoDB snapshot (seed v3
+any-ZIP pool of 7,579 places, hybrid modelled price with MOE range, ratified tax and
 insurance anchors, PMI matrix, utilities basket, nearby rows
 recomputed from the user's budget, cash, and rate) and shows
 Census and FHFA attribution next to the figures. Unconfigured,

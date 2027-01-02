@@ -16,6 +16,7 @@ import {
   EVIDENCE_SNAPSHOT_ID,
 } from "../server/utils/dynamo-seed";
 import {
+  InvalidCursorError,
   listCoveredPlaces,
   listStatePlaces,
   nearestRuntimePlace,
@@ -198,6 +199,46 @@ describe("any-ZIP coverage (#123)", () => {
     expect(second.places.some((place) => firstIds.has(place.id))).toBe(false);
     const names = first.places.map((place) => place.name);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it("invalid, tampered, and cross-state cursors error, never restart", async () => {
+    const { repo } = await seededRepo();
+    setRepositoryForTests(repo);
+    await expect(
+      listStatePlaces("LA", "not-a-cursor!!"),
+    ).rejects.toBeInstanceOf(InvalidCursorError);
+    await expect(
+      listStatePlaces("LA", Buffer.from("{}").toString("base64url")),
+    ).rejects.toBeInstanceOf(InvalidCursorError);
+    const first = await listStatePlaces("LA");
+    // Replay an LA cursor against NJ: bound to state, must fail.
+    await expect(
+      listStatePlaces("NJ", first.nextCursor!),
+    ).rejects.toBeInstanceOf(InvalidCursorError);
+    // Tamper with the snapshot binding.
+    const decoded = JSON.parse(
+      Buffer.from(first.nextCursor!, "base64url").toString("utf8"),
+    ) as Record<string, string>;
+    decoded.pk = "SNAPSHOT#evidence-2027-01-01-v2";
+    const tampered = Buffer.from(JSON.stringify(decoded)).toString("base64url");
+    await expect(listStatePlaces("LA", tampered)).rejects.toBeInstanceOf(
+      InvalidCursorError,
+    );
+    // Extra fields are rejected, not ignored.
+    const extra = Buffer.from(
+      JSON.stringify({
+        ...decoded,
+        pk: `SNAPSHOT#${EVIDENCE_SNAPSHOT_ID}`,
+        x: 1,
+      }),
+    ).toString("base64url");
+    await expect(listStatePlaces("LA", extra)).rejects.toBeInstanceOf(
+      InvalidCursorError,
+    );
+    setRepositoryForTests(null);
+    await expect(
+      listStatePlaces("NJ", first.nextCursor!),
+    ).rejects.toBeInstanceOf(InvalidCursorError);
   });
 
   it("search, covered, and nearest never full-scan the pool", async () => {

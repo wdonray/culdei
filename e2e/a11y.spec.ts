@@ -89,7 +89,15 @@ test("320px reflow has no sideways scroll on home, place, and result", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 844 });
-  for (const route of ["/", "/places/hamburg-nj", "/guides"]) {
+  for (const route of [
+    "/",
+    "/places",
+    "/places/hamburg-nj",
+    "/guides",
+    "/privacy",
+    "/corrections",
+    "/methodology",
+  ]) {
     await page.goto(route);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -110,6 +118,44 @@ test("320px reflow has no sideways scroll on home, place, and result", async ({
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("forced-colors mode keeps focus and content visible at 320px", async ({
+  page,
+}) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 320, height: 844 });
+  for (const route of ["/", "/places", "/places/hamburg-nj"]) {
+    await page.goto(route);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, route).toBeLessThanOrEqual(0);
+    await expect(page.locator("h1")).toBeVisible();
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations, route).toEqual([]);
+  }
+  await page.goto("/");
+  // Keyboard focus must remain visible when the OS overrides colors:
+  // the focused control needs a non-none outline or shadow.
+  await page.keyboard.press("Tab");
+  const focusVisible = await page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return false;
+    const style = getComputedStyle(el);
+    return (
+      (style.outlineStyle !== "none" && style.outlineWidth !== "0px") ||
+      style.boxShadow !== "none"
+    );
+  });
+  expect(focusVisible).toBe(true);
+  await fillGolden(page);
+  await page
+    .getByRole("button", { name: "See the result", exact: true })
+    .click();
+  await expect(page.locator("#verdict")).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
 });
 
 test("required fields say so; HOA and utilities are optional", async ({

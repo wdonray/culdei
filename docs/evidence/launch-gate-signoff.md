@@ -13,7 +13,7 @@ Donray's launch decision (#142).
 | uniqueIntro    | Passed   | 31 intros from pool evidence, pairwise gate-passing, PM/designer/legal/marketing reviewed (PRs #206, #207) | Signed Jan 1, 2027                                                      |
 | serpReview     | Passed   | All 31 observed Jan 1, 2027; no rank or volume claims (#119)                                      | Signed Jan 1, 2027                                                      |
 | dataQuality    | Unsigned | Evidence snapshot backtest: median absolute error 3.91%, p90 9.85% (method check, #123/#174)      | Held-out sale-price validation (#131) or Donray accepts triangulation   |
-| nearbyCoverage | Unsigned | Nearby pool covers all 31 origins with 3 shown rows (#128, PR #178); v3 pool built (#123)         | Seed v3 reseed published and verified live, then per-place row check    |
+| nearbyCoverage | Unsigned | Nearby pool covers all 31 origins with 3 shown rows (#128, PR #178); v3 pool reseeded and verified live at ZIP 70506 (#123)         | Per-place row check against the live v3 pool    |
 | sourceAndDate  | Unsigned | ACS/FHFA attribution renders next to real figures; vintages in snapshot manifest (#122/#130)      | Data freeze manifest naming snapshot, vintages, and rollback (#142)     |
 | legalCopy      | Unsigned | Trust copy truthful, outbound matrix enforced, fair-housing guardrails tested (#130, PR #200)     | Terms operator/contact/liability wording (Donray decision) + final read |
 

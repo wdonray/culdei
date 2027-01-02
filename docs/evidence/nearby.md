@@ -171,8 +171,6 @@ inputs shift. Display enforces at least $50 less in both tiers,
 same-radius cap five with exact-count show-more, then one
 append-only farther tier cap three; the criteria subhead names
 threshold, actual straight-line radius, and lowest-first order.
-Threshold lowering and a radius control stay rejected. The pool
-reaches live display only through the v2 seed reseed
-(`evidence-2027-01-01-v2`, runbook in
-`docs/backend/dynamodb-runbook.md`); before it publishes, runtime
-serves the v1 rows with no farther button.
+Threshold lowering and a radius control stay rejected. The pool is live
+through the v3 seed reseed (`evidence-2027-01-01-v3`, verified
+Jan 1, 2027; runbook in `docs/backend/dynamodb-runbook.md`).

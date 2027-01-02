@@ -108,7 +108,8 @@ prerendering place HTML). Do not revert to those instructions.
   result and focuses its heading (reduced motion instant); validation
   focuses the first error.
 - Real-data display (#140/#141, Jan 1, 2027): runtime reads the
-  published DynamoDB snapshot (45 evidence places, hybrid modelled
+  published DynamoDB snapshot (seed v3 any-ZIP pool of 7,579
+  places, hybrid modelled
   price with range, tax/insurance anchors, PMI matrix, utilities
   basket, nearby recomputed per user inputs) when Lambda role
   credentials are present (table defaults to `culdei` us-east-1;
@@ -116,7 +117,8 @@ prerendering place HTML). Do not revert to those instructions.
   `CULDEI_DYNAMODB_TABLE=off` forces sample); otherwise, and on
   unreachable/unpublished/stale data, it serves labeled sample seeds. The source label always matches what is
   shown, with Census/FHFA attribution next to real figures. Seed
-  v2, runtime policy, and budget alerts are done and verified live;
+  v3, runtime policy, and budget alerts are done and verified live
+  (ZIP 70506 offers Lafayette + Scott);
   launch blockers are tracked in `docs/launch-readiness.md`.
   Held-out sale-price validation is still open:
   no accuracy claim beyond method checks.
@@ -126,10 +128,8 @@ prerendering place HTML). Do not revert to those instructions.
   move; then one append-only farther tier cap three under its own
   heading (never called nearby), one expansion button at a time.
   No threshold lowering, no radius control. Real origins pin the
-  snapshot radius while deltas recompute. Candidate pool ships in
-  snapshot `evidence-2027-01-01-v2`; live farther tier needs that
-  reseed published (runbook), before which v1 rows serve with no
-  farther button. Hamburg golden and nearby first three unchanged.
+  snapshot radius while deltas recompute. Candidate pool and farther tier are live in
+  snapshot `evidence-2027-01-01-v3`. Hamburg golden and nearby first three unchanged.
 - Any-ZIP coverage (#123, Jan 1, 2027): pool is FUNCSTAT A+B+F
   (7,579 places; B Lafayette/Baton Rouge, F keeps featured
   Indianapolis/Nashville), ZIP resolution from Census 2020 ZCTA
@@ -138,8 +138,9 @@ prerendering place HTML). Do not revert to those instructions.
   labeled estimates under their own names, uncovered stays honest,
   never nearest-place substitution. Seed v3
   `evidence-2027-01-01-v3` (52,399 items) loads with
-  `publish-seed.py` (PutItem, resumable, pointer last); live
-  coverage changes only after that reseed, v2 is rollback. Places
+  `publish-seed.py` (PutItem, resumable, pointer last, sha256
+  integrity digest); reseeded and verified live Jan 1, 2027
+  (ZIP 70506), v2 is rollback. Places
   browse is search-first, state index with counts, 50/page state
   view, featured 31 separate; no new place/ZIP pages, sitemap and
   noindex unchanged. Favicon is the Logo 2C mark (#132).
