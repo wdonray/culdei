@@ -702,7 +702,13 @@ example line, browse state groups single column, featured links
 three columns desktop and one at 390px, token spacing only,
 reserved message/status lines, suggestion overlay moves nothing.
 Check destinations carry place only (`/?place=Phoenix, AZ`);
-budget and cash stay empty. Scaling: past about 150 covered
+budget and cash stay empty. Search row geometry (Donray, Jan 1,
+2027): the Check this place button aligns with the input, top and
+bottom edges equal at the shared 52px height; its offset is title
+plus description plus the input-wrap gap, never the label stack
+alone. At 390px the button stacks full width below the input with
+the reserved message line reclaimed only while no error shows.
+Scaling: past about 150 covered
 places, browse becomes a state list linking to a filtered view;
 do not pre-build pagination for 45 rows.
 
