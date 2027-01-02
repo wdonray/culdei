@@ -16,6 +16,85 @@ async function revealResult(page: Page) {
   ).toBeVisible();
 }
 
+// The suite shares one 60/min calculate bucket per IP; compare
+// legitimately multiplies calls, so flow tests mock added places
+// (the nearby-entry test above stays real for the math proof).
+async function mockAddedCalculations(page: Page) {
+  await page.route("**/api/calculate", async (route) => {
+    const body = route.request().postDataJSON() as { placeId: string };
+    if (body.placeId === "hamburg-nj") return route.continue();
+    const names: Record<string, [string, string]> = {
+      "allentown-pa": ["Allentown", "PA"],
+      "sussex-nj": ["Sussex", "NJ"],
+      "bethlehem-pa": ["Bethlehem", "PA"],
+    };
+    const [name, state] = names[body.placeId] ?? ["Place", "NJ"];
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        place: {
+          id: body.placeId,
+          name,
+          state,
+          zip: "",
+          modeledPriceCents: 25_000_000,
+          priceRangeLowCents: null,
+          priceRangeHighCents: null,
+          dataMode: "sample",
+          sourceLabel: "Sample",
+          sourceDate: "December 2026",
+          qualityLabel: "Modeled estimate.",
+        },
+        dataMode: "sample",
+        attribution: [],
+        verdictBand: "fits-comfortably",
+        verdictLabel: "Comfortable",
+        monthlyBudgetCents: 350_000,
+        lenderMonthlyCents: 198_700,
+        owningMonthlyCents: 229_900,
+        utilitiesCents: 28_500,
+        owningWithUtilitiesCents: 258_400,
+        monthlyDeltaCents: -120_100,
+        cashCents: 5_000_000,
+        minimumCashCents: 2_524_600,
+        cashGapCents: 0,
+        priceCents: 25_000_000,
+        priceSource: "modeled",
+        priceTier: "typical",
+        downPaymentCents: 1_250_000,
+        loanCents: 23_750_000,
+        closingCents: 625_000,
+        bufferCents: 300_000,
+        reserveCents: 349_600,
+        breakdown: {
+          principalAndInterestCents: 150_000,
+          taxCents: 30_000,
+          insuranceCents: 11_700,
+          pmiCents: 0,
+          hoaCents: null,
+          maintenanceCents: 31_300,
+        },
+        assumptions: {
+          rateBps: 721,
+          termMonths: 360,
+          maintenanceBps: 150,
+          closingBps: 250,
+          pmiBps: 0,
+          sourceLabel: "Sample",
+          sourceDate: "December 2026",
+          utilitiesSource: "sample",
+          registry: [],
+        },
+        nearby: [],
+        nearbyRadiusMiles: 50,
+        farther: [],
+        fartherRadiusMiles: null,
+        nearbyMinSavingCents: 5_000,
+      }),
+    });
+  });
+}
+
 test("compare from nearby keeps order, labels sample, hides amounts", async ({
   page,
 }) => {
@@ -83,6 +162,7 @@ test("compare from nearby keeps order, labels sample, hides amounts", async ({
 test("add third by keyboard, full state, remove, and clear", async ({
   page,
 }) => {
+  await mockAddedCalculations(page);
   await revealResult(page);
   const compare = page.locator("#compare-places");
   const field = compare.getByLabel("Add a place");
@@ -146,6 +226,7 @@ test("add third by keyboard, full state, remove, and clear", async ({
 
 test("compare stacks at 390px with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await mockAddedCalculations(page);
   await revealResult(page);
   const compare = page.locator("#compare-places");
   await compare.getByLabel("Add a place").fill("Allentown, PA");
