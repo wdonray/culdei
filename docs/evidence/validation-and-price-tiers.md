@@ -153,3 +153,25 @@ from the primary summary.
   with allowlist streaming, or static file restoration. Cook
   County stays excluded pending licence clarification; Maryland
   stays a labelled last-transfer sample only.
+
+### Correction and HMDA county track (Jan 2, 2027)
+
+The HMDA blocker above was wrong: the static file lives at
+`files.ffiec.cfpb.gov/static-data/snapshot/2025/2025_public_lar_csv.zip`
+(backend agent found it; sha256 recorded in the evidence file).
+Pulled and aggregated allowlist-only: originated home purchase,
+principal residence, 1 unit, site-built, first lien, non-business,
+property value over $10,000. 13,543,606 rows in, 2,254,234 kept,
+2,181 counties at n>=50 against pool county modelled prices.
+Signed median -10.70%, median absolute 11.29%, p90 about 30.8%,
+45.6% within 10%, 74.6% within 20%.
+
+Reading with the deed track: both sale tracks sit above the
+modelled owner-stock median, HMDA more so (financed, site-built,
+single-unit purchases skew newer/pricier than the stock; $10k
+midpoint binning disclosed). This is the pre-registered estimand
+offset, larger at county level. It does not support an accuracy
+percentage or a fitted correction. It does support a label/range
+review before launch, and the tool-only MOE band remains
+unvalidated. Connecticut same-name town/place matches are a
+separate stratum, not exact place boundaries.
