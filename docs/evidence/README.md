@@ -33,6 +33,7 @@ Realtor notice.
   Snapshot: `../../data/assumptions-evidence.json`.
 - `launch-places.md` — candidate selection, diversity, intro and SERP gates.
 - `nearby.md` — nearby lower-cost pool, comparison basis, coverage, sensitivity (#128, Jan 1, 2027). Snapshot: `../../data/nearby-evidence.json`.
+- `future-gates.md` — V1.x/V2/V3 decision table and measurable gates (#143-#145, Jan 1, 2027). Authorizes no build, spending, or launch.
 - `../../data/evidence-gates.json` — machine-readable thresholds/assumptions.
 - `../../data/launch-places.json` — machine-readable candidates and gates.
 

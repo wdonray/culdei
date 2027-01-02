@@ -98,6 +98,7 @@ Nothing below is agent-decidable. Each needs Donray's explicit word.
    affect the verdict, or context that never does. Blocks wiring.
 10. **Future versions** (#143-#145): V1.x compare, V2 accounts and
     email, V3 monetization. Money and identity gates, not MVP.
+    Decision table and measurable gates: `docs/evidence/future-gates.md`.
 
 ## Launch sequence (when Donray approves)
 
