@@ -66,7 +66,7 @@ describe("published Terms (#136, Jan 2, 2027 decisions)", () => {
   it("is truthful that contact@culdei.com is not active yet", () => {
     for (const text of [terms, privacy]) {
       expect(text).toContain(
-        "contact@culdei.com, is planned but is not active yet",
+        "contact@culdei.com is planned but is not active yet",
       );
       expect(text).toContain("mail sent there will not reach Culdei");
       expect(text).toContain(

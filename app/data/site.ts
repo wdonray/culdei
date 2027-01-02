@@ -261,7 +261,7 @@ export interface ContentPage {
  * pre-launch blocker in docs/launch-readiness.md.
  */
 const OPERATOR_CONTACT =
-  "A dedicated email address, contact@culdei.com, is planned but is not active yet, so mail sent there will not reach Culdei. Until this page names an active address, use Corrections to report a number or method error. The Corrections form takes no contact details and cannot reply, so do not use it for legal or privacy notices.";
+  "contact@culdei.com is planned but is not active yet, so mail sent there will not reach Culdei. Until this page names an active address, use Corrections to report a number or method error. That form takes no contact details and cannot reply, so do not use it for legal or privacy notices.";
 
 export const TRUST_PAGES: readonly ContentPage[] = [
   {
@@ -458,7 +458,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     eyebrow: "Terms",
     title: "Terms of use",
     description:
-      "Who runs Culdei, what the estimates are, fair use, and where responsibility sits. Estimates are for planning, not a loan offer, appraisal, or financial advice.",
+      "Who runs Culdei, what the estimates are, fair use, and responsibility. Planning only, not a loan offer, appraisal, or financial advice.",
     updated: "Effective January 2, 2027",
     sections: [
       {
@@ -466,13 +466,13 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         paragraphs: [
           "Culdei is operated by Donray Williams, an individual based in New Jersey. Culdei is not a corporation or LLC. By using Culdei, you agree to these terms.",
           OPERATOR_CONTACT,
-          "Culdei cannot provide personal financial advice by email or through Corrections.",
+          "No personal financial advice by email or through Corrections.",
         ],
       },
       {
         heading: "Planning estimates, not offers",
         paragraphs: [
-          "Culdei is free. It shows modeled planning estimates, not listings, loan offers, appraisals, or financial advice. Culdei is not a lender, mortgage broker, real estate broker, appraiser, financial adviser, tax adviser, or lawyer. Results are not a quote, offer, preapproval, appraisal, or Loan Estimate. Before you rely on a number, check the actual tax bill, get an insurance quote, and ask a lender for a loan estimate. Read the Disclaimer and see how estimates work in Methodology.",
+          "Culdei is free. It shows modeled planning estimates, not listings, loan offers, appraisals, or financial advice. Culdei is not a lender, mortgage broker, real estate broker, appraiser, financial adviser, tax adviser, or lawyer. Results are not a quote, offer, preapproval, appraisal, or Loan Estimate. Before relying on a number, check the actual tax bill, get an insurance quote, and ask a lender for a loan estimate. See Disclaimer and Methodology.",
         ],
       },
       {
@@ -482,13 +482,13 @@ export const TRUST_PAGES: readonly ContentPage[] = [
           "Plan, compare, print or save a result for personal use, and share result links.",
           "Do not scrape or automate bulk collection, overload the service, bypass rate limits, or republish the compiled dataset.",
           "Do not present estimates as listings, sale prices, endorsements, or source-agency figures. If you quote a Culdei estimate, name Culdei and the date.",
-          "Do not submit sensitive personal data through Corrections. You give Culdei permission to use and publish the substance of a correction without payment or attribution. Submission does not guarantee a change or a reply.",
+          "Do not submit sensitive personal data through Corrections. You permit Culdei to use and publish a correction's substance without payment or attribution. Submission guarantees no change or reply.",
         ],
       },
       {
         heading: "Other sites and sources",
         paragraphs: [
-          "Estimates are built from public data. Source data stays subject to its source terms, and sources do not endorse Culdei. Outbound links are for convenience. Culdei is not affiliated with or endorsed by linked sites, does not control their listings or accuracy, and earns nothing from the current outbound link. Their terms apply after the click.",
+          "Estimates are built from public data. Source data stays subject to its source terms, and sources do not endorse Culdei. Outbound links are for convenience. Culdei is not affiliated with or endorsed by linked sites, does not control them, and earns nothing from the current outbound link. Their terms apply after the click.",
         ],
       },
       {
@@ -503,8 +503,8 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Changes to these terms",
         paragraphs: [
-          "Changes are dated and apply going forward, never retroactively to an earlier dispute. Material changes to the operator, contact, permitted use, responsibility, or data practices get a plain English summary and a notice on this page for 30 days. Minor clarifications update the date and the change list below. Continued use after the effective date counts as acceptance. Number and method changes are logged under Corrections and are not terms changes. If Culdei transfers to a company Donray Williams forms later, these terms will be updated to name it.",
-          "Change list: January 2, 2027, first published version. Donray Williams named as operator, $100 liability cap with lawful carveouts, New Jersey law, no arbitration, and the planned contact address noted as not yet active.",
+          "Changes are dated and apply going forward, never retroactively to earlier disputes. Material changes to the operator, contact, permitted use, responsibility, or data practices get a plain English summary and a notice on this page for 30 days. Minor clarifications update the date and change list. Continued use after the effective date counts as acceptance. Number and method changes are logged in Corrections, not here. If Culdei transfers to a company Donray Williams forms later, these terms will name it.",
+          "Change list: January 2, 2027, first published version: operator named, $100 cap with lawful carveouts, New Jersey law, no arbitration, planned contact address not yet active.",
         ],
       },
     ],

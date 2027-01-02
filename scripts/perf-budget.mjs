@@ -10,7 +10,10 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 const BUDGETS = {
   // All client JS chunks, gzip. The result chunk loads on submit,
   // so initial-route JS is smaller than this total.
-  totalJsGzip: 140_000,
+  // Raised 140,000 to 141,000 Jan 2, 2027 (#136): measured
+  // 140,564 after same-origin analytics (#239) plus published
+  // Terms legal copy landed together; copy trimmed first.
+  totalJsGzip: 141_000,
   largestJsGzip: 82_000,
   totalCssGzip: 22_000,
   // Every emitted font subset, raw woff2. Browsers download only
