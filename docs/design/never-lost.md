@@ -628,3 +628,14 @@ not-in-search note, nearby table with distance under each name,
 outbound disclosure, and footer hold approved geometry and
 tokens. No sideways overflow at 390px in either theme; Hamburg
 golden unchanged ($3,727 a month, $35,108 minimum cash).
+
+## Trust pages audit (#136, Jan 1, 2027)
+
+Designer/PM/legal justification: trust copy must match live behavior.
+Privacy names the location button, appearance saving, analytics off,
+and hosting/rate-limit processing. Methodology explains verdict
+bands, cash composition, your price, and nearby rules in plain
+English next to the existing source sections. Corrections records
+the Jan 1 real-data release instead of stale none-yet wording.
+Homes.com link says Browse homes, with earns-nothing and no
+partnership at point of use. No layout change; text sections only.

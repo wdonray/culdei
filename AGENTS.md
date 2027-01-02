@@ -72,8 +72,10 @@ prerendering place HTML). Do not revert to those instructions.
 - Preview, not launch: the Amplify preview is live and public at
   https://main.d21auo8rk01p2m.amplifyapp.com after Donray removed its
   password. It stays `noindex, nofollow` (`customHttp.yml`). That is not a
-  public launch: no culdei.com domain connection, no DynamoDB provisioning,
-  no Realtor notice, and no launch-place publication has happened. Canonical
+  public launch: no culdei.com domain connection, no Realtor notice, and
+  no launch-place publication has happened. DynamoDB was provisioned
+  Jan 1, 2027 with Donray approval and real ACS/FHFA data is live on
+  the preview; sample data is labeled fallback only. Canonical
   `culdei.com` strings in code/sitemap are the future origin only; do not
   submit the sitemap or treat the domain as live. Details and Amplify
   lessons: `docs/deployment/amplify-preview.md`.

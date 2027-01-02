@@ -27,7 +27,7 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   ).toBeVisible();
   await expect(page.getByText("Nearby places by monthly cost")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "See current listings on Homes.com" }),
+    page.getByRole("link", { name: "Browse homes on Homes.com" }),
   ).toHaveAttribute("href", "https://www.homes.com/");
   await expect(page.getByText("Income margin of error: high")).toHaveCount(0);
   await expect(page.getByText(/mi from Hamburg/).first()).toBeVisible();

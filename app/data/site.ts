@@ -222,7 +222,25 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "What cash needed includes",
         paragraphs: [
-          "Down payment, closing costs, moving and setup, and a reserve. The result shows each part and the gap.",
+          "Cash needed to buy is the minimum composition: down payment, closing costs, moving and setup, and a reserve. The result shows each part and the gap. Cash above the minimum is applied to the down payment, so owning more upfront lowers the loan. It is a minimum to close, not a recommended amount.",
+        ],
+      },
+      {
+        heading: "How the verdict bands work",
+        paragraphs: [
+          "Monthly cost fits comfortably under budget, fits but tight near it, stretches up to 10% over budget, and is over above that. Cash counts as close within 5% of the minimum. Both axes are named, so one strong number never hides a weak one.",
+        ],
+      },
+      {
+        heading: "Your price",
+        paragraphs: [
+          "The modeled price is the median-priced owner home, all sizes and types, not a listing. In Assumptions you can enter your price for a home you are considering. The result then names that basis, nearby places stay on modeled prices, and one reset returns to the modeled price.",
+        ],
+      },
+      {
+        heading: "Nearby places",
+        paragraphs: [
+          "Nearby places cost at least $50 less a month within a stated straight-line radius, lowest monthly cost first. Show more reveals same-radius places first, then one farther tier under its own heading. Rows never re-sort and context never changes the order.",
         ],
       },
       {
@@ -240,7 +258,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Outbound links",
         paragraphs: [
-          "Culdei does not list homes. Listing links are plain text to the Homes.com homepage and earn nothing. No partnership is implied.",
+          "Culdei does not list homes. The plain text link goes to the Homes.com homepage. Culdei earns nothing from it and no partnership is implied.",
         ],
       },
     ],
@@ -252,7 +270,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     title: "What changed, and when",
     description:
       "Corrections to Culdei numbers and methods, listed with dates and reasons. Nothing changes quietly.",
-    updated: "December 2026",
+    updated: "January 2027",
     sections: [
       {
         heading: "How corrections work",
@@ -262,7 +280,9 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       },
       {
         heading: "Published corrections",
-        paragraphs: ["None yet. Hamburg’s sample label is not a correction."],
+        paragraphs: [
+          "January 1, 2027: real ACS and FHFA modeled data replaced labeled sample data on the preview. Hamburg modeled price $336,153, owning $3,483 a month, minimum cash $33,249 for the example inputs. Sample data now appears only as a labeled fallback.",
+        ],
       },
       {
         heading: "Report an error",
@@ -280,7 +300,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     title: "Your money numbers stay yours",
     description:
       "Budget and cash: sent to calculate, not stored or logged, saved only in this browser.",
-    updated: "December 2026",
+    updated: "January 2027",
     sections: [
       {
         heading: "Budget and cash",
@@ -292,6 +312,24 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Saved numbers",
         paragraphs: [
           "Saved numbers stay in this browser. Clear them on a shared device.",
+        ],
+      },
+      {
+        heading: "Location button",
+        paragraphs: [
+          "Location is requested only when you press Use my location, never on load. Rounded coordinates are sent once to find the nearest covered place, then discarded. They are not stored or logged.",
+        ],
+      },
+      {
+        heading: "Appearance and analytics",
+        paragraphs: [
+          "Your light or dark appearance choice is saved in this browser only. Analytics and error reporting are off by default; no tracking runs unless this page is updated first.",
+        ],
+      },
+      {
+        heading: "Hosting and rate limits",
+        paragraphs: [
+          "The hosting provider processes requests to serve the site and enforce rate limits, which use your network address briefly in memory. Culdei does not store or log budget, cash, or coordinates.",
         ],
       },
       {
@@ -315,7 +353,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     title: "Terms of use, in short",
     description:
       "Use Culdei to plan and compare. Estimates are for planning, not a loan offer, appraisal, or financial advice.",
-    updated: "December 2026",
+    updated: "January 2027",
     sections: [
       {
         heading: "Planning use",
@@ -337,7 +375,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     title: "Estimates, not offers",
     description:
       "Culdei shows modeled estimates for a typical home. Your real cost depends on the home, your loan, taxes, and insurance.",
-    updated: "December 2026",
+    updated: "January 2027",
     sections: [
       {
         heading: "What an estimate means",
@@ -422,7 +460,7 @@ export const GUIDES: readonly ContentPage[] = [
       {
         heading: "Start with the source and date",
         paragraphs: [
-          "Every place page shows its source and data date next to the figures. A sample label means the figures are not solid enough yet, usually because the margin of error is wide. Sample pages stay out of search results.",
+          "Every place page shows its source and data date next to the figures. Real figures name ACS and FHFA vintages. A sample label means real data was unavailable and labeled sample figures are shown instead. Places outside search results stay outside either way.",
         ],
       },
       {
