@@ -242,6 +242,34 @@ export const ATTRIBUTION_CONTRACTS: readonly AttributionContract[] = [
     reviewedAt: "2027-01-01",
   },
   {
+    sourceId: "census-gazetteer",
+    displayName: "U.S. Census Bureau, 2024 Gazetteer",
+    allowsStorage: true,
+    allowsDisplay: true,
+    attributionRequired: true,
+    attributionText:
+      "Place names, locations, and straight-line distances use the " +
+      "Census Bureau 2024 Gazetteer. Derived distances are Culdei " +
+      "estimates and are not endorsed or certified by the Census Bureau.",
+    vintageLabel: "Census 2024 Gazetteer",
+    rendering: "methodology",
+    reviewedAt: "2027-01-02",
+  },
+  {
+    sourceId: "bls-ce",
+    displayName: "Bureau of Labor Statistics, Consumer Expenditure Survey",
+    allowsStorage: true,
+    allowsDisplay: true,
+    attributionRequired: true,
+    attributionText:
+      "Trash seed uses Bureau of Labor Statistics Consumer " +
+      "Expenditure Survey spending. Derived values are Culdei " +
+      "estimates, not BLS publications.",
+    vintageLabel: "BLS Consumer Expenditure Survey",
+    rendering: "methodology",
+    reviewedAt: "2027-01-02",
+  },
+  {
     sourceId: "freddie-pmms",
     displayName: "Freddie Mac Primary Mortgage Market Survey",
     allowsStorage: false,

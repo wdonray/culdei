@@ -116,6 +116,7 @@ onMounted(() => {
           <a href="/privacy">Privacy</a>
           <a href="/terms">Terms</a>
           <a href="/disclaimer">Disclaimer</a>
+          <a href="/licenses.txt">Licenses</a>
         </nav>
       </div>
       <AppearanceSegmented v-model="appearance" />
