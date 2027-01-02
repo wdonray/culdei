@@ -18,21 +18,24 @@ const guide = foundGuide;
 usePageSeo(
   buildSeo({
     path: guide.path,
-    title: `${guide.title} | Culdei guides`,
+    title: `${guide.title} | Culdei`,
     description: guide.description,
-    indexable: true,
+    // Held noindex until Donray launch decision (#142).
+    indexable: false,
   }),
 );
 </script>
 
 <template>
   <PageShell>
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <ol>
-        <li><a href="/guides">Guides</a></li>
-        <li aria-current="page">{{ guide.title }}</li>
-      </ol>
-    </nav>
-    <ContentPageView :page="guide" kind="guide" />
+    <div class="doc-wrap guides-wrap">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/guides">Guides</a></li>
+          <li aria-current="page">{{ guide.title }}</li>
+        </ol>
+      </nav>
+      <ContentPageView :page="guide" kind="guide" />
+    </div>
   </PageShell>
 </template>

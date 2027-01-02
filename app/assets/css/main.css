@@ -3590,3 +3590,55 @@ a {
     border: 1px solid CanvasText;
   }
 }
+
+/* Guides audit Jan 2, 2027: prose column, card affordance, escapes. */
+.guides-wrap {
+  max-width: var(--content-max);
+}
+
+.guides-wrap .doc-wrap {
+  max-width: none;
+}
+
+.guide-card {
+  align-items: center;
+}
+
+.guide-card-copy {
+  flex: 1;
+}
+
+.guide-card-title {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+}
+
+.guide-card-meta {
+  margin-top: 0;
+}
+
+.guide-card-arrow {
+  flex: none;
+  color: var(--color-teal-dark);
+}
+
+.doc-section {
+  margin-top: var(--space-32);
+}
+
+.guide-escape {
+  margin-top: var(--space-24);
+}
+
+@media (max-width: 640px) {
+  .guide-card {
+    gap: var(--space-12);
+    padding: var(--space-16);
+  }
+
+  .guide-icon {
+    width: 40px;
+    height: 40px;
+  }
+}

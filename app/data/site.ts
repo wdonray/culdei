@@ -261,6 +261,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
           "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
           "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
           "Inflation adjustment uses the Bureau of Labor Statistics R-CPI-U-RS research series. Derived values are Culdei estimates, not BLS publications.",
+          "The loan payment assumes a 30-year loan at the rate shown, which is an editable estimate, not a lender quote. Closing costs are modeled at 2.5% of price and upkeep at 1.5% of price a year; both are planning allowances, not quotes. Property tax uses the median taxes paid by current owners and insurance an estimated median for owners with a mortgage, from ACS with place, county, state, then national fallbacks. Exemptions, assessment caps, and reassessment after a sale can make a real tax bill differ.",
           "Utility cross-checks use U.S. Energy Information Administration residential price data. Derived values are Culdei estimates, not EIA publications.",
           "Internet seed uses the FCC Urban Rate Survey national median list rate. Derived values are Culdei estimates, not FCC publications.",
         ],
@@ -271,42 +272,42 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         bullets: [
           "Loan payment, shown separately.",
           "Property tax, insurance, and upkeep.",
-          "Mortgage insurance while the down payment is under 20%.",
+          "A PMI planning allowance when the modeled loan is over 80% of price; actual cost varies by credit and loan program.",
           "HOA fees only when entered.",
-          "Utilities separately, included only when you choose.",
+          "Utilities estimated separately and excluded from the headline, budget comparison, and nearby places. Including them changes only the Monthly panel total.",
         ],
       },
       {
         heading: "What cash needed includes",
         paragraphs: [
-          "Cash needed to buy is the minimum: down payment, closing, moving and setup, and a reserve. Each part and the gap are shown. Cash above the minimum goes to the down payment. It is a minimum to close, not a recommended amount.",
+          "Cash needed to buy is a planning floor, not a lender minimum and not cash due at closing alone: 3% down, closing costs modeled at 2.5% of price, $5,000 for moving and setup, and a reserve to keep equal to three months of lender cost. Cash above the floor goes to the down payment. It is a minimum, not a recommended amount. A real purchase can need more or less.",
         ],
       },
       {
         heading: "How the verdict bands work",
         paragraphs: [
-          "Monthly cost fits comfortably under budget, fits but tight near it, stretches up to 10% over, and is over above that. Cash is close within 5% of the minimum. Both axes are named.",
+          "Bands are arithmetic against the budget and cash you enter, nothing more. On the home result, monthly is Comfortable at or under budget, Stretch up to 10% over, and Out of reach above that. Cash is Ready when it covers cash needed, Close when the gap is no more than 5% of cash needed, and A ways off when the gap is larger. The headline names both monthly and cash. Culdei does not assess income, debts, credit, or eligibility.",
         ],
       },
       {
         heading: "Your price",
         paragraphs: [
-          "The modeled price is the median value of owner-occupied homes, including homes not for sale. Not a listing or median sale price; homes that sell can run higher. In Assumptions, enter your price for a home you are considering; nearby stays modeled, and one reset returns to the modeled price.",
+          "The modeled price is the median value of owner-occupied homes, including homes not for sale. Not a listing or median sale price; homes that sell can run higher. In Assumptions after a result, enter your price for a home you are considering, or leave it blank for the modeled price. Tax and insurance estimates scale with your price, so they are still estimates, not that home's tax bill or insurance quote. Nearby places keep modeled prices. One reset returns to the modeled price.",
           "The survey range reflects only the Census margin of error around the median, moved forward with the same index. Not a range of sale prices; a home you buy may cost outside it.",
-          "Limited checks, not a national accuracy rate: modeled prices ran a median -4.6% below recorded sale medians in 51 Connecticut and Allegheny County places, and -10.7% below 2025 HMDA financed-purchase values in 2,181 counties. Some gap is expected: all owner-occupied homes versus homes that sold. No adjustment is made.",
+          "Limited checks, not a national accuracy rate and not a probability sample: against Connecticut OPM list-year 2024 residential sales and Allegheny County (WPRDC) 2025 valid sales, which can include non-residential sales, in 51 places the modeled price ran a median 4.6% below the recorded sale median, with a median absolute difference of 6.8%. Against CFPB/FFIEC HMDA 2025 financed-purchase property values in 2,181 counties, the median gap was 10.7% below, median absolute difference 11.3%. Some gap is expected: all owner-occupied homes versus homes that sold or were financed. No adjustment is made, and no source endorses Culdei.",
         ],
       },
       {
         heading: "ZIP codes and coverage",
         paragraphs: [
           "ZIP matching uses Census 2020 ZCTA relationship files. ZCTAs approximate ZIP areas and are not USPS ZIPs. Derived matching is by Culdei and is not endorsed or certified by the Census Bureau.",
-          "When a ZIP area intersects covered places, Culdei names them and lets you choose, never picking by land share, cost, or popularity. With no covered place, it falls back to county, then state, each labeled. PO-box, military, and new ZIPs may stay uncovered.",
+          "If a ZIP overlaps one covered place, Culdei names that place. If it overlaps two or more, you choose from an alphabetical list; nothing is preselected and land share, cost, and popularity do not decide. A city name shared by several states works the same way. With no covered place, Culdei uses a labeled county estimate, then a labeled state estimate, when one can be calculated; nearby places are not listed for county or state estimates. Some ZIPs, including PO-box and military ZIPs, stay uncovered. Culdei never substitutes the nearest place.",
         ],
       },
       {
         heading: "Nearby places",
         paragraphs: [
-          "Nearby places cost at least $50 less a month within a stated radius, lowest first. Show more reveals same-radius places, then one farther tier. Rows never re-sort.",
+          "Nearby places use the same budget, cash, and entered HOA, before utilities, and cost at least $50 less a month within a stated straight-line radius. Within each tier, lowest monthly cost comes first, except places within $25 a month of each other may be ordered by distance. The home result shows three first; Show more reveals up to five in the same radius, then one farther tier of up to three under its own heading. Farther places never move into the first list, even when cheaper. At a 75- or 100-mile radius the heading drops the word Nearby.",
         ],
       },
       {
@@ -318,7 +319,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "What Culdei never does",
         paragraphs: [
-          "No place scores or rankings. No approval language. Culdei is not a lender. Context never changes the verdict or nearby order.",
+          "No safety, school, or diversity scores, grades, or filters, and no approval language. Culdei is not a lender. Nearby order is estimated monthly cost only, and context never changes the verdict or that order.",
         ],
       },
       {
@@ -456,36 +457,52 @@ export const TRUST_PAGES: readonly ContentPage[] = [
           "Ask a lender for a loan decision. Ask a licensed professional for tax or legal advice.",
         ],
       },
+      {
+        heading: "Education and planning only",
+        paragraphs: [
+          "Culdei is not a lender, mortgage broker, insurer, or appraiser, and this site is not financial, tax, legal, or insurance advice. Nothing here is a loan offer, quote, approval, or a check of whether you qualify. Estimates can be wrong for a specific home. Before you rely on a number, check the actual tax bill, get an insurance quote, and ask a lender for a loan estimate.",
+          "Nearby places are ordered by estimated monthly cost only. That order is not a recommendation of any place.",
+        ],
+      },
     ],
   },
 ];
 
 export const GUIDES: readonly ContentPage[] = [
   {
-    slug: "monthly-budget-versus-cash-to-close",
-    path: "/guides/monthly-budget-versus-cash-to-close",
+    slug: "monthly-budget-versus-cash-needed",
+    path: "/guides/monthly-budget-versus-cash-needed",
     eyebrow: "Guide",
-    title: "Monthly budget versus cash to close",
-    description: "Why a home can fit one and miss the other.",
-    updated: "Reviewed with each data release",
-    readMinutes: 4,
+    title: "Monthly budget versus cash needed to buy",
+    description:
+      "A home can fit your monthly budget but need more cash than you have, or the reverse. See why Culdei checks both.",
+    updated: "January 2027",
+    readMinutes: 2,
     sections: [
       {
         heading: "Two questions, two answers",
         paragraphs: [
-          "Can you carry the monthly cost, and cover the cash needed before moving in? Culdei answers both separately, so one strong number never hides a weak one.",
+          "How does the estimated monthly cost compare with the budget you enter, and how does the estimated cash needed compare with the cash you enter? Culdei shows both separately, so one strong number never hides a weak one. It does not check whether a lender would approve you.",
+          "Cash needed is a minimum, not a recommended amount. Cash above the minimum goes to the down payment.",
         ],
       },
       {
         heading: "When monthly fits and cash does not",
         paragraphs: [
-          "A lower price or a lower rate can bring the monthly cost inside your budget while the down payment, closing costs, and reserve still add up past the cash you have. The gap figure shows how far cash has to go.",
+          "A lower price or a lower rate can bring the monthly cost inside your budget while the 3% down payment, closing costs, $5,000 for moving and setup, and the reserve to keep still add up past the cash you have. The gap is the amount still needed. The reserve is money to keep, not money paid at closing, so the total is not cash to close.",
         ],
       },
       {
         heading: "When cash fits and monthly does not",
         paragraphs: [
-          "A larger down payment lowers the loan payment, but tax, insurance, and upkeep do not shrink. In high-tax areas they can keep the total over budget.",
+          "A larger down payment lowers the loan payment and can shrink or remove mortgage insurance, but tax, insurance, and upkeep do not shrink. Where the tax line is large, it can keep the total over budget.",
+        ],
+      },
+      {
+        heading: "How to read your result",
+        paragraphs: [
+          "Monthly is Comfortable at or under budget, Stretch up to 10% over, and Out of reach above that. Cash is Ready when it covers cash needed, Close when the gap is no more than 5% of cash needed, and A ways off when the gap is larger. The headline names both monthly and cash.",
+          "Education only. Culdei compares estimates with the budget and cash you enter; it does not check income, debts, credit, or loan eligibility, and it is not financial advice.",
         ],
       },
     ],
@@ -494,28 +511,32 @@ export const GUIDES: readonly ContentPage[] = [
     slug: "what-owning-cost-includes",
     path: "/guides/what-owning-cost-includes",
     eyebrow: "Guide",
-    title: "What owning cost includes",
+    title: "What the monthly cost of owning a home includes",
     description:
-      "Loan payment, property tax, insurance, mortgage insurance, and upkeep, line by line.",
-    updated: "Reviewed with each data release",
-    readMinutes: 5,
+      "Principal and interest, property tax, insurance, PMI, upkeep, and HOA fees, plus when utilities are counted separately.",
+    updated: "January 2027",
+    readMinutes: 2,
     sections: [
       {
-        heading: "Paid through the lender",
+        heading: "In the monthly estimate",
         paragraphs: [
-          "Principal and interest depend on price, down payment, and rate. Tax and insurance are usually collected with the payment; mortgage insurance applies under 20% down.",
+          "Principal and interest depend on price, down payment, rate, and a 30-year loan term. The rate shown is an editable estimate, not a lender quote. Culdei adds property tax and homeowners insurance to the monthly estimate. They are often collected monthly in escrow, but not always; it depends on the loan and lender.",
+          "Culdei adds a private mortgage insurance (PMI) allowance when the modeled loan is more than 80% of the price. PMI protects the lender, not you. Whether mortgage insurance is required, what it costs, and when it ends depend on the loan program, credit, and lender or insurer rules. FHA, VA, and USDA loans work differently, so ask a lender what applies to you.",
+          "The insurance estimate is homeowners coverage only. It does not include flood, earthquake, or separate windstorm policies, which some homes require. Tax and insurance can change after you buy, including reassessment and premium increases. Check the actual tax bill and get an insurance quote.",
         ],
       },
       {
         heading: "Other costs of owning",
         paragraphs: [
-          "Upkeep and repairs are real costs even when no bill arrives, so Culdei reserves a monthly allowance. HOA fees count only when entered; utilities stay separate unless you include them.",
+          "Upkeep and repairs are real costs even when no bill arrives, so Culdei includes a maintenance allowance of 1.5% of home value per year. It is an allowance in the estimate, not money set aside for you.",
+          "Utilities are estimated separately and excluded from the headline, the budget comparison, and nearby places. Including utilities adds them only to the Monthly panel total; it does not change the verdict. HOA fees count only when you enter them in Assumptions after a result, and the same entered amount is used for nearby places.",
         ],
       },
       {
         heading: "Why the split matters",
         paragraphs: [
-          "A lender payment is only part of owning cost. Each part shows which lever could change the total: price, down payment, rate, tax, or place.",
+          "A lender payment is only part of owning cost. The split shows what you can change: price and rate in Assumptions, cash above the minimum going to the down payment, HOA and utilities in Assumptions, or a different place.",
+          "Education only. Culdei compares estimates with the budget and cash you enter; it does not check income, debts, credit, or loan eligibility, and it is not financial advice.",
         ],
       },
     ],
@@ -524,27 +545,37 @@ export const GUIDES: readonly ContentPage[] = [
     slug: "reading-a-place-page",
     path: "/guides/reading-a-place-page",
     eyebrow: "Guide",
-    title: "Reading a place page",
-    description: "Modeled value, survey range, and margin of error.",
-    updated: "Reviewed with each data release",
-    readMinutes: 3,
+    title: "How to read a Culdei place page",
+    description:
+      "What the modeled home value, survey range, source, and data date mean, and how nearby lower-cost places are ordered.",
+    updated: "January 2027",
+    readMinutes: 2,
     sections: [
+      {
+        heading: "Example first, your answer second",
+        paragraphs: [
+          "The top cost on a place page uses the example scenario named under it, not your numbers. Budget and cash start empty; the grey numbers in the fields are examples only. Enter both, press See my answer, then See the full breakdown for monthly, cash, nearby, and context.",
+        ],
+      },
       {
         heading: "Start with the source and date",
         paragraphs: [
-          "Every place page shows source and data date. Real figures name ACS and FHFA vintages; a sample label means labeled sample figures instead.",
+          "Each place page shows its source and data date next to the figures. Real figures name the ACS 2020-2024 estimates and FHFA county index through 2025. A sample label means labeled sample figures instead.",
         ],
       },
       {
         heading: "Modeled value is not a sale price",
         paragraphs: [
           "The modeled price is the median value of owner-occupied homes, including homes not for sale. Not a sale price; homes that sell can cost more. Your cost depends on the home, tax bill, and loan.",
+          "The survey range is uncertainty around the median estimate from the Census survey, moved forward with the same index. It is not a range of sale prices, and a home you buy may cost outside it. Source: U.S. Census Bureau, American Community Survey 5-year estimates, and FHFA House Price Index. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau or FHFA.",
         ],
       },
       {
         heading: "Nearby means lower cost",
         paragraphs: [
-          "Nearby places cost at least $50 less a month within a stated straight-line radius, ordered lowest monthly cost first. Show more reveals same-radius places first, then one farther tier under its own heading. It never labels a place better or worse, and context facts never change the order.",
+          "Nearby places cost at least $50 less a month within a stated straight-line radius. Within each tier, lowest monthly cost comes first, except places within $25 a month of each other may be ordered by distance. Place pages list the places directly; the farther tier sits under its own heading and is not labeled nearby.",
+          "Culdei does not rank places or recommend where to live. The order is estimated monthly cost only, it never labels a place better or worse, and context facts never change the order.",
+          "Education only. Culdei compares estimates with the budget and cash you enter; it does not check income, debts, credit, or loan eligibility, and it is not financial advice.",
         ],
       },
     ],

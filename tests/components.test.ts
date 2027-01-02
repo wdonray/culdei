@@ -145,7 +145,7 @@ describe("ContentPageView", () => {
   it("renders the guide Try it callout without repeating privacy copy", () => {
     const wrapper = mount(ContentPageView, {
       props: {
-        page: findGuide("monthly-budget-versus-cash-to-close")!,
+        page: findGuide("monthly-budget-versus-cash-needed")!,
         kind: "guide",
       },
     });

@@ -8,7 +8,7 @@ import {
   PhScales,
   PhClockCounterClockwise,
 } from "~/components/icons";
-import { TRUST_PAGES, type ContentPage } from "~/data/site";
+import { GUIDES, TRUST_PAGES, type ContentPage } from "~/data/site";
 
 const props = withDefaults(
   defineProps<{ page: ContentPage; kind?: "trust" | "guide" }>(),
@@ -35,6 +35,17 @@ const tabIcon = (slug: string) => TAB_ICONS[slug] ?? PhInfo;
 const tabLabel = (entry: ContentPage) =>
   TAB_LABELS[entry.slug] ?? entry.eyebrow;
 const isTrust = computed(() => props.kind === "trust");
+const guideIndex = computed(() =>
+  GUIDES.findIndex((entry) => entry.slug === props.page.slug),
+);
+const nextGuide = computed(() =>
+  guideIndex.value >= 0 ? GUIDES[guideIndex.value + 1] : undefined,
+);
+const guideAction = computed(() =>
+  props.page.slug === "reading-a-place-page"
+    ? { href: "/places", label: "Open a place page" }
+    : { href: "/", label: "Check a place" },
+);
 </script>
 
 <template>
@@ -54,11 +65,11 @@ const isTrust = computed(() => props.kind === "trust");
     </nav>
 
     <article class="doc-card">
-      <p class="doc-eyebrow">{{ page.eyebrow }}</p>
+      <p v-if="isTrust" class="doc-eyebrow">{{ page.eyebrow }}</p>
       <h1 class="doc-title">{{ page.title }}</h1>
       <p class="doc-lede">{{ page.description }}</p>
       <p v-if="!isTrust" class="doc-byline">
-        {{ page.updated }}
+        {{ page.readMinutes }} min read · Updated {{ page.updated }}
       </p>
 
       <section
@@ -77,11 +88,25 @@ const isTrust = computed(() => props.kind === "trust");
       </section>
 
       <Callout v-if="!isTrust" variant="action">
-        <p><strong>Try it with your numbers.</strong></p>
+        <p>
+          <strong>Try it with your numbers.</strong> Enter a city and state or
+          ZIP, your monthly budget, and your cash. Fields start empty unless
+          saved numbers restore; grey numbers are examples only. Your budget and
+          cash are not stored or logged.
+        </p>
         <template #action>
-          <a class="primary-link" href="/">Check a place</a>
+          <a class="primary-link" :href="guideAction.href">
+            {{ guideAction.label }}
+          </a>
         </template>
       </Callout>
+      <p v-if="!isTrust" class="content-cta guide-escape">
+        <a v-if="nextGuide" :href="nextGuide.path">
+          Next guide: {{ nextGuide.title }}
+        </a>
+        <a href="/guides">All guides</a>
+        <a href="/methodology">How Culdei estimates cost</a>
+      </p>
 
       <ul
         v-if="isTrust"
