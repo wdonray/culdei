@@ -780,3 +780,10 @@ where am I / what next in the same reserved message space:
   page drops verdict bands and the raw path, plain heading, one
   primary action. Review: same screenshot set after edits,
   element by element; fail reverts.
+
+- Visual QA follow-up (Jan 2, 2027): designer/frontend geometry
+  review of the sweep screenshots. Monthly total spans the full
+  panel, HOA/utilities align with the right column content, dark
+  total bar uses the dark surface token instead of a cream slab,
+  result-state frame is min-height so its action row cannot clip,
+  and field messages wrap at 390px instead of truncating.
