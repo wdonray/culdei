@@ -6,8 +6,12 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { execSync } from "node:child_process";
 
 const FILES = [
+  "data/pool-evidence.json",
+  "data/validation-evidence.json",
+  "package-lock.json",
   "data/launch-evidence-snapshot.json",
   "data/assumptions-evidence.json",
   "data/nearby-evidence.json",
@@ -33,7 +37,7 @@ console.log(
   JSON.stringify(
     {
       purpose: "launch data freeze manifest (prep only, not a freeze)",
-      generatedFrom: "working tree; record git SHA beside this output",
+      gitSha: execSync("git rev-parse HEAD", { encoding: "utf8" }).trim(),
       inventory,
       freezeRecordMustAlsoName: [
         "published DynamoDB snapshot id and pointer version",
@@ -48,3 +52,8 @@ console.log(
     2,
   ),
 );
+
+if (inventory.some((entry) => !entry.present)) {
+  console.error("Freeze manifest incomplete: missing files above.");
+  process.exit(1);
+}

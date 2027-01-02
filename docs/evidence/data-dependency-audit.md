@@ -56,3 +56,16 @@ minimatch 10.2.6, and tar 7.5.24. Checked by hand:
 Terms operator/contact/liability, Realtor notice, launch and
 indexation, analytics enabling, any spending (including paid
 held-out validation data), TypeScript major upgrade timing.
+
+## Backend follow-up slice
+
+Backend agent P1/P2 findings, safe subset fixed next: freeze
+manifest now pins pool/validation/package-lock, emits git SHA,
+and exits nonzero on missing files; `/api/places` public-caches
+only all-real results; place cache is bounded with expiry sweep;
+summary cache is snapshot-keyed; Dynamo region/endpoint env is
+validated before signed requests; CI runs Node 22 (matching
+Amplify) plus `npm audit --audit-level=high`, and Dependabot
+watches npm and Actions weekly. Still open: pool refresh gate,
+hash-before-parse downloads, full canonical diff, per-origin
+retrieval dates, CSP enforcement after live header verification.

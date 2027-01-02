@@ -113,15 +113,14 @@ test("calculate wrong method and CORS preflight get no grant", async ({
   expect(preflight.headers()["cache-control"]).toBe("private, no-store");
 });
 
-test("places search is public-cached with a revalidating ETag", async ({
+test("sample places search is private with a revalidating ETag", async ({
   request,
 }) => {
   const search = await request.get("/api/places?q=hamburg");
   expect(search.status()).toBe(200);
-  expect(search.headers()["cache-control"]).toContain("public");
-  expect(search.headers()["cache-control"]).toContain(
-    "stale-while-revalidate=86400",
-  );
+  // E2E runs sample mode: sample coverage is never public-cached.
+  // All-real results use PLACES_CACHE_CONTROL (unit-pinned).
+  expect(search.headers()["cache-control"]).toBe("private, no-store");
   expect(search.headers()["x-content-type-options"]).toBe("nosniff");
   const etag = search.headers()["etag"];
   expect(etag).toBeTruthy();
@@ -146,11 +145,11 @@ test("places search is public-cached with a revalidating ETag", async ({
     headers: { "if-none-match": etag },
   });
   expect(revalidated.status()).toBe(304);
-  expect(revalidated.headers()["cache-control"]).toContain("public");
+  expect(revalidated.headers()["cache-control"]).toBe("private, no-store");
 
   const head = await request.head("/api/places?q=hamburg");
   expect(head.status()).toBe(200);
-  expect(head.headers()["cache-control"]).toContain("public");
+  expect(head.headers()["cache-control"]).toBe("private, no-store");
 });
 
 test("places errors are never public-cached", async ({ request }) => {

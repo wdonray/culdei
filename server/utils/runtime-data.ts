@@ -95,12 +95,18 @@ export function runtimeDataConfig(
     env.AWS_REGION?.trim() ||
     env.AWS_DEFAULT_REGION?.trim() ||
     "us-east-1";
+  if (!/^[a-z]{2}-[a-z]+-\d$/.test(region)) return null;
+  const endpoint =
+    env.CULDEI_DYNAMODB_ENDPOINT?.trim() ||
+    `https://dynamodb.${region}.amazonaws.com`;
+  const endpointOk =
+    /^https:\/\/dynamodb\.[a-z]{2}-[a-z]+-\d\.amazonaws\.com$/.test(endpoint) ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(endpoint);
+  if (!endpointOk) return null;
   return {
     tableName,
     region,
-    endpoint:
-      env.CULDEI_DYNAMODB_ENDPOINT?.trim() ||
-      `https://dynamodb.${region}.amazonaws.com`,
+    endpoint,
     accessKeyId,
     secretAccessKey,
     sessionToken: env.AWS_SESSION_TOKEN?.trim() || undefined,
@@ -128,8 +134,26 @@ const LEGACY_PARTITION_CAP = 501;
 export const STATE_PAGE_SIZE = 50;
 let repositoryOverride: CuldeiRepository | null = null;
 let snapshotCache: CacheEntry<string | null> | null = null;
-let summaryCache: CacheEntry<DynamoItem | null> | null = null;
+let summaryCache:
+  (CacheEntry<DynamoItem | null> & { snapshotId: string }) | null = null;
 const placeCache = new Map<string, CacheEntry<ResolvedPlace | null>>();
+const PLACE_CACHE_CAP = 500;
+function cachePlace(
+  placeId: string,
+  value: ResolvedPlace | null,
+  now: Date,
+): void {
+  for (const [key, entry] of placeCache) {
+    if (entry.expiresAt <= now.getTime()) placeCache.delete(key);
+  }
+  placeCache.delete(placeId);
+  while (placeCache.size >= PLACE_CACHE_CAP) {
+    const oldest = placeCache.keys().next().value;
+    if (oldest === undefined) break;
+    placeCache.delete(oldest);
+  }
+  placeCache.set(placeId, { value, expiresAt: now.getTime() + CACHE_TTL_MS });
+}
 
 /** Test seam: inject an in-memory repository; null restores env config. */
 export function setRepositoryForTests(
@@ -173,11 +197,19 @@ async function coverageSummary(
   snapshotId: string,
   now: Date,
 ): Promise<DynamoItem | null> {
-  if (summaryCache && summaryCache.expiresAt > now.getTime()) {
+  if (
+    summaryCache &&
+    summaryCache.snapshotId === snapshotId &&
+    summaryCache.expiresAt > now.getTime()
+  ) {
     return summaryCache.value;
   }
   const value = await repo.getSnapshotItem(snapshotId, "SUMMARY#coverage");
-  summaryCache = { value, expiresAt: now.getTime() + CACHE_TTL_MS };
+  summaryCache = {
+    value,
+    snapshotId,
+    expiresAt: now.getTime() + CACHE_TTL_MS,
+  };
   return value;
 }
 
@@ -293,10 +325,7 @@ export async function resolvePlace(
   // silently mix into real mode. Sample fallback is for an
   // unavailable, unpublished, or stale snapshot only.
   if (!resolved && liveSnapshot) {
-    placeCache.set(placeId, {
-      value: null,
-      expiresAt: now.getTime() + CACHE_TTL_MS,
-    });
+    cachePlace(placeId, null, now);
     return null;
   }
   if (!resolved) {
@@ -308,10 +337,7 @@ export async function resolvePlace(
       };
     }
   }
-  placeCache.set(placeId, {
-    value: resolved,
-    expiresAt: now.getTime() + CACHE_TTL_MS,
-  });
+  cachePlace(placeId, resolved, now);
   return resolved;
 }
 
