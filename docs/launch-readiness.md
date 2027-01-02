@@ -52,7 +52,7 @@ only Donray can clear it.
 | Realtor.com link                                  | Donray decision | Gated off; homepage only after prior notice and attribution, notice not sent                                                                                       |
 | Census/FHFA attribution next to figures           | Done            | Non-endorsement copy renders with real figures; rendering check fails closed (#130/#140)                                                                           |
 | Privacy / methodology / corrections copy truthful | Done            | Updated for live data, location button, aggregate analytics and error reports on (#136, #129)                                                                                              |
-| Terms operator and liability wording              | Donray decision | Truthful but thin; operator/contact and liability terms are Donray/legal calls, not invented (#136)                                                                |
+| Terms operator and liability wording              | Donray decision | Donray approved operator naming, dedicated email, $100 cap Jan 2, 2027; email researched (Spacemail Pro $18.88/2 yr recommended, WorkMail closed to new customers), awaiting his spend approval; Terms unpublished (#136, docs/legal/dedicated-email-research.md) |
 | Corrections intake open                           | Done            | Four-field form live, Dynamo status `new` with 180-day TTL, rate limited, no contact fields; weekly moderation runbook in `docs/backend/trust-contracts.md` (#130) |
 | Fair-housing guardrails                           | Done            | No scores, grades, rankings, or demographic/crime/school fields; nearby orders by cost and distance only, banned-field tests (#128)                                |
 
@@ -84,8 +84,11 @@ Nothing below is agent-decidable. Each needs Donray's explicit word.
 3. **Data freeze acceptance** (#142): freeze the named snapshot
    (prep: `node scripts/data-freeze-manifest.mjs`), including
    accepting any gate still unsigned at freeze time.
-4. **Terms operator, contact, liability** (#142): wording is his and
-   legal's; agents must not invent it. Blocks the legalCopy gate.
+4. **Terms operator, contact, liability** (#142): operator, dedicated
+   email, and $100 cap approved Jan 2, 2027; email provider researched
+   (`docs/legal/dedicated-email-research.md`), awaiting Donray's
+   $18.88/2-year spend approval, then Terms publish decision. Blocks
+   the legalCopy gate until published.
 5. **Realtor.com notice** (#130): approve sending prior notice;
    homepage link only, with attribution. Notice not sent.
 6. **SNS confirmation** (#129/#141): CloudWatch alarms are
