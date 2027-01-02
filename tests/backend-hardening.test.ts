@@ -316,9 +316,15 @@ describe("corrupt stored data never serves as real", () => {
     });
     await repo.publishSnapshot("snap-1");
     setRepositoryForTests(repo);
-    expect(await searchRuntimePlaces("07419")).toHaveLength(1);
-    expect(await searchRuntimePlaces("Sussex")).toEqual([]);
-    expect(await searchRuntimePlaces("0741")).toEqual([]);
+    const hamburgZip = await searchRuntimePlaces("07419");
+    expect(hamburgZip.resolution).toBe("single");
+    expect(hamburgZip.places).toHaveLength(1);
+    // A place outside this snapshot never falls back to sample.
+    const sussex = await searchRuntimePlaces("Sussex");
+    expect(sussex.places).toEqual([]);
+    expect(sussex.resolution).toBe("uncovered");
+    // ZIP prefixes wait for five digits.
+    expect((await searchRuntimePlaces("0741")).places).toEqual([]);
     expect(await runtimeDataMode()).toBe("real");
     const resolved = await resolvePlace("hamburg-nj");
     expect(resolved?.place.dataMode).toBe("real");

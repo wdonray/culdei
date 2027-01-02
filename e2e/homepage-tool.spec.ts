@@ -54,7 +54,7 @@ test("uncovered place and ZIP+4 handling", async ({ page }) => {
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
-  await expect(page.getByText("That place is not covered yet.")).toBeVisible();
+  await expect(page.getByText("That ZIP is not covered yet.")).toBeVisible();
   await expect(page.getByLabel("Place", { exact: true })).toBeFocused();
 
   await page.getByLabel("Place", { exact: true }).fill("07419-1234");
@@ -311,4 +311,56 @@ test("keyboard flow reaches submit and focuses the verdict", async ({
     page.getByRole("heading", { name: "A stretch monthly. Cash is ready." }),
   ).toBeVisible();
   await expect(page.locator("#verdict-heading")).toBeFocused();
+});
+
+test("ZIP choice is alphabetical, attributed, and not preselected", async ({
+  page,
+}) => {
+  await page.route("**/api/places*", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        places: [
+          { id: "lafayette-la", name: "Lafayette", state: "LA", zip: "70506" },
+          { id: "scott-la", name: "Scott", state: "LA", zip: "70506" },
+        ],
+        total: 2,
+        resolution: "ambiguous",
+        attribution:
+          "ZIP matching uses Census 2020 ZCTA relationship files. ZCTAs approximate ZIP areas and are not USPS ZIPs. Derived matching is by Culdei and is not endorsed or certified by the Census Bureau.",
+      }),
+    }),
+  );
+  await page.goto("/");
+  const place = page.getByLabel("Place", { exact: true });
+  await place.fill("70506");
+  const options = page.getByRole("option");
+  await expect(options).toHaveCount(2);
+  await expect(options.nth(0)).toContainText("Lafayette, LA");
+  await expect(options.nth(1)).toContainText("Scott, LA");
+  await expect(options.nth(0)).toHaveAttribute("aria-selected", "false");
+  await expect(options.nth(1)).toHaveAttribute("aria-selected", "false");
+  await expect(page.getByText(/not USPS ZIPs/)).toBeVisible();
+  await place.press("ArrowDown");
+  await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+  await place.press("Enter");
+  await expect(place).toHaveValue("Lafayette, LA");
+});
+
+test("favicon and manifest links ship on the homepage", async ({ page }) => {
+  await page.goto("/");
+  await expect(
+    page.locator('link[rel="icon"][href="/favicon.svg"]'),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('link[rel="icon"][href="/favicon.ico"]'),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]'),
+  ).toHaveCount(1);
+  await expect(
+    page.locator('link[rel="manifest"][href="/site.webmanifest"]'),
+  ).toHaveCount(1);
+  const icon = await page.request.get("/favicon.svg");
+  expect(icon.status()).toBe(200);
 });

@@ -30,6 +30,7 @@ const emit = defineEmits<{
 }>();
 
 const suggestions = ref<PlaceOption[]>([]);
+const attribution = ref("");
 const open = ref(false);
 const activeIndex = ref(-1);
 let debounce: ReturnType<typeof setTimeout> | null = null;
@@ -51,22 +52,38 @@ function close(): void {
   activeIndex.value = -1;
 }
 
-/** Open with a fixed match list (ambiguous submit disambiguation). */
-function openWith(matches: PlaceOption[]): void {
+/**
+ * Open with a fixed match list (ambiguous submit disambiguation).
+ * No option is preselected for a ZIP choice: active starts unset
+ * so Enter cannot silently pick the first candidate (#123).
+ */
+function openWith(matches: PlaceOption[], zipAttribution = ""): void {
   suggestions.value = matches;
+  attribution.value = zipAttribution;
   open.value = matches.length > 0;
-  activeIndex.value = matches.length ? 0 : -1;
+  activeIndex.value = -1;
 }
-defineExpose({ openWith, close });
+/** Show ZIP attribution after a resolution with no choice list. */
+function setAttribution(zipAttribution: string): void {
+  attribution.value = zipAttribution;
+}
+defineExpose({ openWith, close, setAttribution });
 
 async function fetchSuggestions(query: string): Promise<void> {
   const sequence = ++fetchSequence;
   try {
-    const response = await $fetch<{ places: PlaceOption[] }>("/api/places", {
+    const response = await $fetch<{
+      places: PlaceOption[];
+      attribution: string | null;
+    }>("/api/places", {
       query: { q: query },
     });
     if (sequence !== fetchSequence) return; // stale response
-    suggestions.value = response.places.slice(0, 6);
+    attribution.value = response.attribution ?? "";
+    // Exact ZIP shows every match; typing prefixes cap at six.
+    suggestions.value = /^\d{5}$/.test(query)
+      ? response.places
+      : response.places.slice(0, 6);
     open.value = suggestions.value.length > 0;
     activeIndex.value = -1;
   } catch {
@@ -181,28 +198,34 @@ onBeforeUnmount(() => {
       >
         <PhCrosshair :size="20" aria-hidden="true" />
       </button>
-      <ul
-        v-if="open"
-        id="place-listbox"
-        class="place-suggestions"
-        role="listbox"
-        aria-label="Covered places"
-      >
-        <li
-          v-for="(place, index) in suggestions"
-          :id="`place-option-${index}`"
-          :key="place.id"
-          class="place-option"
-          :class="{ 'is-active': index === activeIndex }"
-          role="option"
-          :aria-selected="index === activeIndex"
-          @mousedown.prevent="choose(place)"
-          @mouseenter="activeIndex = index"
+      <div v-if="open" class="place-suggestions">
+        <ul
+          id="place-listbox"
+          class="place-suggestions-list"
+          role="listbox"
+          aria-label="Covered places"
         >
-          <span>{{ placeLabel(place) }}</span>
-          <span v-if="place.zip" class="place-option-zip">{{ place.zip }}</span>
-        </li>
-      </ul>
+          <li
+            v-for="(place, index) in suggestions"
+            :id="`place-option-${index}`"
+            :key="place.id"
+            class="place-option"
+            :class="{ 'is-active': index === activeIndex }"
+            role="option"
+            :aria-selected="index === activeIndex"
+            @mousedown.prevent="choose(place)"
+            @mouseenter="activeIndex = index"
+          >
+            <span>{{ placeLabel(place) }}</span>
+            <span v-if="place.zip" class="place-option-zip">
+              {{ place.zip }}
+            </span>
+          </li>
+        </ul>
+        <p v-if="attribution" class="place-attribution">
+          {{ attribution }}
+        </p>
+      </div>
     </div>
     <p
       id="place-message"
@@ -211,6 +234,12 @@ onBeforeUnmount(() => {
     >
       <PhWarningCircle v-if="props.error" :size="16" aria-hidden="true" />
       <span class="field-message-text">{{ props.error }}</span>
+    </p>
+    <!-- Below-field attribution only with an error: after a choice
+         the overlay already carried it, and appearing here would
+         shift the money fields. -->
+    <p v-if="attribution && !open && props.error" class="place-attribution">
+      {{ attribution }}
     </p>
   </div>
 </template>

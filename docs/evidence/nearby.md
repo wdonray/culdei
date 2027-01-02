@@ -23,14 +23,17 @@ all qualifying ACS places nationally; the radius makes it local.
 ## Ratified method
 
 - Pool: active incorporated places only (Census Gazetteer 2024
-  `FUNCSTAT` A; internal-point coordinates `INTPTLAT/INTPTLONG`),
-  valid ACS 2020-2024 B25077 median (not suppressed or top-coded),
-  relative MOE at most 30% (the tool-only band ceiling), at least
-  500 owner-occupied units (ACS B25003), a computable modelled
-  price, and resolved tax and insurance anchors. Funnel: 32,333
-  gazetteer places, 19,465 active incorporated, 18,592 valid
-  median, 14,914 within the MOE gate, 7,729 at the unit floor,
-  7,570 with a modelled price and anchors. The 159 places lost at
+  `FUNCSTAT` A, plus B partially consolidated and F
+  consolidated-government balance entities; internal-point
+  coordinates `INTPTLAT/INTPTLONG`), valid ACS 2020-2024 B25077
+  median (not suppressed or top-coded), relative MOE at most 30%
+  (the tool-only band ceiling), at least 500 owner-occupied units
+  (ACS B25003), a computable modelled price, and resolved tax and
+  insurance anchors. B adds Baton Rouge and Lafayette, LA (#123);
+  F keeps featured Indianapolis and Nashville covered. Funnel:
+  32,333 gazetteer places, 19,475 incorporated A+B+F, 18,602 valid
+  median, 14,924 within the MOE gate, 7,738 at the unit floor,
+  7,579 with a modelled price and anchors. The 159 places lost at
   the modelled-price step have missing county HPI beyond the
   ratified 100 bps dropped-share rule or no place-county parts;
   they are excluded, never assigned a substitute county.
@@ -102,15 +105,15 @@ threshold.
 
 ## Sensitivity
 
-- Owner-unit floor: 250 units gives a 9,931-place pool and the
-  same 43 of 45 coverage at 50 miles; 1,000 units gives 5,461
-  places and 42 of 45; 2,500 gives 3,165 places, 35 of 45, and
+- Owner-unit floor: 250 units gives a 9,940-place pool and the
+  same 43 of 45 coverage at 50 miles; 1,000 units gives 5,470
+  places and 42 of 45; 2,500 gives 3,174 places, 35 of 45, and
   one exhausted origin. The 500 floor keeps rural boroughs like
   Matamoras (786 owner units) eligible without admitting the
   noisiest tiny places, and coverage is flat between 250 and 500,
   so the choice is not load-bearing.
-- Census-designated places included (FUNCSTAT A or S): pool
-  11,220, coverage 38/44/45/45, adaptive radius tighter. Excluded
+- Census-designated places included (FUNCSTAT A+B+F or S): pool
+  11,229, coverage 38/44/45/45, adaptive radius tighter. Excluded
   in this version anyway: CDP boundaries are statistical, lake
   and seasonal CDPs dominate cheapest lists near Hamburg on
   second-home medians, and a CDP has no municipal identity for a
@@ -127,14 +130,14 @@ threshold.
 
 ## Decision table
 
-| Decision | Who | Why | Implementation effect | Blockers |
-| -------- | --- | --- | --- | --- |
-| Expand the pool to all qualifying ACS places; evidence-only nearby is measured unusable | Backend + PM | 1 of 45 origins finds three lower-cost evidence places at 100 miles; expanded pool gives 45 of 45 under the adaptive radius | `scripts/build-nearby-evidence.ts`; pool funnel in the snapshot | Display wiring behind the existing display gate |
-| Active incorporated places only; CDPs excluded in this version | PM + Legal + Backend | Uniform geography-type rule; CDP medians near Hamburg reflect seasonal lake communities, and CDPs have no municipal place-page identity | `FUNCSTAT` A filter; CDP-included sensitivity recorded | Ratified rule for large suburban CDPs before display |
-| Relative MOE at most 30% and at least 500 owner-occupied units for pool eligibility | Backend + PM | 30% is the ratified tool-only ceiling; coverage is flat from 250 to 500 units and falls by 2,500, so 500 excludes noise without costing coverage | Constants in `server/utils/nearby-evidence.ts` | Recheck when small-place coverage is proposed |
-| Full owning-cost basis with tax and insurance anchors, fixed 20%-down scenario | Backend + PM + Designer | Price-only ranking changes the shown set for 13 of 45 origins and hides the tax driver users ask about; one scenario keeps places comparable | `monthlyOwningCost` and `costDriverDeltas`; driver fields per row | Displayed deltas must recompute from user inputs |
-| At least $50/month lower to be listed; adaptive radius; reserves never widen the radius | PM + Designer + Backend | Any-lower coverage is nearly identical, so the threshold is free honesty; widening for reserves would displace close rows with far ones | `maxDeltaCents` option in `selectNearby`, default behavior unchanged | None in this slice |
-| Cost and distance are the only ranking inputs; no demographic, crime, school, score, grade, or steering language | Legal + PM | Fair-housing guardrail: nearby must never steer; context never changes order | Snapshot carries no banned fields, enforced by test; cross-state note is the only annotation | Legal copy review at display wiring |
+| Decision                                                                                                         | Who                     | Why                                                                                                                                              | Implementation effect                                                                        | Blockers                                             |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Expand the pool to all qualifying ACS places; evidence-only nearby is measured unusable                          | Backend + PM            | 1 of 45 origins finds three lower-cost evidence places at 100 miles; expanded pool gives 45 of 45 under the adaptive radius                      | `scripts/build-nearby-evidence.ts`; pool funnel in the snapshot                              | Display wiring behind the existing display gate      |
+| Active incorporated places only; CDPs excluded in this version                                                   | PM + Legal + Backend    | Uniform geography-type rule; CDP medians near Hamburg reflect seasonal lake communities, and CDPs have no municipal place-page identity          | `FUNCSTAT` A+B+F filter; CDP-included sensitivity recorded                                   | Ratified rule for large suburban CDPs before display |
+| Relative MOE at most 30% and at least 500 owner-occupied units for pool eligibility                              | Backend + PM            | 30% is the ratified tool-only ceiling; coverage is flat from 250 to 500 units and falls by 2,500, so 500 excludes noise without costing coverage | Constants in `server/utils/nearby-evidence.ts`                                               | Recheck when small-place coverage is proposed        |
+| Full owning-cost basis with tax and insurance anchors, fixed 20%-down scenario                                   | Backend + PM + Designer | Price-only ranking changes the shown set for 13 of 45 origins and hides the tax driver users ask about; one scenario keeps places comparable     | `monthlyOwningCost` and `costDriverDeltas`; driver fields per row                            | Displayed deltas must recompute from user inputs     |
+| At least $50/month lower to be listed; adaptive radius; reserves never widen the radius                          | PM + Designer + Backend | Any-lower coverage is nearly identical, so the threshold is free honesty; widening for reserves would displace close rows with far ones          | `maxDeltaCents` option in `selectNearby`, default behavior unchanged                         | None in this slice                                   |
+| Cost and distance are the only ranking inputs; no demographic, crime, school, score, grade, or steering language | Legal + PM              | Fair-housing guardrail: nearby must never steer; context never changes order                                                                     | Snapshot carries no banned fields, enforced by test; cross-state note is the only annotation | Legal copy review at display wiring                  |
 
 ## Blockers before display
 
@@ -145,7 +148,6 @@ approval (#141), and recomputing deltas from user inputs. Plus
 nearby-specific: a CDP inclusion rule, straight-line distance
 copy, and designer review of the driver explanation presentation
 under the artifact-first loop. Ticket #128 stays open.
-
 
 ## Expansion implementation (Jan 1, 2027, #128)
 

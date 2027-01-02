@@ -33,7 +33,7 @@ async function main(): Promise<void> {
   const read = (name: string) =>
     JSON.parse(readFileSync(join(process.cwd(), "data", name), "utf8"));
   const snapshots: EvidenceSnapshots = {
-    nearby: read("nearby-evidence.json"),
+    pool: read("pool-evidence.json"),
     launchEvidence: read("launch-evidence-snapshot.json"),
     launchSet: read("launch-set-proposal.json"),
     assumptions: read("assumptions-evidence.json"),
@@ -48,7 +48,12 @@ async function main(): Promise<void> {
   await transport.createTable();
   const repo = new CuldeiRepository(transport);
   const items = buildSeedItems(snapshots);
-  for (const item of items) await repo.putItem(item);
+  // Seed v3 is 52k items: bounded concurrency, pointer still last.
+  for (let index = 0; index < items.length; index += 25) {
+    await Promise.all(
+      items.slice(index, index + 25).map((item) => repo.putItem(item)),
+    );
+  }
   const published = await repo.publishSnapshot(EVIDENCE_SNAPSHOT_ID);
   const current = await repo.resolveCurrentSnapshot(new Date());
   console.log(

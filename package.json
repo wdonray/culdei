@@ -44,7 +44,8 @@
     "perf:budget": "node scripts/perf-budget.mjs",
     "data:seed-local": "tsc -p tsconfig.scripts.json && sed -i 's|require(\"#shared/|require(\"../../shared/|g' $HOME/.cache/culdei-seed-build/server/utils/*.js && sed -i 's|require(\"#shared/|require(\"../shared/|g' $HOME/.cache/culdei-seed-build/scripts/*.js && node $HOME/.cache/culdei-seed-build/scripts/seed-dynamo-local.js",
     "data:export-seed": "tsc -p tsconfig.scripts.json && sed -i 's|require(\"#shared/|require(\"../../shared/|g' $HOME/.cache/culdei-seed-build/server/utils/*.js && sed -i 's|require(\"#shared/|require(\"../shared/|g' $HOME/.cache/culdei-seed-build/scripts/*.js && node $HOME/.cache/culdei-seed-build/scripts/export-seed.js",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "data:build-pool": "npx tsc scripts/build-pool-evidence.ts --outDir $HOME/.cache/culdei-pool-build --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck && node $HOME/.cache/culdei-pool-build/scripts/build-pool-evidence.js"
   },
   "type": "module"
 }

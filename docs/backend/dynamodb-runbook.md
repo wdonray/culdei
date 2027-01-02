@@ -5,7 +5,11 @@ Status Jan 1, 2027 (#140/#141): Donray approved AWS setup. Table
 `gsi2-state`, PITR on, deletion protection on, TTL `expiresAt`).
 Seed pointer `evidence-2027-01-01-v2` (nearby candidate pool for
 #128) is published; v1 `evidence-2027-01-01` is the rollback
-target. Policy `culdei-runtime` is attached to the Amplify SSR
+target. Snapshot v3 `evidence-2027-01-01-v3` (#123 any-ZIP
+coverage: 7,579 pool places, ZIP index over 33,791 ZCTAs,
+county/state fallbacks) is built and exported; live coverage
+changes only when the v3 reseed below publishes the pointer, with
+v2 as rollback. Until then runtime keeps serving v2. Policy `culdei-runtime` is attached to the Amplify SSR
 compute role `culdei-ssr-compute-role`, and no access keys exist.
 AWS Budget `culdei-cost` ($5/month, DynamoDB-scoped) exists with
 50/100/200% actual-cost alerts to the owner email. Amplify environment variables are
@@ -27,26 +31,37 @@ one conditional pointer write, rollback is the same write reversed.
 The Dec 31 `PLACE#<id>/META` keying was replaced because publishing
 overwrote prior place items, making rollback restore nothing.
 
-| PK                     | SK                    | Item                         |
-| ---------------------- | --------------------- | ---------------------------- |
-| `POINTER#current`      | `PUBLISH`             | Publish pointer + version    |
-| `SNAPSHOT#<id>`        | `MANIFEST#<sourceId>` | Source manifest + license    |
-| `SNAPSHOT#<id>`        | `PLACE#<placeId>`     | Place record (pool + launch) |
-| `SNAPSHOT#<id>`        | `NEARBY#<originId>`   | Nearby rows for one origin   |
-| `SNAPSHOT#<id>`        | `LAUNCH#<placeId>`    | Launch membership + rank     |
-| `SNAPSHOT#<id>`        | `ASSUMPTION#<key>`    | Assumption registry entry    |
-| `CONFIG#<key>`         | `META`                | Site configuration           |
-| `CORRECTION#<placeId>` | `<isoTimestamp>`      | Correction report (180d TTL) |
-| `ANALYTICS#<date>`     | `AGGREGATE#<name>`    | Daily aggregates (400d TTL)  |
+| PK                     | SK                    | Item                           |
+| ---------------------- | --------------------- | ------------------------------ |
+| `POINTER#current`      | `PUBLISH`             | Publish pointer + version      |
+| `SNAPSHOT#<id>`        | `MANIFEST#<sourceId>` | Source manifest + license      |
+| `SNAPSHOT#<id>`        | `PLACE#<placeId>`     | Place record (pool + fallback) |
+| `SNAPSHOT#<id>`        | `NEARBY#<originId>`   | Nearby rows for one origin     |
+| `SNAPSHOT#<id>`        | `ZIP#<zip>`           | ZIP resolution candidates      |
+| `SNAPSHOT#<id>`        | `SUMMARY#coverage`    | Coverage counts + featured     |
+| `SNAPSHOT#<id>`        | `NAME#<two letters>`  | Name-search shard              |
+| `SNAPSHOT#<id>`        | `GEO#<lat>_<lon>`     | Nearest-place geo shard        |
+| `SNAPSHOT#<id>`        | `LAUNCH#<placeId>`    | Launch membership + rank       |
+| `SNAPSHOT#<id>`        | `ASSUMPTION#<key>`    | Assumption registry entry      |
+| `CONFIG#<key>`         | `META`                | Site configuration             |
+| `CORRECTION#<placeId>` | `<isoTimestamp>`      | Correction report (180d TTL)   |
+| `ANALYTICS#<date>`     | `AGGREGATE#<name>`    | Daily aggregates (400d TTL)    |
 
 Access patterns (GetItem/Query only, never Scan): current snapshot
-(pointer + manifest query), place by slug (GetItem), place by ZIP
-(GSI1 `gsi1-zip`: `ZIP#<zip>` -> `SNAP#<id>#<placeId>`), places by
-state (GSI2 `gsi2-state`: `STATE#<st>` -> `SNAP#<id>#ZIP#<zip>#<id>`),
-nearby by origin (GetItem), launch set and assumptions (Query with
-SK prefix). Snapshot id inside GSI sort keys means a ZIP/state query
-filters to the published snapshot in the key condition, so retained
-old snapshots never leak into current reads.
+(pointer + manifest query), place by slug (GetItem), ZIP resolution
+(GSI1 `gsi1-zip`: `ZIP#<zip>` -> `SNAP#<id>#<placeId>`, one query
+returns the ZIP-index item with every candidate), places by state
+(GSI2 `gsi2-state`: `STATE#<st>` -> `SNAP#<id>#<name-key>#<id>`,
+alphabetical, paginated 50/page with a cursor; county/state
+fallback records carry no GSI2 key and stay out of browse), bare
+name search (one `NAME#<two letters>` shard GetItem), covered
+places (one `SUMMARY#coverage` GetItem), nearest place (only the
+`GEO#` shards covering the radius), nearby by origin (GetItem),
+launch set and assumptions (Query with SK prefix). No runtime path
+scans the pool; pre-v3 snapshots take bounded legacy reads capped
+at 501 items. Snapshot id inside GSI sort keys means a ZIP/state
+query filters to the published snapshot in the key condition, so
+retained old snapshots never leak into current reads.
 
 Rules in every transport:
 
@@ -69,13 +84,14 @@ Rules in every transport:
 
 ## Item sizes (real evidence records, Jan 1, 2027)
 
-Seed items built from committed snapshots (v2, nearby candidate
-pool included): 45 places avg 640 B (max 711 B), 45 nearby avg
-5,618 B (max 5,894 B), 31 launch memberships avg 138 B, 6
-assumptions avg 527 B, 7 manifests avg 844 B. Largest item is
-~1.5% of the 400 KB limit. The 7,570-place
-nearby pool at ~700 B/place with 4 retained snapshots and both GSI
-projections is ~0.05 GB, inside the 25 GB free storage tier.
+Seed v3 items built from committed snapshots: 52,399 items,
+~109 MB marshaled. Places 10,019 avg 961 B (max 1,126 B), nearby
+7,579 avg 9,019 B (max 10,086 B), ZIP index 33,791 avg 868 B (max
+6,325 B), name shards 225 avg 5,075 B (max 30,613 B), geo shards
+728 avg 1,153 B (max 15,331 B), coverage summary 15,777 B, 19
+manifests, 31 launch memberships, 6 assumptions. Largest item is
+under 8% of the 400 KB limit. Four retained snapshots with GSI
+projections stay well inside the 25 GB free storage tier.
 
 ## Local development (dynalite)
 
@@ -89,7 +105,7 @@ Manual seed (refuses non-local endpoints):
 
 ```bash
 npx dynalite --port 8000
-npm run data:seed-local   # 134 evidence items (v2) + publish pointer
+npm run data:seed-local   # 52,399 evidence items (v3) + publish pointer
 ```
 
 The HTTP transport (`server/utils/dynamo-http.ts`) is SigV4-signed
@@ -140,56 +156,46 @@ reads role credentials Lambda injects. Amplify env vars do not
 reach the SSR runtime; table/region default in code when role
 credentials exist (see below). Redeploy after config-code change.
 
-## Seed load and v2 reseed (CloudShell or CLI)
+## Seed load and v3 reseed (CloudShell)
 
 Generate the export from committed snapshots (no credentials are
 read or written by the generator):
 
 ```bash
-npm run data:export-seed -- --out ~/workspace/culdei-seed-v2
+npm run data:export-seed -- --out ~/workspace/culdei-seed-v3
 ```
 
-The v2 export holds 134 items in `batch-01.json` through
-`batch-06.json` (at most 25 PutRequests each, the DynamoDB
-batch-write limit), plus `publish-pointer.json` and
-`manifest.json` (snapshot `evidence-2027-01-01-v2`, previous
-`evidence-2027-01-01`, pointer version 2). Item count is unchanged
-from v1; each of the 45 NEARBY items now carries the stratified
-candidate pool (up to eight same-radius plus eight farther-annulus
-rows) and `fartherRadiusMiles` instead of only the top five.
-Snapshots are immutable, so v2 loads beside v1 and the pointer
-moves last; v1 remains the rollback target. Upload the export
-directory to CloudShell (or run where AWS CLI credentials for the
-account already exist), then:
+The v3 export holds 52,399 items in `items.jsonl.gz` (marshaled
+PutItem payloads), plus `publish-pointer.json`, `manifest.json`
+(snapshot `evidence-2027-01-01-v3`, previous
+`evidence-2027-01-01-v2`), and `publish-seed.py`. BatchWriteItem
+would be 2,096 chunks of 25 and is denied by the publisher policy,
+so the scripted publisher is the load path: concurrent PutItem
+(default 25 workers, adaptive retries), resumable through
+`publish-progress.json`, publish pointer last with a version
+condition. Snapshots are immutable, so v3 loads beside v2 and
+readers never see a half-loaded snapshot; v2 remains the rollback
+target.
+
+Parent reseed steps: upload the `culdei-seed-v3` directory to
+CloudShell, then:
 
 ```bash
-cd culdei-seed-v2
-for f in batch-*.json; do
-  aws dynamodb batch-write-item --region us-east-1 \
-    --request-items "file://$f"
-done
+cd culdei-seed-v3
+python3 publish-seed.py --validate-only
+python3 publish-seed.py
 ```
 
-After each file, confirm the response has empty
-`UnprocessedItems`; retry only the unprocessed items if any
-appear. When every batch is clean, publish last:
-
-```bash
-aws dynamodb batch-write-item --region us-east-1 \
-  --request-items file://publish-pointer.json
-aws dynamodb get-item --region us-east-1 --table-name culdei \
-  --key '{"pk":{"S":"POINTER#current"},"sk":{"S":"PUBLISH"}}'
-```
-
-The pointer must name `evidence-2027-01-01-v2` with previous
-`evidence-2027-01-01`. Writing the pointer last means readers never
-see a half-loaded snapshot; before it, runtime keeps serving the
-v1 nearby rows (same first three, no farther tier). After publish,
-verify the Hamburg result: nearby radius 25 with Matamoras, Port
-Jervis, Franklin first, and a farther button offering three places
-within 50 straight-line miles (Bangor, Honesdale, Monticello).
-Rollback is the pointer write reversed to v1; the farther button
-then disappears and nothing else changes.
+If the publish is interrupted, rerun `python3 publish-seed.py`;
+completed items are skipped. The pointer must then name
+`evidence-2027-01-01-v3` with previous `evidence-2027-01-01-v2`.
+Verify: health reports live data, ZIP `70506` offers Lafayette
+and Scott as a choice, and the Hamburg result keeps nearby
+Matamoras, Port Jervis, Franklin first with the farther tier
+(Bangor, Honesdale, Monticello). Rollback:
+`python3 publish-seed.py --rollback` swaps current/previous with
+the same version condition; any-ZIP coverage then returns to the
+v2 45-place behavior and nothing else changes.
 
 ## Runtime configuration and fallback
 
@@ -216,9 +222,8 @@ place reads cache in memory for 60 seconds per warm instance.
 
 ## Blockers
 
-Seed load, runtime-policy attachment, Amplify env vars, and
-budget-alert confirmation remain (above); until they finish the
-preview shows labeled sample data. Snapshot pruning policy (how
+The v3 reseed above remains a parent CloudShell step; until it
+publishes, the preview serves v2 coverage. Snapshot pruning policy (how
 many retained) is a publisher decision at first real publish;
 storage math above assumes 4. Held-out sale-price validation is
 still open, so accuracy claims stay method-check only.

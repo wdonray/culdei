@@ -123,6 +123,7 @@ describe("attribution contracts", () => {
     expect(ATTRIBUTION_CONTRACTS.map((entry) => entry.sourceId)).toEqual([
       "census-acs",
       "fhfa-hpi-county",
+      "census-zcta-relationship",
       "bls-r-cpi-u-rs",
       "eia",
       "fcc-urs",
@@ -152,6 +153,21 @@ describe("attribution contracts", () => {
     ).toEqual([]);
     expect(attributionIssues(["census-acs"], "Sample data")).toEqual([
       "census-acs: attribution missing",
+    ]);
+  });
+
+  it("requires ZCTA non-endorsement text at ZIP resolution", () => {
+    const zcta = attributionContract("census-zcta-relationship");
+    expect(zcta?.attributionText).toContain("not USPS ZIPs");
+    expect(zcta?.attributionText).toContain(
+      "not endorsed or certified by the Census Bureau",
+    );
+    expect(zcta?.rendering).toBe("next-to-figure");
+    expect(
+      attributionIssues(["census-zcta-relationship"], zcta!.attributionText!),
+    ).toEqual([]);
+    expect(attributionIssues(["census-zcta-relationship"], "")).toEqual([
+      "census-zcta-relationship: attribution missing",
     ]);
   });
 

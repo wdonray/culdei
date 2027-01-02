@@ -226,7 +226,13 @@ const placeLine = computed(() => {
     props.result.dataMode === "real"
       ? "ACS 2020-2024 + FHFA HPI through 2025"
       : `Sample data · ${props.result.assumptions.sourceDate}`;
-  return `${place.name}, ${place.state}${zip} · ${source}`;
+  const geography =
+    place.geography === "county"
+      ? " (county estimate)"
+      : place.geography === "state"
+        ? " (state estimate)"
+        : "";
+  return `${place.name}, ${place.state}${geography}${zip} · ${source}`;
 });
 
 const priceLine = computed(() => {
@@ -1063,7 +1069,18 @@ function clearSaved(): void {
         <h3 id="nearby-heading" class="card-title" tabindex="-1">
           {{ nearbyHeading }}
         </h3>
-        <p class="card-sub">
+        <p
+          v-if="
+            result.place.geography === 'county' ||
+            result.place.geography === 'state'
+          "
+          class="card-sub"
+        >
+          Nearby places are not listed for a
+          {{ result.place.geography }} estimate. Search a city or ZIP for
+          place-level nearby places.
+        </p>
+        <p v-else class="card-sub">
           Same budget and cash. At least {{ minSavingLabel }} less a month,
           within {{ result.nearbyRadiusMiles }} straight-line miles of
           {{ result.place.name }}, lowest monthly cost first.
@@ -1081,7 +1098,13 @@ function clearSaved(): void {
             :class="{ 'is-collapsed': index >= 3 && !showAllNearby }"
           />
         </ul>
-        <p v-else class="card-sub">
+        <p
+          v-else-if="
+            result.place.geography !== 'county' &&
+            result.place.geography !== 'state'
+          "
+          class="card-sub"
+        >
           No place within {{ result.nearbyRadiusMiles }} straight-line miles
           costs at least {{ minSavingLabel }} less a month.
         </p>

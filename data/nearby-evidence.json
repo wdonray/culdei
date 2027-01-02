@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "status": "non-displayed-evidence",
-  "runtimeDisplay": "Candidate pool reaches runtime only through the published DynamoDB seed (snapshot evidence-2027-01-01-v2); until that reseed publishes, runtime serves the prior nearby rows or labeled sample seeds. Hamburg nearby first three unchanged.",
+  "runtimeDisplay": "Candidate pool reaches runtime only through the published DynamoDB seed (snapshot evidence-2027-01-01-v3); until that reseed publishes, runtime serves the prior nearby rows or labeled sample seeds. Hamburg nearby first three unchanged.",
   "issue": 128,
   "retrievedAt": "2027-01-01",
   "generatedBy": "scripts/build-nearby-evidence.ts",
   "method": {
-    "pool": "Active incorporated places (Gazetteer FUNCSTAT A) with a valid ACS 2020-2024 B25077 median, relative MOE at most 30%, at least 500 owner-occupied units (B25003), a computable hybrid modelled price, and resolved tax and insurance anchors. Census-designated places are excluded in this version; see sensitivity.",
+    "pool": "Active incorporated places (Gazetteer FUNCSTAT A plus B partially consolidated and F consolidated-government balance entities) with a valid ACS 2020-2024 B25077 median, relative MOE at most 30%, at least 500 owner-occupied units (B25003), a computable hybrid modelled price, and resolved tax and insurance anchors. Census-designated places are excluded in this version; see sensitivity.",
     "modelledPrice": "ACS 2020-2024 median trended to FHFA county HPI 2025 by the ratified period-average hybrid anchor, county growth weighted by owner-occupied units per place-county part.",
     "taxAnchor": "ACS B25103 median real estate taxes paid; place when its relative MOE is at most 15%, else county (owner-unit weighted across counties), state, national.",
     "insuranceAnchor": "ACS B25141 with-mortgage interpolated median; place when the median-bin count relative MOE is at most 30%, else county (weighted), state, national.",
@@ -103,14 +103,14 @@
   ],
   "poolFunnel": {
     "gazetteerPlaces": 32333,
-    "activeIncorporated": 19465,
-    "validAcsMedian": 18592,
-    "relativeMoeWithin30": 14914,
-    "ownerUnitsAtLeast500": 7729,
-    "modelledPriceComputable": 7570,
-    "anchorsResolved": 7570
+    "activeIncorporated": 19475,
+    "validAcsMedian": 18602,
+    "relativeMoeWithin30": 14924,
+    "ownerUnitsAtLeast500": 7738,
+    "modelledPriceComputable": 7579,
+    "anchorsResolved": 7579
   },
-  "poolSize": 7570,
+  "poolSize": 7579,
   "coverage": {
     "originsTotal": 45,
     "expandedPoolAtLeast50Lower": {
@@ -151,7 +151,7 @@
     "ownerUnitThresholds": [
       {
         "minOwnerUnits": 250,
-        "poolSize": 9931,
+        "poolSize": 9940,
         "coverageAt50Miles": 43,
         "adaptive": {
           "radiusCounts": {
@@ -166,7 +166,7 @@
       },
       {
         "minOwnerUnits": 500,
-        "poolSize": 7570,
+        "poolSize": 7579,
         "coverageAt50Miles": 43,
         "adaptive": {
           "radiusCounts": {
@@ -181,7 +181,7 @@
       },
       {
         "minOwnerUnits": 1000,
-        "poolSize": 5461,
+        "poolSize": 5470,
         "coverageAt50Miles": 42,
         "adaptive": {
           "radiusCounts": {
@@ -196,7 +196,7 @@
       },
       {
         "minOwnerUnits": 2500,
-        "poolSize": 3165,
+        "poolSize": 3174,
         "coverageAt50Miles": 35,
         "adaptive": {
           "radiusCounts": {
@@ -212,7 +212,7 @@
       }
     ],
     "censusDesignatedPlacesIncluded": {
-      "poolSize": 11220,
+      "poolSize": 11229,
       "coverageAtLeast50Lower": {
         "25": 38,
         "50": 44,
@@ -26405,7 +26405,7 @@
     }
   ],
   "blockers": [
-    "Farther-tier display needs the v2 seed reseed published; before it, runtime has no farther candidates and shows no farther button. Held-out sale-price validation and dollar-year trending for tax and insurance anchors remain open display-gate items.",
+    "Farther-tier display needs the v3 seed reseed published; before it, runtime has no farther candidates and shows no farther button. Held-out sale-price validation and dollar-year trending for tax and insurance anchors remain open display-gate items.",
     "Census-designated places are excluded from the pool in this version; large suburban CDPs need a ratified inclusion rule before display.",
     "Distance is straight-line between internal points, not drive time; copy must say miles away, never minutes.",
     "The fixed scenario ranks places; a displayed list must recompute deltas from the user budget, cash, and rate inputs through the same ordering."

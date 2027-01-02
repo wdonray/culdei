@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { PhArrowRight } from "@phosphor-icons/vue";
+import type { PlaceSearchResponse } from "#shared/contracts";
 import {
   normalizePlaceInput,
   placeLabel,
-  resolvePlaceMatches,
+  resolutionFromSearch,
   type PlaceOption,
 } from "~/composables/homepageTool";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { buildSeo, FEATURED_PLACE_SLUGS } from "~/data/site";
 
 /**
- * Places index (#135): search and browse are coverage, featured
- * pages are page quality. The 31 featured places never read as
- * the coverage limit. Counts come from served data, so sample
- * fallback says six places and hides featured links.
+ * Places index (#135, #123): search and browse are coverage,
+ * featured pages are page quality. Browse scales: a state index
+ * with derived counts, then a paginated state view at 50 places
+ * per page. Counts come from served data, so sample fallback says
+ * six places and hides featured links.
  */
 usePageSeo(
   buildSeo({
@@ -30,13 +32,41 @@ interface CoveredPlace extends PlaceOption {
 }
 interface CoveredResponse {
   dataMode: "real" | "sample";
-  places: CoveredPlace[];
+  totalPlaces: number;
+  totalStates: number;
+  states: { state: string; count: number }[];
+  featured: CoveredPlace[];
   featuredIds: string[];
 }
+interface StatePageResponse {
+  dataMode: "real" | "sample";
+  state: string;
+  total: number;
+  pageSize: number;
+  places: CoveredPlace[];
+  nextCursor: string | null;
+}
+
+const route = useRoute();
+const selectedState = computed(() => {
+  const state = route.query.state;
+  return typeof state === "string" && /^[A-Za-z]{2}$/.test(state)
+    ? state.toUpperCase()
+    : "";
+});
 
 const { data, pending, error, refresh } = await useFetch<CoveredResponse>(
   "/api/covered-places",
   { key: "covered-places" },
+);
+const { data: statePageData } = await useFetch<StatePageResponse>(
+  "/api/covered-places",
+  {
+    key: "covered-state-page",
+    query: computed(() => ({ state: selectedState.value })),
+    watch: [selectedState],
+    immediate: Boolean(selectedState.value),
+  },
 );
 
 const STATE_NAMES: Record<string, string> = {
@@ -93,37 +123,85 @@ const STATE_NAMES: Record<string, string> = {
   WY: "Wyoming",
 };
 
-const places = computed(() => data.value?.places ?? []);
 const isReal = computed(() => data.value?.dataMode === "real");
-const stateGroups = computed(() => {
-  const groups = new Map<string, CoveredPlace[]>();
-  for (const place of places.value) {
-    const list = groups.get(place.state) ?? [];
-    list.push(place);
-    groups.set(place.state, list);
-  }
-  return [...groups.entries()]
-    .map(([state, list]) => ({
-      state,
-      stateName: STATE_NAMES[state] ?? state,
-      places: [...list].sort((a, b) => a.name.localeCompare(b.name)),
+const totalPlaces = computed(() => data.value?.totalPlaces ?? 0);
+const totalStates = computed(() => data.value?.totalStates ?? 0);
+const stateIndex = computed(() =>
+  [...(data.value?.states ?? [])]
+    .map((entry) => ({
+      state: entry.state,
+      stateName: STATE_NAMES[entry.state] ?? entry.state,
+      count: entry.count,
     }))
-    .sort((a, b) => a.stateName.localeCompare(b.stateName));
-});
+    .sort((a, b) => a.stateName.localeCompare(b.stateName)),
+);
 const featured = computed(() => {
   if (!isReal.value) return [];
-  const ids = new Set(data.value?.featuredIds ?? []);
   // Registry and snapshot must agree; a featured link only renders
   // when both name it, so no link can 404.
-  return places.value
-    .filter(
-      (place) => ids.has(place.id) && FEATURED_PLACE_SLUGS.includes(place.id),
-    )
+  return (data.value?.featured ?? [])
+    .filter((place) => FEATURED_PLACE_SLUGS.includes(place.id))
     .sort((a, b) => a.name.localeCompare(b.name));
 });
 
+// Paginated state view: cursor stack so Previous returns to the
+// exact prior page; page position is always named.
+const statePlaces = ref<CoveredPlace[]>([]);
+const stateTotal = ref(0);
+const statePageSize = ref(50);
+const nextCursor = ref<string | null>(null);
+const cursorStack = ref<(string | null)[]>([null]);
+const pageIndex = ref(0);
+const stateLoading = ref(false);
+watch(
+  statePageData,
+  (page) => {
+    if (!page) return;
+    statePlaces.value = page.places;
+    stateTotal.value = page.total;
+    statePageSize.value = page.pageSize;
+    nextCursor.value = page.nextCursor;
+    cursorStack.value = [null];
+    pageIndex.value = 0;
+  },
+  { immediate: true },
+);
+const pageCount = computed(() =>
+  Math.max(1, Math.ceil(stateTotal.value / statePageSize.value)),
+);
+async function loadStatePage(cursor: string | null): Promise<void> {
+  stateLoading.value = true;
+  try {
+    const page = await $fetch<StatePageResponse>("/api/covered-places", {
+      query: { state: selectedState.value, cursor: cursor ?? undefined },
+    });
+    statePlaces.value = page.places;
+    stateTotal.value = page.total;
+    nextCursor.value = page.nextCursor;
+  } finally {
+    stateLoading.value = false;
+  }
+}
+async function nextPage(): Promise<void> {
+  if (!nextCursor.value || stateLoading.value) return;
+  cursorStack.value.push(nextCursor.value);
+  pageIndex.value += 1;
+  await loadStatePage(nextCursor.value);
+}
+async function previousPage(): Promise<void> {
+  if (pageIndex.value === 0 || stateLoading.value) return;
+  cursorStack.value.pop();
+  pageIndex.value -= 1;
+  await loadStatePage(cursorStack.value[cursorStack.value.length - 1] ?? null);
+}
+
 function checkHref(place: PlaceOption): string {
-  return `/?place=${encodeURIComponent(placeLabel(place))}`;
+  const label = encodeURIComponent(placeLabel(place));
+  // County/state estimates carry their record id; the label alone
+  // is not a city search string (#123).
+  return place.geography && place.geography !== "place"
+    ? `/?place=${label}&placeId=${encodeURIComponent(place.id)}`
+    : `/?place=${label}`;
 }
 
 const placeInput = ref("");
@@ -131,8 +209,9 @@ const placeError = ref("");
 const status = ref("Pick a place to start your check.");
 const selected = ref<PlaceOption | null>(null);
 const placeField = ref<{
-  openWith: (matches: PlaceOption[]) => void;
+  openWith: (matches: PlaceOption[], attribution?: string) => void;
   close: () => void;
+  setAttribution: (attribution: string) => void;
 } | null>(null);
 
 const selectedFeatured = computed(
@@ -169,27 +248,41 @@ async function submit(): Promise<void> {
       : null;
   if (!place) {
     try {
-      const queries = [input, input.split(",")[0]?.trim() ?? ""].filter(
-        (q, i, all) => q && all.indexOf(q) === i,
-      );
-      let found: PlaceOption[] = [];
+      const queries = /^\d{5}$/.test(input)
+        ? [input]
+        : [input, input.split(",")[0]?.trim() ?? ""].filter(
+            (q, i, all) => q && all.indexOf(q) === i,
+          );
+      let response: PlaceSearchResponse | null = null;
       for (const q of queries) {
-        const response = await $fetch<{ places: PlaceOption[] }>(
-          "/api/places",
-          { query: { q } },
-        );
-        found = response.places;
-        if (found.length) break;
+        response = await $fetch<PlaceSearchResponse>("/api/places", {
+          query: { q },
+        });
+        if (response.places.length) break;
       }
-      const resolution = resolvePlaceMatches(input, found);
+      if (!response) throw new Error("empty search");
+      placeField.value?.setAttribution(response.attribution ?? "");
+      const resolution = resolutionFromSearch(input, response);
       if (resolution.kind === "ambiguous") {
-        placeError.value = `Choose which ${input.split(",")[0]}.`;
-        placeField.value?.openWith(resolution.matches);
+        placeError.value = /^\d{5}$/.test(input)
+          ? `Choose a place in ${input}.`
+          : `Choose which ${input.split(",")[0]}.`;
+        placeField.value?.openWith(
+          resolution.matches,
+          response.attribution ?? "",
+        );
+        document.getElementById("place")?.focus();
+        return;
+      }
+      if (resolution.kind === "failed") {
+        placeError.value = "We could not check that place. Try again.";
         document.getElementById("place")?.focus();
         return;
       }
       if (resolution.kind === "uncovered") {
-        placeError.value = "That place is not covered yet.";
+        placeError.value = /^\d{5}$/.test(input)
+          ? "That ZIP is not covered yet."
+          : "That place is not covered yet.";
         status.value = "Browse covered places below.";
         document.getElementById("place")?.focus();
         return;
@@ -212,8 +305,9 @@ async function submit(): Promise<void> {
       <h1 class="content-title">Find a place to check</h1>
       <p v-if="data" class="lede places-lede">
         Search any covered place, or browse by state. Today that is
-        {{ places.length }} places in {{ stateGroups.length }} states, and
-        coverage grows as more places pass our data checks.
+        {{ totalPlaces.toLocaleString("en-US") }} places in
+        {{ totalStates }} states, and coverage grows as more places pass our
+        data checks.
       </p>
 
       <ResultState
@@ -272,38 +366,79 @@ async function submit(): Promise<void> {
           </p>
         </Callout>
 
-        <section class="places-section" aria-labelledby="browse-heading">
+        <section
+          v-if="selectedState"
+          class="places-section"
+          aria-labelledby="state-heading"
+        >
+          <h2 id="state-heading">
+            {{ STATE_NAMES[selectedState] ?? selectedState }}
+            <span class="places-count">
+              · {{ stateTotal.toLocaleString("en-US") }}
+              {{ stateTotal === 1 ? "place" : "places" }}
+            </span>
+          </h2>
+          <p class="places-section-sub">
+            Page {{ pageIndex + 1 }} of {{ pageCount }}, alphabetical.
+            <a href="/places">All states</a>
+          </p>
+          <ul class="places-list">
+            <li v-for="place in statePlaces" :key="place.id">
+              <a class="places-row-link" :href="checkHref(place)">
+                <span class="places-row-name">
+                  {{ place.name
+                  }}<span class="sr-only">, {{ place.state }}</span>
+                </span>
+                <span class="places-check-link">
+                  Check
+                  <PhArrowRight :size="20" aria-hidden="true" />
+                </span>
+              </a>
+            </li>
+          </ul>
+          <div class="places-pagination">
+            <button
+              type="button"
+              :disabled="pageIndex === 0 || stateLoading"
+              @click="previousPage"
+            >
+              Previous
+            </button>
+            <span role="status">
+              Page {{ pageIndex + 1 }} of {{ pageCount }}
+            </span>
+            <button
+              type="button"
+              :disabled="!nextCursor || stateLoading"
+              @click="nextPage"
+            >
+              Next
+            </button>
+          </div>
+        </section>
+
+        <section v-else class="places-section" aria-labelledby="browse-heading">
           <h2 id="browse-heading">Browse by state</h2>
           <p class="places-section-sub">
-            Pick one to check it against your budget and cash.
+            Pick a state, then a place to check it against your budget and cash.
           </p>
-          <div
-            v-for="group in stateGroups"
-            :key="group.state"
-            class="places-state"
-          >
-            <h3>
-              {{ group.stateName }}
-              <span class="places-count">
-                · {{ group.places.length }}
-                {{ group.places.length === 1 ? "place" : "places" }}
-              </span>
-            </h3>
-            <ul class="places-list">
-              <li v-for="place in group.places" :key="place.id">
-                <a class="places-row-link" :href="checkHref(place)">
-                  <span class="places-row-name">
-                    {{ place.name
-                    }}<span class="sr-only">, {{ place.state }}</span>
+          <ul class="places-state-index">
+            <li v-for="entry in stateIndex" :key="entry.state">
+              <a class="places-row-link" :href="`/places?state=${entry.state}`">
+                <span class="places-row-name">
+                  {{ entry.stateName }}
+                  <span class="places-count">
+                    · {{ entry.count.toLocaleString("en-US") }}
+                    {{ entry.count === 1 ? "place" : "places" }}
                   </span>
-                  <span class="places-check-link">
-                    Check
-                    <PhArrowRight :size="20" aria-hidden="true" />
-                  </span>
-                </a>
-              </li>
-            </ul>
-          </div>
+                </span>
+                <span class="places-check-link">
+                  Browse
+                  <PhArrowRight :size="20" aria-hidden="true" />
+                </span>
+              </a>
+            </li>
+          </ul>
         </section>
 
         <section
@@ -315,7 +450,7 @@ async function submit(): Promise<void> {
           <p class="places-section-sub">
             {{ featured.length }} places also get a full page with the example
             cost, cash needed, and nearby places. Featured is about page
-            quality, not coverage. Every place above works in the checker,
+            quality, not coverage. Every covered place works in the checker,
             featured or not.
           </p>
           <ul class="places-featured">
@@ -340,4 +475,3 @@ async function submit(): Promise<void> {
     </div>
   </PageShell>
 </template>
-EOF echo done

@@ -38,9 +38,10 @@ export default defineEventHandler(async (event) => {
     return apiError(parsed.statusCode, parsed.code, parsed.statusMessage);
   }
 
-  const body = {
-    places: await searchRuntimePlaces(parsed.query, MAX_SEARCH_RESULTS),
-  };
+  // Exact ZIP returns every candidate plus the total and the
+  // shared resolution state (#123); typing prefixes cap at
+  // MAX_SEARCH_RESULTS inside searchRuntimePlaces.
+  const body = await searchRuntimePlaces(parsed.query, MAX_SEARCH_RESULTS);
   const etag = etagFor(JSON.stringify(body));
   applyApiHeaders(event, PLACES_CACHE_CONTROL);
   setResponseHeader(event, "etag", etag);
