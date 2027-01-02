@@ -106,7 +106,7 @@ test("trust and guide pages render with canonical metadata and axe clean", async
     ["/methodology", "How Culdei estimates cost"],
     ["/corrections", "What changed, and when"],
     ["/privacy", "Your money numbers stay yours"],
-    ["/terms", "Terms of use, in short"],
+    ["/terms", "Terms of use"],
     ["/disclaimer", "Estimates, not offers"],
     ["/guides", "Understand the monthly cost and cash needed"],
     [

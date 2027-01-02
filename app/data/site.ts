@@ -85,9 +85,12 @@ function featuredPlace(
     ],
     launchReady: false,
     gates: {
-      // dataQuality and legalCopy wait on Donray decisions
-      // (validation standard; terms operator/liability), so no
-      // featured page can index from the signed gates alone.
+      // dataQuality waits on the validation-standard decision.
+      // Terms published Jan 2, 2027 with Donray's operator and
+      // $100 cap decisions, but legalCopy stays unsigned until
+      // the contact mailbox is active and the address swap lands
+      // (docs/evidence/launch-gate-signoff.md), so no featured
+      // page can index from the signed gates alone.
       dataQuality: false,
       // Signed Jan 1, 2027 overnight: per-place row check of all
       // 31 origins against the v3 pool, and source/date manifest
@@ -247,6 +250,18 @@ export interface ContentPage {
   readMinutes?: number;
   sections: ContentSection[];
 }
+
+/**
+ * Operator contact line shared by Terms and Privacy (#136).
+ * contact@culdei.com is planned but not active yet, so the copy
+ * says so plainly instead of presenting a dead address as
+ * monitored. When the mailbox is live and tested, replace this
+ * one string with the active-address wording; nothing else on
+ * either page needs to change. Mailbox activation is a
+ * pre-launch blocker in docs/launch-readiness.md.
+ */
+const OPERATOR_CONTACT =
+  "contact@culdei.com is planned but is not active yet, so mail sent there will not reach Culdei. Until this page names an active address, use Corrections to report a number or method error. That form takes no contact details and cannot reply, so do not use it for legal or privacy notices.";
 
 export const TRUST_PAGES: readonly ContentPage[] = [
   {
@@ -428,26 +443,68 @@ export const TRUST_PAGES: readonly ContentPage[] = [
           "No accounts. No name or email for a result. No personal-data sale. Counts and error reports stay with Culdei; no third-party tracker receives them.",
         ],
       },
+      {
+        heading: "Who runs Culdei",
+        paragraphs: [
+          "Culdei is operated by Donray Williams, an individual based in New Jersey. Culdei is not a corporation or LLC.",
+          OPERATOR_CONTACT,
+        ],
+      },
     ],
   },
   {
     slug: "terms",
     path: "/terms",
     eyebrow: "Terms",
-    title: "Terms of use, in short",
+    title: "Terms of use",
     description:
-      "Use Culdei to plan and compare. Estimates are for planning, not a loan offer, appraisal, or financial advice.",
-    updated: "January 2027",
+      "Who runs Culdei, what the estimates are, fair use, and responsibility. Planning only, not a loan offer, appraisal, or financial advice.",
+    updated: "Effective January 2, 2027",
     sections: [
       {
-        heading: "Planning use",
+        heading: "Who runs Culdei",
         paragraphs: [
-          "Use Culdei to plan and compare places. Estimates are for planning, not a loan offer, an appraisal, or financial advice.",
+          "Culdei is operated by Donray Williams, an individual based in New Jersey. Culdei is not a corporation or LLC. By using Culdei, you agree to these terms.",
+          OPERATOR_CONTACT,
+          "No personal financial advice by email or through Corrections.",
         ],
+      },
+      {
+        heading: "Planning estimates, not offers",
+        paragraphs: [
+          "Culdei is free. It shows modeled planning estimates, not listings, loan offers, appraisals, or financial advice. Culdei is not a lender, mortgage broker, real estate broker, appraiser, financial adviser, tax adviser, or lawyer. Results are not a quote, offer, preapproval, appraisal, or Loan Estimate. Before relying on a number, check the actual tax bill, get an insurance quote, and ask a lender for a loan estimate. See Disclaimer and Methodology.",
+        ],
+      },
+      {
+        heading: "Use Culdei fairly",
+        paragraphs: [],
         bullets: [
-          "Estimates can differ from a real home or loan.",
-          "Do not scrape place data or present estimates as endorsements.",
-          "Data and method changes are logged under Corrections.",
+          "Plan, compare, print or save a result for personal use, and share result links.",
+          "Do not scrape or automate bulk collection, overload the service, bypass rate limits, or republish the compiled dataset.",
+          "Do not present estimates as listings, sale prices, endorsements, or source-agency figures. If you quote a Culdei estimate, name Culdei and the date.",
+          "Do not submit sensitive personal data through Corrections. You permit Culdei to use and publish a correction's substance without payment or attribution. Submission guarantees no change or reply.",
+        ],
+      },
+      {
+        heading: "Other sites and sources",
+        paragraphs: [
+          "Estimates are built from public data. Source data stays subject to its source terms, and sources do not endorse Culdei. Outbound links are for convenience. Culdei is not affiliated with or endorsed by linked sites, does not control them, and earns nothing from the current outbound link. Their terms apply after the click.",
+        ],
+      },
+      {
+        heading: "Availability and responsibility",
+        paragraphs: [
+          'Culdei is provided "as is" and "as available," with no warranty of accuracy, completeness, currency, availability, or fitness for a purpose. Data, features, and availability can change or be interrupted.',
+          "To the extent allowed by law, Culdei is not liable for indirect or consequential losses, lost savings, lost profits, or lost opportunities, and total liability is capped at $100. Nothing here limits liability for fraud, or any liability that cannot legally be limited or excluded, and nothing here waives rights that cannot legally be waived.",
+          "You are responsible for misuse of the site, unlawful submissions, or infringement you cause.",
+          "New Jersey law governs these terms, and disputes belong in state or federal courts in New Jersey, subject to rights that cannot legally be waived. Nothing in these terms requires arbitration.",
+        ],
+      },
+      {
+        heading: "Changes to these terms",
+        paragraphs: [
+          "Changes are dated and apply going forward, never retroactively to earlier disputes. Material changes to the operator, contact, permitted use, responsibility, or data practices get a plain English summary and a notice on this page for 30 days. Minor clarifications update the date and change list. Continued use after the effective date counts as acceptance. Number and method changes are logged in Corrections, not here. If Culdei transfers to a company Donray Williams forms later, these terms will name it.",
+          "Change list: January 2, 2027, first published version: operator named, $100 cap with lawful carveouts, New Jersey law, no arbitration, planned contact address not yet active.",
         ],
       },
     ],
