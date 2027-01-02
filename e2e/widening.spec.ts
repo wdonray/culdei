@@ -362,6 +362,23 @@ test("places index searches and browses coverage, not Hamburg only", async ({
   );
   // Local e2e serves labeled sample data: counts must say six.
   await expect(page.getByText(/Today that is 6 places/)).toBeVisible();
+  // Search row geometry (Donray, Jan 1, 2027): button aligns with
+  // the input on desktop; at 390px it stacks full width below.
+  const inputBox = (await page
+    .getByLabel("Place", { exact: true })
+    .boundingBox())!;
+  const ctaBox = (await page
+    .getByRole("button", { name: "Check this place" })
+    .boundingBox())!;
+  if ((page.viewportSize()?.width ?? 0) > 640) {
+    expect(Math.abs(ctaBox.y - inputBox.y)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(ctaBox.y + ctaBox.height - (inputBox.y + inputBox.height)),
+    ).toBeLessThanOrEqual(1);
+  } else {
+    expect(ctaBox.y).toBeGreaterThan(inputBox.y + inputBox.height);
+    expect(Math.abs(ctaBox.width - inputBox.width)).toBeLessThanOrEqual(1);
+  }
   await expect(page.getByText("Sample data.", { exact: false })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Browse by state" }),

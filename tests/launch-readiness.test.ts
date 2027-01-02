@@ -91,3 +91,79 @@ describe("overnight final sweep hardening", () => {
     expect(places.filter((p) => p.status === "reserve")).toHaveLength(13);
   });
 });
+
+describe("launch gate sign-off evidence (Jan 1, 2027 overnight)", () => {
+  it("signs nearby and source/date for exactly the 31, holds two gates", async () => {
+    const { FEATURED_PLACE_SLUGS, GATED_PLACES } = await import("~/data/site");
+    const places = (
+      launchPlaces as unknown as {
+        places: Array<{
+          id: string;
+          status: string;
+          gates: Record<string, string>;
+        }>;
+      }
+    ).places;
+    const proposed = places.filter((p) => p.status === "proposed-launch");
+    expect(proposed.map((p) => p.id).sort()).toEqual(
+      [...FEATURED_PLACE_SLUGS].sort(),
+    );
+    for (const place of proposed) {
+      expect(place.gates.nearbyCoverage).toBe("passed");
+      expect(place.gates.sourceAndDate).toBe("passed");
+      // Donray decisions: validation standard, terms wording.
+      expect(place.gates.dataQuality).toBe("pending");
+      expect(place.gates.legalCopy).toBe("pending");
+      const gated = GATED_PLACES.find((g) => g.slug === place.id)!;
+      expect(gated.gates.nearbyCoverage).toBe(true);
+      expect(gated.gates.sourceAndDate).toBe(true);
+      expect(gated.gates.dataQuality).toBe(false);
+      expect(gated.gates.legalCopy).toBe(false);
+      expect(gated.launchReady).toBe(false);
+      expect(gated.status).toBe("tool-only");
+    }
+  });
+
+  it("per-place nearby rows clear $50 inside the pinned radius", () => {
+    const nearby = JSON.parse(
+      readFileSync("data/nearby-evidence.json", "utf8"),
+    ) as {
+      origins: Array<{
+        placeId: string;
+        disposition: string;
+        nearbyRadiusMiles: number;
+        exhausted: boolean;
+        nearby: Array<{
+          monthlyDeltaCents: number;
+          distanceTenthsMile: number;
+        }>;
+      }>;
+    };
+    const proposed = nearby.origins.filter((o) => o.disposition === "proposed");
+    expect(proposed).toHaveLength(31);
+    for (const origin of proposed) {
+      expect(origin.exhausted).toBe(false);
+      expect(origin.nearby.length).toBeGreaterThanOrEqual(3);
+      for (const row of origin.nearby) {
+        expect(row.monthlyDeltaCents).toBeLessThanOrEqual(-5000);
+        expect(row.distanceTenthsMile).toBeLessThanOrEqual(
+          origin.nearbyRadiusMiles * 10,
+        );
+      }
+    }
+  });
+
+  it("source/date manifest names snapshot, vintages, and rollback", () => {
+    const pack = readFileSync("docs/evidence/launch-gate-signoff.md", "utf8");
+    for (const fact of [
+      "evidence-2027-01-01-v3",
+      "evidence-2027-01-01-v2",
+      "ACS 2020-2024",
+      "FHFA annual",
+      "pointer change reopens",
+      "not a launch freeze",
+    ]) {
+      expect(pack).toContain(fact);
+    }
+  });
+});

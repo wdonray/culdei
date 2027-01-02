@@ -3223,7 +3223,10 @@ a {
 }
 .places-search-cta {
   width: auto;
-  margin-top: calc(var(--field-title-h) + var(--field-desc-h));
+  /* Align with the input, not the label stack: title + description
+     + the input-wrap gap. Input and CTA share the 52px height. */
+  margin-top: calc(var(--field-title-h) + var(--field-desc-h) + var(--space-8));
+  min-height: var(--input-h);
   white-space: nowrap;
 }
 .places-status {

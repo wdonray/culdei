@@ -38,7 +38,7 @@ only Donray can clear it.
 | 31 proposed launch places           | Done (proposal) | 31 proposed, 13 reserves, diversity caps, internal evidence ranking never rendered (#119)                                                                         |
 | Per-place unique intros             | Done            | 31 intros written from pool evidence, gate-passing pairwise, PM/designer/legal/marketing reviewed Jan 1, 2027; render only on tool-only noindex pages (#119/#135) |
 | Per-place SERP review               | Done            | All 31 proposed places observed Jan 1, 2027 (12-candidate sample plus remaining 22; 9 overlap); no rank or volume claims (#119)                                   |
-| Place gates in data                 | Blocked         | 31 proposed: intro and SERP gates passed, four unsigned; 13 reserves; all `launchReady: false`. Evidence pack: `docs/evidence/launch-gate-signoff.md`; registries pinned by test |
+| Place gates in data                 | Blocked         | 31 proposed: intro, SERP, nearby, and source/date gates passed (source/date scoped to snapshot v3); dataQuality and legalCopy unsigned pending Donray decisions; 13 reserves; all `launchReady: false`. Evidence pack: `docs/evidence/launch-gate-signoff.md`; registries pinned by test |
 | Domain culdei.com connected         | Done            | Connected Jan 1, 2027 at Donray's request: apex and www to branch main, Amplify SSL, Route 53 DNS. Still noindex; verify X-Robots-Tag on the custom domain after deploy changes |
 | Sitemap submission / indexation     | Donray decision | Only after domain, gates, intros, SERP, and legal copy clear                                                                                                      |
 

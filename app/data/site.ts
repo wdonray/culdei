@@ -78,12 +78,19 @@ function featuredPlace(
     ],
     launchReady: false,
     gates: {
+      // dataQuality and legalCopy wait on Donray decisions
+      // (validation standard; terms operator/liability), so no
+      // featured page can index from the signed gates alone.
       dataQuality: false,
-      nearbyCoverage: false,
-      sourceAndDate: false,
+      // Signed Jan 1, 2027 overnight: per-place row check of all
+      // 31 origins against the v3 pool, and source/date manifest
+      // scoped to snapshot evidence-2027-01-01-v3. A pointer
+      // change reopens sourceAndDate. Evidence:
+      // docs/evidence/launch-gate-signoff.md.
+      nearbyCoverage: true,
+      sourceAndDate: true,
       // Intros written and reviewed Jan 1, 2027 (#119); SERP review
-      // completed for all 31 the same day. Remaining gates stay false,
-      // so no featured page can index from this alone.
+      // completed for all 31 the same day.
       uniqueIntro: true,
       serpReview: true,
       legalCopy: false,
