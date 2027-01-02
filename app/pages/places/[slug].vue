@@ -192,6 +192,7 @@ async function copyShareText(): Promise<void> {
       <nav class="breadcrumb" aria-label="Breadcrumb">
         <ol>
           <li><a href="/">Check a place</a></li>
+          <li><a href="/places">Places</a></li>
           <li aria-current="page">{{ place.name }}, {{ place.state }}</li>
         </ol>
       </nav>

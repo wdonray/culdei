@@ -16,6 +16,7 @@ async function fillGolden(page: import("@playwright/test").Page) {
 
 const ROUTES = [
   "/",
+  "/places",
   "/places/hamburg-nj",
   "/guides",
   "/guides/monthly-budget-versus-cash-to-close",
@@ -45,7 +46,7 @@ test("every route is axe clean with one h1, a title, and lang", async ({
 test("404 page has its own h1 and title, not the home page's", async ({
   page,
 }) => {
-  const response = await page.goto("/places/allentown-pa");
+  const response = await page.goto("/places/nowhere-zz");
   expect(response?.status()).toBe(404);
   await expect(
     page.getByRole("heading", {

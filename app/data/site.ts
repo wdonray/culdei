@@ -47,6 +47,81 @@ export interface GatedPlace {
   intro: string;
 }
 
+/**
+ * Featured place pages (#135): the 31 proposed launch places get a
+ * reachable full page, registered tool-only and noindex. Featured
+ * is page quality, never coverage: every covered place works in
+ * the checker. Indexation still needs launchReady, all six gates,
+ * and a reviewed unique intro, so none of these can publish by a
+ * status flip. Hamburg stays the worked example, not featured.
+ */
+function featuredPlace(
+  slug: string,
+  name: string,
+  state: string,
+  stateName: string,
+): GatedPlace {
+  return {
+    slug,
+    placeId: slug,
+    name,
+    state,
+    stateName,
+    zip: "",
+    status: "tool-only",
+    gateReason:
+      "This page is not in search results yet. It opens here so you can check the place.",
+    notes: [
+      "The modeled price is the median-priced owner home, all sizes and types. It is not a listing price.",
+      "Check the actual property tax bill for a home you are considering.",
+    ],
+    launchReady: false,
+    gates: {
+      dataQuality: false,
+      nearbyCoverage: false,
+      sourceAndDate: false,
+      uniqueIntro: false,
+      serpReview: false,
+      legalCopy: false,
+    },
+    intro: "",
+  };
+}
+
+export const FEATURED_PLACE_SLUGS: readonly string[] = [
+  "albany-ny",
+  "allentown-pa",
+  "atlanta-ga",
+  "austin-tx",
+  "boise-id",
+  "charleston-sc",
+  "charlotte-nc",
+  "cleveland-oh",
+  "colorado-springs-co",
+  "columbus-oh",
+  "fresno-ca",
+  "indianapolis-in",
+  "kansas-city-mo",
+  "milwaukee-wi",
+  "minneapolis-mn",
+  "nashville-tn",
+  "new-orleans-la",
+  "newark-nj",
+  "omaha-ne",
+  "orlando-fl",
+  "phoenix-az",
+  "raleigh-nc",
+  "richmond-va",
+  "sacramento-ca",
+  "salt-lake-city-ut",
+  "scranton-pa",
+  "spokane-wa",
+  "st-louis-mo",
+  "syracuse-ny",
+  "tampa-fl",
+  "wilmington-de",
+];
+
 export const GATED_PLACES: readonly GatedPlace[] = [
   {
     slug: "hamburg-nj",
@@ -73,6 +148,37 @@ export const GATED_PLACES: readonly GatedPlace[] = [
     },
     intro: "",
   },
+  featuredPlace("albany-ny", "Albany", "NY", "New York"),
+  featuredPlace("allentown-pa", "Allentown", "PA", "Pennsylvania"),
+  featuredPlace("atlanta-ga", "Atlanta", "GA", "Georgia"),
+  featuredPlace("austin-tx", "Austin", "TX", "Texas"),
+  featuredPlace("boise-id", "Boise", "ID", "Idaho"),
+  featuredPlace("charleston-sc", "Charleston", "SC", "South Carolina"),
+  featuredPlace("charlotte-nc", "Charlotte", "NC", "North Carolina"),
+  featuredPlace("cleveland-oh", "Cleveland", "OH", "Ohio"),
+  featuredPlace("colorado-springs-co", "Colorado Springs", "CO", "Colorado"),
+  featuredPlace("columbus-oh", "Columbus", "OH", "Ohio"),
+  featuredPlace("fresno-ca", "Fresno", "CA", "California"),
+  featuredPlace("indianapolis-in", "Indianapolis", "IN", "Indiana"),
+  featuredPlace("kansas-city-mo", "Kansas City", "MO", "Missouri"),
+  featuredPlace("milwaukee-wi", "Milwaukee", "WI", "Wisconsin"),
+  featuredPlace("minneapolis-mn", "Minneapolis", "MN", "Minnesota"),
+  featuredPlace("nashville-tn", "Nashville", "TN", "Tennessee"),
+  featuredPlace("new-orleans-la", "New Orleans", "LA", "Louisiana"),
+  featuredPlace("newark-nj", "Newark", "NJ", "New Jersey"),
+  featuredPlace("omaha-ne", "Omaha", "NE", "Nebraska"),
+  featuredPlace("orlando-fl", "Orlando", "FL", "Florida"),
+  featuredPlace("phoenix-az", "Phoenix", "AZ", "Arizona"),
+  featuredPlace("raleigh-nc", "Raleigh", "NC", "North Carolina"),
+  featuredPlace("richmond-va", "Richmond", "VA", "Virginia"),
+  featuredPlace("sacramento-ca", "Sacramento", "CA", "California"),
+  featuredPlace("salt-lake-city-ut", "Salt Lake City", "UT", "Utah"),
+  featuredPlace("scranton-pa", "Scranton", "PA", "Pennsylvania"),
+  featuredPlace("spokane-wa", "Spokane", "WA", "Washington"),
+  featuredPlace("st-louis-mo", "St. Louis", "MO", "Missouri"),
+  featuredPlace("syracuse-ny", "Syracuse", "NY", "New York"),
+  featuredPlace("tampa-fl", "Tampa", "FL", "Florida"),
+  featuredPlace("wilmington-de", "Wilmington", "DE", "Delaware"),
 ];
 
 export function findGatedPlace(slug: string): GatedPlace | undefined {

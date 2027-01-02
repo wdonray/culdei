@@ -28,6 +28,7 @@ import {
 import { DynamoHttpTransport } from "./dynamo-http";
 import {
   PLACES,
+  toSummary,
   SAMPLE_PLACE_CENTERS,
   searchPlaces,
   type PlaceRecord,
@@ -332,6 +333,63 @@ export async function searchRuntimePlaces(
     }
   }
   return searchPlaces(query, limit);
+}
+
+export interface CoveredPlaces {
+  dataMode: "real" | "sample";
+  places: PlaceSummary[];
+  /** Proposed launch-page place ids, alphabetical by place name. */
+  featuredIds: string[];
+}
+
+/**
+ * Full covered-place list for the Places index (#135). Browse,
+ * counts, and search must agree, so this reads the same published
+ * snapshot as search; sample fallback lists only the sample seeds
+ * and no featured pages. Scales with #123 coverage: the snapshot
+ * partition query is the architecture, pagination is a later
+ * browse-view decision past about 150 places.
+ */
+export async function listCoveredPlaces(
+  now = new Date(),
+): Promise<CoveredPlaces> {
+  const repo = repository();
+  if (repo) {
+    try {
+      const snapshotId = await currentSnapshotId(repo, now);
+      if (snapshotId) {
+        const items = await repo.queryByPartition(
+          `SNAPSHOT#${snapshotId}`,
+          "PLACE#",
+        );
+        const places = items
+          .map(itemToPlace)
+          .map((place) => toSummary(storedToRecord(place)))
+          .sort(
+            (a, b) =>
+              a.state.localeCompare(b.state) || a.name.localeCompare(b.name),
+          );
+        const launch = await repo.listLaunchSet(snapshotId);
+        const byId = new Map(places.map((place) => [place.id, place]));
+        const featuredIds = launch
+          .map((entry) => entry.placeId)
+          .filter((id) => byId.has(id))
+          .sort((a, b) =>
+            (byId.get(a)?.name ?? a).localeCompare(byId.get(b)?.name ?? b),
+          );
+        return { dataMode: "real", places, featuredIds };
+      }
+    } catch {
+      // fall through to labeled sample seeds
+    }
+  }
+  return {
+    dataMode: "sample",
+    places: PLACES.map(toSummary).sort(
+      (a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name),
+    ),
+    featuredIds: [],
+  };
 }
 
 /** St./Saint and punctuation-insensitive place-name matching. */
