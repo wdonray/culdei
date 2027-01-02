@@ -2,10 +2,19 @@
 import type { NearbyPlace } from "#shared/contracts";
 import { formatMoney } from "~/composables/format";
 
-const props = defineProps<{
-  nearby: NearbyPlace;
-  originName: string;
-  monthlyBudgetCents: number;
+const props = withDefaults(
+  defineProps<{
+    nearby: NearbyPlace;
+    originName: string;
+    monthlyBudgetCents: number;
+    compareState?: "available" | "in-compare" | "full";
+  }>(),
+  { compareState: "available" },
+);
+const emit = defineEmits<{
+  addToCompare: [
+    place: { id: string; name: string; state: string; zip: string },
+  ];
 }>();
 
 const DRIVER_LABELS: [keyof NearbyPlace["drivers"], string][] = [
@@ -59,5 +68,25 @@ const distanceLabel = computed(() => {
     <p v-if="nearby.crossStateNote" class="nearby-meta">
       {{ nearby.crossStateNote }}
     </p>
+    <button
+      type="button"
+      class="ghost-button nearby-compare"
+      :disabled="compareState !== 'available'"
+      :aria-label="
+        compareState === 'in-compare'
+          ? `${nearby.place.name}, ${nearby.place.state} is in the comparison`
+          : `Add ${nearby.place.name}, ${nearby.place.state} to comparison`
+      "
+      @click="
+        emit('addToCompare', {
+          id: nearby.place.id,
+          name: nearby.place.name,
+          state: nearby.place.state,
+          zip: nearby.place.zip,
+        })
+      "
+    >
+      {{ compareState === "in-compare" ? "In compare" : "Add to compare" }}
+    </button>
   </li>
 </template>

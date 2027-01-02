@@ -36,14 +36,23 @@ const props = withDefaults(
     updated?: boolean;
     submitted?: boolean;
     dirty?: boolean;
+    comparePlaceIds?: string[];
   }>(),
-  { updated: false, submitted: false, dirty: false },
+  { updated: false, submitted: false, dirty: false, comparePlaceIds: () => [] },
 );
 const emit = defineEmits<{
   save: [];
   clear: [];
   tierChange: [tier: PriceTierId];
+  addToCompare: [
+    place: { id: string; name: string; state: string; zip: string },
+  ];
 }>();
+
+function compareState(placeId: string): "available" | "in-compare" | "full" {
+  if (props.comparePlaceIds.includes(placeId)) return "in-compare";
+  return props.comparePlaceIds.length >= 3 ? "full" : "available";
+}
 
 const includeUtilities = ref(false);
 const breakdownView = ref<"chart" | "table">("chart");
@@ -1269,7 +1278,9 @@ function clearSaved(): void {
             :nearby="nearby"
             :origin-name="result.place.name"
             :monthly-budget-cents="result.monthlyBudgetCents"
+            :compare-state="compareState(nearby.place.id)"
             :class="{ 'is-collapsed': index >= 3 && !showAllNearby }"
+            @add-to-compare="emit('addToCompare', $event)"
           />
         </ul>
         <p
@@ -1304,6 +1315,8 @@ function clearSaved(): void {
               :nearby="nearby"
               :origin-name="result.place.name"
               :monthly-budget-cents="result.monthlyBudgetCents"
+              :compare-state="compareState(nearby.place.id)"
+              @add-to-compare="emit('addToCompare', $event)"
             />
           </ul>
         </section>

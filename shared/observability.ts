@@ -62,6 +62,10 @@ export const ANALYTICS_EVENTS = {
   },
   result_tab: { tab: ["breakdown", "cash-needed", "places", "sources"] },
   price_tier: { tier: ["lower", "typical", "higher"] },
+  compare_action: {
+    action: ["add", "change", "remove", "clear", "copy_summary"],
+    count: ["1", "2", "3"],
+  },
   share_action: {
     action: ["copy_summary", "save_device", "clear_saved"],
     outcome: ["success", "failure"],
