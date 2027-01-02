@@ -1,3 +1,7 @@
+import type { DataFreshness } from "./freshness";
+
+export type { DataFreshness };
+
 export type VerdictBand =
   | "fits-comfortably"
   | "fits-but-tight"
@@ -29,6 +33,8 @@ export interface PlaceSummary {
   sourceLabel: string;
   sourceDate: string;
   qualityLabel: string;
+  /** Snapshot-manifest freshness; absent on older stored summaries. */
+  freshness?: DataFreshness;
 }
 
 export interface CalculateRequest {
@@ -87,6 +93,8 @@ export interface CalculateResponse {
   dataMode: DataMode;
   /** Required source attribution rendered next to the figures; empty in sample mode. */
   attribution: string[];
+  /** Manifest-derived freshness for the serving snapshot. */
+  freshness: DataFreshness;
   verdictBand: VerdictBand;
   verdictLabel: string;
   monthlyBudgetCents: number;
@@ -166,6 +174,8 @@ export interface PlaceSearchResponse {
   resolution: PlaceResolutionState;
   /** ZCTA attribution when a ZIP resolution is shown; else null. */
   attribution: string | null;
+  /** Manifest-derived freshness for the serving snapshot. */
+  freshness: DataFreshness;
 }
 
 export interface ApiError {

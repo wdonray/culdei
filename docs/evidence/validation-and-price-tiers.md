@@ -218,3 +218,38 @@ unmet pre-launch with analytics off. When built: "What changes
 this?", scenarios not forecasts, deltas only, original verdict
 focal and unchanged, nearby not recomputed and says so, share
 and print carry the original only, artifact-first desktop/390.
+
+## Redfin Data Center track (Jan 2, 2027, #131)
+
+Panel: PM, designer, legal, backend. Donray approved the weekly
+refresh concept and the freshness label; deep research found
+Redfin Data Center median sale price aggregates (city rolling
+3-month, county monthly, ZIP) free for non-commercial use with
+attribution, permission needed if monetised.
+
+| Decision                                  | Verdict                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add Redfin as a separate validation track | Adopt: city + county median sale price vs modelled medians, launch places reported separately, tuning places excluded from the primary city summary                                                                                                                                                     |
+| Legal gate                                | Non-commercial internal validation only, attribution to Redfin in the evidence record. Culdei has no ads, affiliate links, or paid placements today. If monetization ever starts, this track (script, evidence file, summaries) must be removed unless Redfin gives written commercial permission first |
+| Storage                                   | Summary aggregates only (signed median, median absolute, p90, within 10/20%, match counts, period, file hash). Raw rows are streamed and never persisted; no per-place Redfin medians are stored or displayed; no redistribution                                                                        |
+| Blending / claims                         | Never blended with deed/HMDA tracks, never fed into the model, no accuracy claim. Estimand gap (owner stock vs transacted homes) and timing gap (modelled through 2025 vs latest Redfin period) disclosed wherever results are recorded                                                                 |
+| Outbound links                            | Unchanged: Redfin links stay excluded under the settled link matrix; attribution is text only                                                                                                                                                                                                           |
+| Suppression                               | Homes sold >= 30, latest published period per region, name+state match, duplicate pool keys excluded                                                                                                                                                                                                    |
+
+Implementation: parser and legal-gate constants in
+`server/utils/validation.ts` (`parseRedfinMedianCsv`,
+`createRedfinMedianParser` for streaming the bulk files,
+`redfinRegionKey`), streaming builder in
+`scripts/build-redfin-validation.ts`, fixture tests in
+`tests/unit/freshness-redfin.test.ts`.
+
+Blocker, recorded honestly Jan 2, 2027: the bulk download attempt
+(city file about 1.75 GB, county about 227 MB, latest period
+ending Nov 30, 2026 per the published file headers) did not
+complete in this run: the download approval timed out and the
+connection failed before transfer. No Redfin results are claimed
+until the builder runs to completion and writes
+`data/redfin-validation-evidence.json`. The track therefore does
+not clear the held-out gate, and the gate language above is
+unchanged. Next step is one approved run of the builder; it
+streams, hashes, and stores aggregates only.

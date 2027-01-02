@@ -3382,13 +3382,10 @@ a {
   min-height: var(--target);
   font-weight: var(--weight-semibold);
 }
-.places-source {
+.places-freshness {
   margin: var(--space-16) 0 0;
   color: var(--color-muted);
   font-size: var(--text-small);
-}
-.places-source {
-  margin-top: var(--space-32);
 }
 @media (max-width: 900px) {
   .places-state-index {

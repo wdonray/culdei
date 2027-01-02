@@ -30,6 +30,7 @@ import {
   type NearbyRow,
 } from "./dynamo";
 import { qualityLabel } from "#shared/quality-label";
+import { freshnessFromManifests } from "#shared/freshness";
 
 export const EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v3";
 export const PREVIOUS_EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v2";
@@ -150,9 +151,32 @@ export interface EvidenceSnapshots {
   };
 }
 
-const SOURCE_LABEL =
-  "ACS 2020-2024 5-year estimates and FHFA county HPI through 2025";
-const SOURCE_DATE = "2027-01-01";
+/**
+ * Source label/date are derived from the pool evidence manifest
+ * itself (retrievedAt + ACS/FHFA vintages), so a refreshed pool
+ * can never ship with a stale hardcoded freshness claim. The
+ * export fails closed when the manifest cannot name both.
+ */
+export function seedSource(pool: PoolEvidence): {
+  sourceLabel: string;
+  sourceDate: string;
+} {
+  const freshness = freshnessFromManifests(pool.sources);
+  const acs = freshness.vintages.find((vintage) =>
+    vintage.startsWith("Census ACS"),
+  );
+  const fhfa = freshness.vintages.find((vintage) => vintage.startsWith("FHFA"));
+  if (!freshness.updatedAt || !acs || !fhfa) {
+    throw new Error(
+      "Pool evidence manifest cannot name its ACS/FHFA vintages and " +
+        "retrieval date; seed export is blocked until provenance is complete.",
+    );
+  }
+  return {
+    sourceLabel: `${acs.replace("Census ", "")} 5-year estimates and FHFA county HPI ${fhfa.replace("FHFA ", "")}`,
+    sourceDate: freshness.updatedAt,
+  };
+}
 
 export function buildSeedItems(
   snapshots: EvidenceSnapshots,
@@ -160,6 +184,8 @@ export function buildSeedItems(
 ): DynamoItem[] {
   const items: DynamoItem[] = [];
   const pool = snapshots.pool;
+  const { sourceLabel: SOURCE_LABEL, sourceDate: SOURCE_DATE } =
+    seedSource(pool);
 
   const manifestSources = [
     ...snapshots.launchEvidence.sources,

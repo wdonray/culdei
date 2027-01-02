@@ -205,10 +205,14 @@ export function placeShareText(input: {
   minimumCashLabel: string;
   dataMode: "real" | "sample";
   sourceDate: string;
+  /** Manifest freshness label from the serving snapshot, when known. */
+  freshness?: string | null;
 }): string {
   const source =
     input.dataMode === "real"
-      ? `ACS 2020-2024 + FHFA through 2025, modeled estimate, ${input.sourceDate}, not a listing.`
+      ? input.freshness
+        ? `${input.freshness}. Modeled estimate, not a listing.`
+        : `Modeled estimate, ${input.sourceDate}, not a listing.`
       : `Sample data, ${input.sourceDate}; modeled estimate, not a listing.`;
   return [
     `${input.name}, ${input.state} example: ${input.monthlyLabel} a month before utilities. Minimum cash to buy: ${input.minimumCashLabel}.`,
@@ -258,6 +262,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         paragraphs: [
           "Culdei compares monthly cost and cash needed at the modeled median home value with your budget and cash.",
           "Real modeled prices use ACS 2020-2024 5-year median home values trended with the FHFA county index through 2025. Tax, insurance, and utilities use ACS estimates with county and national fallbacks. Source, vintage, and attribution sit next to each estimate. If real data is unavailable, labeled December 2026 sample data shows instead.",
+          "How up to date is it? Your result, each place page, and the Places page show a plain Data updated date with the Census ACS and FHFA vintages. That date comes from the data snapshot actually serving you, so it only moves when a refresh really publishes new data. It is the date the sources were retrieved, not a claim that home prices changed that day.",
           "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
           "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
           "Inflation adjustment uses the Bureau of Labor Statistics R-CPI-U-RS research series. Derived values are Culdei estimates, not BLS publications.",
@@ -562,7 +567,7 @@ export const GUIDES: readonly ContentPage[] = [
       {
         heading: "Start with the source and date",
         paragraphs: [
-          "Each place page shows its source and data date next to the figures. Real figures name the ACS 2020-2024 estimates and FHFA county index through 2025. A sample label means labeled sample figures instead.",
+          "Each place page shows Data updated with a date, plus the Census ACS and FHFA vintages, next to the figures. That date is when the serving data snapshot retrieved its sources. A sample label means labeled sample figures instead.",
         ],
       },
       {

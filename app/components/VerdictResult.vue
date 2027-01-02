@@ -9,6 +9,7 @@ import {
   PhShieldCheck,
 } from "~/components/icons";
 import type { CalculateResponse } from "#shared/contracts";
+import { freshnessLabel } from "#shared/freshness";
 import {
   OUTBOUND_LINK_REL,
   renderableListingLinks,
@@ -219,13 +220,16 @@ const cash = computed<CashBand>(() =>
   cashBand(props.result.cashCents, props.result.minimumCashCents),
 );
 const headline = computed(() => verdictHeadline(monthly.value, cash.value));
+const freshness = computed(() =>
+  freshnessLabel(props.result.freshness, props.result.dataMode, {
+    sourceLabel: props.result.assumptions.sourceLabel,
+    sourceDate: props.result.assumptions.sourceDate,
+  }),
+);
 const placeLine = computed(() => {
   const place = props.result.place;
   const zip = place.zip ? ` · ${place.zip}` : "";
-  const source =
-    props.result.dataMode === "real"
-      ? "ACS 2020-2024 + FHFA HPI through 2025"
-      : `Sample data · ${props.result.assumptions.sourceDate}`;
+  const source = freshness.value ?? "Modeled estimate";
   const geography =
     place.geography === "county"
       ? " (county estimate)"
@@ -480,7 +484,7 @@ async function copySummary(): Promise<void> {
     `${props.dirty ? "Previous result, numbers changed since. " : ""}${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
     `Total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities. ${sharePriceLine}`,
     r.dataMode === "real"
-      ? `Modeled estimate from ACS 2020-2024 and FHFA county HPI through 2025. ${r.attribution.join(" ")}`
+      ? `Modeled estimate. ${freshness.value ?? ""} ${r.attribution.join(" ")}`.trim()
       : `Sample data. Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
     "Education only, not financial advice or loan approval.",
   ].join("\n");
@@ -1328,19 +1332,11 @@ function clearSaved(): void {
         </p>
         <p class="share-status" aria-live="polite">{{ shareStatus }}</p>
       </div>
-      <p class="source-line">
-        <template v-if="result.dataMode === 'real'">
-          Modeled estimate, {{ result.assumptions.sourceDate
-          }}<template v-if="result.place.qualityLabel.startsWith('Wider')">
-            · {{ result.place.qualityLabel }}</template
-          >
-        </template>
-        <template v-else>
-          Sample data, {{ result.assumptions.sourceDate
-          }}<template v-if="result.place.qualityLabel.startsWith('Wider')">
-            · {{ result.place.qualityLabel }}</template
-          >
-        </template>
+      <p v-if="freshness" class="source-line">
+        {{ freshness
+        }}<template v-if="result.place.qualityLabel.startsWith('Wider')">
+          · {{ result.place.qualityLabel }}</template
+        >
       </p>
       <p v-for="line in result.attribution" :key="line" class="source-line">
         {{ line }}
