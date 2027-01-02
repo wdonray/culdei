@@ -47,6 +47,9 @@ import newsreaderItalicLatin from "@fontsource/newsreader/files/newsreader-latin
 const loadVerdictResult = () => import("~/components/VerdictResult.vue");
 const loadAssumptionDrawer = () => import("~/components/AssumptionDrawer.vue");
 const VerdictResult = defineAsyncComponent(loadVerdictResult);
+const ComparePlaces = defineAsyncComponent(
+  () => import("~/components/ComparePlaces.vue"),
+);
 const AssumptionDrawer = defineAsyncComponent(loadAssumptionDrawer);
 function preloadResult(): void {
   void loadVerdictResult();
@@ -224,6 +227,11 @@ watch([placeInput, budgetInput, cashInput], () => {
 });
 
 const result = ref<CalculateResponse | null>(null);
+const comparePlaceIds = ref<string[]>([]);
+const comparePlaces = ref<{
+  addPlace: (place: PlaceOption) => void;
+  clearComparison: () => void;
+} | null>(null);
 
 const resultStale = computed(() =>
   result.value
@@ -329,9 +337,11 @@ function saveInputs(): void {
 function clearSaved(): void {
   try {
     localStorage.removeItem("culdei-inputs");
+    localStorage.removeItem("culdei-compare-places");
   } catch {
     // Nothing to clear if storage is unavailable.
   }
+  comparePlaces.value?.clearComparison();
   hasSaved.value = false;
   keepStatusOnNextInputChange = true;
   placeInput.value = "";
@@ -839,7 +849,9 @@ function applyAssumptions(values: {
       :aria-busy="pending ? 'true' : undefined"
       @save="saveInputs"
       @clear="clearSaved"
+      :compare-place-ids="comparePlaceIds"
       @tier-change="onTierChange"
+      @add-to-compare="comparePlaces?.addPlace($event)"
     >
       <template #assumptions>
         <AssumptionDrawer
@@ -854,7 +866,15 @@ function applyAssumptions(values: {
         />
       </template>
     </VerdictResult>
-    <section v-else class="result-placeholder">
+    <ComparePlaces
+      v-if="result && resultRevealed"
+      ref="comparePlaces"
+      :result="result"
+      :submitted="lastSubmitted"
+      :dirty="inputsDirty"
+      @places-change="comparePlaceIds = $event"
+    />
+    <section v-if="!result || !resultRevealed" class="result-placeholder">
       <p class="step-eyebrow">2 · Your result</p>
       <h2>Your full result will appear here.</h2>
       <p>{{ placeholderCopy }}</p>
