@@ -32,8 +32,9 @@ describe("first deed validation dataset (#131)", () => {
     );
   });
 
-  it("HMDA blocker and claim boundary are recorded, no accuracy claim", () => {
-    expect(evidence.hmdaCountyTrack.status).toBe("blocked");
+  it("HMDA track and claim boundary are recorded, no accuracy claim", () => {
+    expect(evidence.hmdaCountyTrack.status).toBe("done");
+    expect(evidence.summary.hmdaCounty.count).toBeGreaterThan(2000);
     expect(evidence.claimBoundary).toContain("No national");
   });
 });
