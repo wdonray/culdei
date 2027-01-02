@@ -3979,6 +3979,8 @@ a {
   }
   .appearance .segmented button {
     padding-inline: var(--space-8);
+  }
+}
 /* Compare places: equal-weight cards in the user's order.
    No winner highlight exists to style. Stacks at 390px. */
 .compare-section {
