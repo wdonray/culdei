@@ -141,9 +141,11 @@ export function calculatePlace(
     dataMode: place.dataMode,
     attribution:
       place.dataMode === "real"
-        ? ["census-acs", "fhfa-hpi-county"]
-            .map((id) => attributionContract(id)?.attributionText)
-            .filter((text): text is string => Boolean(text))
+        ? ["census-acs", "fhfa-hpi-county"].map((id) => {
+            const text = attributionContract(id)?.attributionText;
+            if (!text) throw new Error(`Missing attribution contract: ${id}`);
+            return text;
+          })
         : [],
     verdictBand,
     verdictLabel: labelFor(verdictBand),

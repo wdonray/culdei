@@ -136,6 +136,8 @@ describe("attribution contracts", () => {
       "bls-r-cpi-u-rs",
       "eia",
       "fcc-urs",
+      "census-gazetteer",
+      "bls-ce",
       "freddie-pmms",
       "naic",
     ]);

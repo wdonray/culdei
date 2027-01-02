@@ -264,6 +264,8 @@ export const TRUST_PAGES: readonly ContentPage[] = [
           "The loan payment assumes a 30-year loan at the rate shown, which is an editable estimate, not a lender quote. Closing costs are modeled at 2.5% of price and upkeep at 1.5% of price a year; both are planning allowances, not quotes. Property tax uses the median taxes paid by current owners and insurance an estimated median for owners with a mortgage, from ACS with place, county, state, then national fallbacks. Exemptions, assessment caps, and reassessment after a sale can make a real tax bill differ.",
           "Utility cross-checks use U.S. Energy Information Administration residential price data. Derived values are Culdei estimates, not EIA publications.",
           "Internet seed uses the FCC Urban Rate Survey national median list rate. Derived values are Culdei estimates, not FCC publications.",
+          "Trash seed uses Bureau of Labor Statistics Consumer Expenditure Survey spending. Derived values are Culdei estimates, not BLS publications.",
+          "Place names, locations, and straight-line distances use the Census Bureau 2024 Gazetteer. Derived distances are Culdei estimates and are not endorsed or certified by the Census Bureau.",
         ],
       },
       {
