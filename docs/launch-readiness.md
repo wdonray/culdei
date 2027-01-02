@@ -1,8 +1,10 @@
 # Launch readiness checklist (#142, INT-003)
 
-Verified Jan 1, 2027 against main `c07a407` and the linked tickets.
-Seed v3 was reseeded and verified live Jan 1, 2027 evening:
-ZIP 70506 offers Lafayette + Scott as a choice.
+Verified Jan 2, 2027 against main `0f70180` (PR #228) and live
+culdei.com. Seed v3 is live: ZIP 70506 offers Lafayette + Scott
+as a choice, never a silent guess. CloudWatch alarms are applied;
+SNS subscription confirmation is still pending, so alarm email
+is not proven yet. See `docs/morning-report-2027-01-02.md`.
 **Not launch-ready.** culdei.com and www serve branch main since
 Jan 1, 2027 evening and every route is `noindex, nofollow`; domain
 connected is not a launch. No indexation, sitemap submission,
@@ -61,10 +63,10 @@ only Donray can clear it.
 | DynamoDB provisioned                | Done            | Table `culdei` us-east-1 on-demand, GSIs, PITR, deletion protection, TTL; snapshot v3 published, v2 is rollback (#141)          |
 | IAM least privilege, no access keys | Done            | `culdei-runtime` on the SSR compute role only; publisher policy unattached; no keys created                                     |
 | Budget and cost alerts              | Done            | Budget `culdei-cost` $5/month with 50/100/200% actual alerts to the owner email; alerts notify, they do not cap spend           |
-| CloudWatch capacity/5xx alarms      | Blocked         | Definitions and apply runbook ready (`docs/backend/cloudwatch-alarms.md`); applying needs one SNS topic and three alarms in AWS |
+| CloudWatch capacity/5xx alarms      | Blocked         | Alarms applied Jan 2, 2027; SNS subscription confirmation pending, so notification delivery is not proven. Runbook: `docs/backend/cloudwatch-alarms.md` |
 | CSP report-only                     | Done            | `Content-Security-Policy-Report-Only` on every route, no report endpoint (collecting violations would be analytics); enforcing CSP is a later step after a clean report-only period |
 | Analytics / error reporting         | Donray decision | Built, off by default, no endpoint or DSN; enabling needs approval plus privacy-copy update (#129)                              |
-| CI gates every PR                   | Done            | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green on PR #209                                      |
+| CI gates every PR                   | Done            | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green through PR #228                                      |
 | Accessibility automated checks      | Done            | Axe zero on all routes, 390px and 320px reflow pinned (#137)                                                                    |
 | Manual screen-reader journey        | Blocked         | Script ready (`docs/design/manual-screen-reader-journey.md`); VoiceOver/NVDA pass on real assistive technology still owed (#137) |
 | Production performance proof        | Blocked         | Lab CLS 0 and payload budget in CI; `npm run perf:proof` measures a running server or the deployed site (routes, bytes, noindex and CSP report-only headers); proof at launch shape still waits on traffic (#139) |
@@ -88,10 +90,9 @@ Nothing below is agent-decidable. Each needs Donray's explicit word.
    homepage link only, with attribution. Notice not sent.
 6. **Analytics / error reporting** (#129): approve enabling and the
    provider/account; privacy copy updates in the same change.
-7. **AWS account steps** (#129/#141): apply CloudWatch SNS topic
-   plus three alarms and the scoped IAM policy documents, per
-   runbooks. Seed v3 reseed is done and verified live.
-   Inside the $5/month budget, but account execution.
+7. **SNS confirmation** (#129/#141): CloudWatch alarms are
+   applied; confirm the SNS subscription from the owner inbox
+   so alarm email actually arrives. Seed v3 is live and verified.
 8. **Manual screen-reader pass** (#137): human tester on real
    VoiceOver/NVDA using the script in docs/design.
 9. **Price-tier classification** (#187): user scenario that may
