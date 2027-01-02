@@ -379,7 +379,7 @@ async function resolvePlaceInput(): Promise<PlaceOutcome> {
 function locate(): void {
   if (locating.value) return;
   if (!("geolocation" in navigator)) {
-    statusOverride.value = "Location is unavailable. Type your place instead.";
+    statusOverride.value = "Location unavailable. Type a place instead.";
     return;
   }
   locating.value = true;
@@ -405,12 +405,10 @@ function locate(): void {
             errors.place = "";
             statusOverride.value = `Nearest covered place: ${placeLabel(response.place)}.`;
           } else {
-            statusOverride.value =
-              "No covered place near you yet. Type a place instead.";
+            statusOverride.value = "No covered place nearby. Type a place.";
           }
         } catch {
-          statusOverride.value =
-            "We could not check your location. Type your place instead.";
+          statusOverride.value = "Could not check location. Type a place.";
         } finally {
           locating.value = false;
         }
@@ -642,13 +640,21 @@ function applyAssumptions(values: {
                   <span>{{
                     result.nearby.some((n) => n.monthlyDeltaCents < 0)
                       ? "Lower-cost places included"
-                      : "Nearby places included"
+                      : result.farther.length > 0
+                        ? "Farther lower-cost places included"
+                        : "No lower-cost places found"
                   }}</span>
                 </dd>
               </div>
             </dl>
           </template>
-          <p v-if="!previewPaused && result">Matches your result below.</p>
+          <p v-if="!previewPaused && result">
+            {{
+              result.dataMode === "real"
+                ? "ACS 2020-2024 + FHFA through 2025. Matches your result below."
+                : "Sample data. Matches your result below."
+            }}
+          </p>
         </aside>
       </div>
 

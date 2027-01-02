@@ -646,3 +646,38 @@ Designer justification: measured layout shift showed the dirty
 CTA label wrapping to two lines at 390px, pushing status and
 result down. Reserve two-line CTA height on mobile so every CTA
 state holds one geometry. No copy or hierarchy change.
+
+
+## Homepage form spacing (Jan 1, 2027, Donray screenshot feedback)
+
+Designer justification, recorded before frontend changes. Donray
+flagged three spacing defects in one screenshot: privacy line too
+far from the inputs, Clear saved numbers touching the button, too
+much space under "Result ready below." Measured cause: input to
+privacy text was 49px (reserved message line plus two margins),
+privacy and clear never fit one flex row so clear wrapped to a
+second row with 0px above the CTA and its appearance shifted the
+card, and status reserved two lines (42px) for one-line text.
+
+Grouping is proximity: inputs plus privacy/clear metadata is one
+group (8px within), CTA plus status is the action group (8px
+within), 20px between groups, card padding closes the card.
+Money fields carry no bottom margin; privacy block margin is
+8px top, 20px bottom at desktop and 390px. Desktop privacy/clear
+is a grid with a fixed 152px clear slot and 44px row height,
+reserved whether or not saved numbers exist, so clear appearing
+or disappearing moves nothing and privacy wraps identically in
+both states. At 390px clear sits inline after the privacy text
+inside the same reserved two-line (40px) block, 44px hit area
+via padding and negative margins. Status reserves one line
+(21px) at both widths, 8px under the CTA; every status string
+must fit one line at 390px (about 290px at 14px), and strings
+that cannot fit get shortened, never a second reserved line.
+Field message slots stay fixed 21px, so errors and hints swap
+in place. The card is shorter than before in every state.
+
+Design review: full-page desktop and 390px screenshots of empty,
+saved/clear-present, error, and result-ready states compared
+element by element before merge; pass requires identical CTA and
+status positions with and without Clear saved numbers, 20px from
+clear to CTA, and one-line status with card padding only below it.

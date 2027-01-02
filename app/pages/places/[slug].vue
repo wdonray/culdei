@@ -428,6 +428,7 @@ async function copyShareText(): Promise<void> {
 
         <section class="content-section" aria-labelledby="place-notes">
           <h2 id="place-notes">About this estimate</h2>
+          <p v-if="place.intro">{{ place.intro }}</p>
           <p v-for="note in place.notes" :key="note">{{ note }}</p>
           <p>
             In this example, property tax is {{ taxShare }}% of monthly cost.

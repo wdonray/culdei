@@ -407,6 +407,37 @@ describe("VerdictResult result audit (#134)", () => {
     expect(nj.text()).toContain("NJ Transit schedules");
   });
 
+  it("copy summary excludes your price and marks dirty copies", async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    const wrapper = mount(VerdictResult, {
+      props: {
+        dirty: true,
+        result: fixture({
+          priceCents: 61_234_500,
+          priceSource: "yours",
+          monthlyBudgetCents: 432_100,
+          cashCents: 6_789_000,
+        }),
+      },
+    });
+    const copy = wrapper
+      .findAll("button")
+      .find((button) => button.text().includes("Copy summary"))!;
+    await copy.trigger("click");
+    const text = writeText.mock.calls[0]![0] as string;
+    expect(text).toContain("Previous result, numbers changed since.");
+    expect(text).not.toContain("612,345");
+    expect(text).not.toContain("Your price");
+    expect(text).not.toContain("4,321");
+    expect(text).not.toContain("67,890");
+    expect(text).toContain("Sample data");
+    expect(text).toContain("Education only");
+  });
+
   it("clears the share status when a new result arrives", async () => {
     const wrapper = mount(VerdictResult, { props: { result: fixture() } });
     const save = wrapper

@@ -181,7 +181,10 @@ function nearbyPoolFrom(
     relativeMoeBps: row.relativeMoeBps,
     sourceLabel: origin.sourceLabel,
     sourceDate: origin.sourceDate,
-    qualityLabel: "Modeled estimate.",
+    qualityLabel:
+      row.relativeMoeBps > 750
+        ? "Wider range than other places."
+        : "Modeled estimate.",
   }));
 }
 
@@ -197,24 +200,41 @@ export async function resolvePlace(
   if (cached && cached.expiresAt > now.getTime()) return cached.value;
 
   let resolved: ResolvedPlace | null = null;
+  let liveSnapshot = false;
   const repo = repository();
   if (repo) {
     try {
       const snapshotId = await currentSnapshotId(repo, now);
       if (snapshotId) {
+        liveSnapshot = true;
         const stored = await repo.getPlace(snapshotId, placeId);
         if (stored) {
           const nearby = await repo.getNearby(snapshotId, placeId);
-          resolved = {
-            place: storedToRecord(stored),
-            nearbyPool: nearbyPoolFrom(stored, nearby),
-            nearbyRadiusMiles: nearby?.radiusMiles,
-          };
+          // A place without its nearby item is a partial snapshot,
+          // not a real result with a made-up radius.
+          if (nearby) {
+            resolved = {
+              place: storedToRecord(stored),
+              nearbyPool: nearbyPoolFrom(stored, nearby),
+              nearbyRadiusMiles: nearby.radiusMiles,
+            };
+          }
         }
       }
     } catch {
-      resolved = null; // fall through to labeled sample seeds
+      resolved = null;
+      liveSnapshot = false; // fall through to labeled sample seeds
     }
+  }
+  // Live snapshot is the coverage truth: sample-only places do not
+  // silently mix into real mode. Sample fallback is for an
+  // unavailable, unpublished, or stale snapshot only.
+  if (!resolved && liveSnapshot) {
+    placeCache.set(placeId, {
+      value: null,
+      expiresAt: now.getTime() + CACHE_TTL_MS,
+    });
+    return null;
   }
   if (!resolved) {
     const sample = PLACES.find((place) => place.id === placeId);
@@ -249,6 +269,7 @@ export async function searchRuntimePlaces(
       const snapshotId = await currentSnapshotId(repo, now);
       if (snapshotId) {
         const trimmed = query.trim();
+        if (!trimmed) return [];
         let stored: StoredPlace[] = [];
         if (/^\d{5}$/.test(trimmed)) {
           stored = await repo.searchPlacesByZip(snapshotId, trimmed);
@@ -256,14 +277,14 @@ export async function searchRuntimePlaces(
           const stateMatch = trimmed.match(/,\s*([A-Za-z]{2})$/);
           const state = stateMatch?.[1]?.toUpperCase();
           if (stateMatch && state) {
-            const namePart = trimmed
-              .slice(0, stateMatch.index)
-              .trim()
-              .toLowerCase();
+            const namePart = normalizePlaceName(
+              trimmed.slice(0, stateMatch.index),
+            );
             stored = (await repo.searchPlacesByState(snapshotId, state))
               .filter(
                 (place) =>
-                  !namePart || place.name.toLowerCase().includes(namePart),
+                  !namePart ||
+                  normalizePlaceName(place.name).includes(namePart),
               )
               .sort((a, b) => a.name.localeCompare(b.name));
           } else if (!/^[A-Za-z]{2}$/.test(trimmed)) {
@@ -273,11 +294,13 @@ export async function searchRuntimePlaces(
               `SNAPSHOT#${snapshotId}`,
               "PLACE#",
             );
-            const needle = trimmed.toLowerCase();
+            const needle = normalizePlaceName(trimmed);
             stored = items
               .map(itemToPlace)
               .filter((place) =>
-                `${place.name} ${place.state}`.toLowerCase().includes(needle),
+                normalizePlaceName(`${place.name} ${place.state}`).includes(
+                  needle,
+                ),
               )
               .sort((a, b) => a.name.localeCompare(b.name));
           } else if (/^[A-Za-z]{2}$/.test(trimmed)) {
@@ -309,6 +332,16 @@ export async function searchRuntimePlaces(
     }
   }
   return searchPlaces(query, limit);
+}
+
+/** St./Saint and punctuation-insensitive place-name matching. */
+export function normalizePlaceName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\bsaint\b/g, "st")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
 /** Data mode for health reporting; never throws. */

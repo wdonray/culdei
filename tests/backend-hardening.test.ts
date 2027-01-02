@@ -301,6 +301,13 @@ describe("corrupt stored data never serves as real", () => {
   it("real-mode search no-match returns empty, never sample places", async () => {
     const repo = new CuldeiRepository(new InMemoryTransport());
     await repo.putPlace(storedPlace());
+    await repo.putNearby({
+      snapshotId: "snap-1",
+      originPlaceId: "hamburg-nj",
+      radiusMiles: 25,
+      fartherRadiusMiles: null,
+      rows: [],
+    });
     await repo.putItem({
       pk: "SNAPSHOT#snap-1",
       sk: "MANIFEST#acs",
