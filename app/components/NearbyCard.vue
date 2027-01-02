@@ -31,7 +31,7 @@ const driverLine = computed(() => {
 
 const distanceLabel = computed(() => {
   const rounded = Math.round(props.nearby.distanceMiles * 10) / 10;
-  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} mi from ${props.originName}`;
+  return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} straight-line mi from ${props.originName}`;
 });
 </script>
 
@@ -43,11 +43,11 @@ const distanceLabel = computed(() => {
         <span class="nearby-distance">{{ distanceLabel }}</span>
       </span>
       <span class="nearby-cost">
-        {{ formatMoney(nearby.monthlyOwningCents) }}
+        {{ formatMoney(nearby.monthlyOwningCents) }}/month
       </span>
     </div>
     <p class="nearby-delta">
-      {{ formatMoney(-nearby.monthlyDeltaCents) }} less a month
+      {{ formatMoney(-nearby.monthlyDeltaCents) }} less/month
     </p>
     <p class="nearby-meta">
       {{ driverLine }}

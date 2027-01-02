@@ -63,7 +63,7 @@ const TAGS = {
         <span class="skeleton-line" />
         <span class="skeleton-line skeleton-line-narrow" />
       </div>
-      <div v-else class="state-bands">
+      <div v-else-if="kind !== 'error'" class="state-bands">
         <span class="state-band state-band-teal">
           <PhCheckCircle :size="16" aria-hidden="true" /> Fits
         </span>

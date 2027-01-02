@@ -767,3 +767,16 @@ where am I / what next in the same reserved message space:
   note deduped so net copy is shorter. Review: full-page desktop
   and 390px screenshots of modeled, your-price, sample, and
   wider-range states before merge; fail reverts copy, not layout.
+
+- Visual QA sweep (Jan 2, 2027, designer/PM/frontend artifact
+  justification): every route and result state screenshotted
+  desktop/390, light/dark, before edits. Places search input and
+  CTA measured identical top and height (52px) after the Jan 1
+  alignment fix; no route overflows horizontally. Fixes keep
+  geometry and tokens: placeholders name themselves examples so
+  empty fields never look filled; nearby amounts carry /month and
+  distances say straight-line; monthly total carries a rounding
+  note; single-page state browse hides dead pagination; the 404
+  page drops verdict bands and the raw path, plain heading, one
+  primary action. Review: same screenshot set after edits,
+  element by element; fail reverts.

@@ -188,7 +188,7 @@ describe("NearbyCard (#138)", () => {
     expect(wrapper.text()).toContain(
       "Mostly lower property tax and home price.",
     );
-    expect(wrapper.text()).toContain("10 mi from Hamburg");
+    expect(wrapper.text()).toContain("10 straight-line mi from Hamburg");
     expect(wrapper.text()).toContain("Within budget");
   });
 
@@ -210,7 +210,7 @@ describe("NearbyCard (#138)", () => {
       },
     });
     expect(wrapper.text()).toContain("Lower monthly cost overall.");
-    expect(wrapper.text()).toContain("0 mi from Hamburg");
+    expect(wrapper.text()).toContain("0 straight-line mi from Hamburg");
     expect(wrapper.text()).toContain("Still over budget");
   });
 });

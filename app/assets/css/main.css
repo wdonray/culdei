@@ -1977,6 +1977,15 @@ a {
   line-height: var(--leading-say);
 }
 
+.result-state[data-kind="error"] {
+  height: auto;
+}
+
+.result-state[data-kind="error"] .state-visual,
+.result-state[data-kind="error"] .state-action-row {
+  display: none;
+}
+
 .state-visual {
   display: grid;
   align-content: start;

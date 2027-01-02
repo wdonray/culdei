@@ -45,12 +45,12 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
   await expect(page.getByLabel("Monthly budget")).toHaveValue("");
   await expect(page.getByLabel("Monthly budget")).toHaveAttribute(
     "placeholder",
-    "3,500",
+    "Example: 3,500",
   );
   await expect(page.getByLabel("Cash available")).toHaveValue("");
   await expect(page.getByLabel("Cash available")).toHaveAttribute(
     "placeholder",
-    "50,000",
+    "Example: 50,000",
   );
   await page.getByLabel("Monthly budget").fill("3,500");
   await page.getByLabel("Cash available").fill("50,000");
