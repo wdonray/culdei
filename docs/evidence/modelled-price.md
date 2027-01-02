@@ -114,7 +114,9 @@ uncertainty gate, the relative margin of error.
   including the Hamburg seed values already in the repo, is
   verified or changed by either slice, the hybrid is a pending
   display-gate change, and no candidate is launch-ready.
-- No validation against held-out sale prices has been done. The
+- No validation against held-out sale prices has been done yet.
+  Triangulated harness and exact next sources are pre-registered in
+  `docs/evidence/validation-and-price-tiers.md` (#131). The
   error distribution above is a method check against a later ACS
   survey estimate, not an accuracy claim; do not publish accuracy
   percentages from it.
