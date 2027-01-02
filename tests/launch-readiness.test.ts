@@ -62,7 +62,8 @@ describe("overnight final sweep hardening", () => {
       "Held-out validation standard",
       "Data freeze acceptance",
       "Terms operator, contact, liability",
-      "Realtor.com notice",
+      "Spacemail payment method",
+      "Realtor notice itself is done",
       "Analytics / error reporting",
     ]) {
       expect(checklist).toContain(decision);

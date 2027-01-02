@@ -1,8 +1,14 @@
-# Realtor.com prior-notice email draft
+# Realtor.com prior-notice email
 
-Status: draft for Donray review, Jan 2, 2027. **Not sent.**
-The Realtor.com link stays gated off until Donray approves
-sending this notice and it is recorded as sent.
+Status: **sent Jan 2, 2027, 10:45 AM EST**, from
+contact@culdei.com to Webmaster@move.com, verified in the
+mailbox Sent folder. Donray approved the draft, the culdei.com
+sender, and recording everything after sending. The homepage
+link is enabled with the approved attribution in the same
+change that records this. No reply is required or expected;
+silence is not approval or endorsement. Monitor
+contact@culdei.com for revocation and remove the link
+immediately on request.
 
 ## Research
 
@@ -63,7 +69,7 @@ sources:
 >: a Move Network home page. Culdei is not affiliated with
 > Realtor.com and receives no payment for this link.
 
-## Draft email
+## Sent email
 
 To: Webmaster@move.com
 Subject: Prior written notice of homepage link: culdei.com to https://www.realtor.com/
@@ -92,14 +98,16 @@ Thank you,
 Donray Williams
 Operator of Culdei, https://culdei.com
 
-## Before sending (Donray decisions)
+## Record
 
-1. Send from a culdei.com address if available, otherwise the
-   monitored address Donray chooses. The reply-to inbox must be
-   watched for revocation.
-2. Confirm exact placement pages match the live build at send
-   time.
-3. After sending: record date, sender, and message ID in
-   `docs/backend/trust-contracts.md`, flip `noticeSent` in
-   `shared/trust-contracts.ts` in the same reviewed change that
-   enables the link, and keep the sent message.
+- Sent: Jan 2, 2027, 10:45 AM EST.
+- From: contact@culdei.com (Spaceship Spacemail Pro trial;
+  payment method needed before the Feb 1, 2027 renewal,
+  $18.88/2 years, or the mailbox and revocation inbox lapse).
+- To: Webmaster@move.com.
+- Verified in Sent. Keep the sent message with headers.
+- Placement: result Nearby panel and place pages, plain text,
+  Homes.com and Realtor.com both rendered from
+  `renderableListingLinks()` with adjacent attribution.
+- `noticeSent` and `attributionReady` flipped true in
+  `shared/trust-contracts.ts` in the enabling change.

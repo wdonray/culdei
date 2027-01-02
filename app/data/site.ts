@@ -347,7 +347,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Outbound links",
         paragraphs: [
-          "Culdei does not list homes. The plain text link goes to the Homes.com homepage. Culdei earns nothing from it and no partnership is implied.",
+          "Culdei does not list homes. Plain text links go to the Homes.com and Realtor.com homepages. Culdei earns nothing from them, is not affiliated with either, and no partnership is implied. The Realtor.com home page is a Move Network home page.",
         ],
       },
     ],

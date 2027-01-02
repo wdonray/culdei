@@ -131,7 +131,7 @@ describe("ContentPageView", () => {
     });
     expect(wrapper.get("h1").text()).toBe("How Culdei estimates cost");
     expect(wrapper.text()).toContain("What Culdei never does");
-    expect(wrapper.text()).toContain("Homes.com homepage");
+    expect(wrapper.text()).toContain("Homes.com and Realtor.com homepages");
     expect(wrapper.find('a[href="/"]').exists()).toBe(true);
     // Trust pill tabs mark the current page, meta facts render as chips.
     const tabs = wrapper.findAll(".trust-tab");

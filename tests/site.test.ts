@@ -259,14 +259,14 @@ describe("trust and guide content", () => {
 });
 
 describe("outbound and copy guardrails", () => {
-  it("allows only the Homes.com homepage as a listing link", () => {
+  it("renders listing links only through the trust matrix", () => {
     // Listing URLs live only in the trust-contract matrix (#130);
     // the app renders through renderableListingLinks().
     const all = readTree(join(process.cwd(), "app"));
     expect(all).not.toContain("homes.com/");
+    expect(all).not.toContain("realtor.com/");
     expect(all).toContain("renderableListingLinks()");
     const lower = all.toLowerCase();
-    expect(lower).not.toContain("realtor");
     expect(lower).not.toContain("zillow");
     expect(lower).not.toContain("redfin");
     expect(all).not.toContain("—");

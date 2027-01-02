@@ -6,8 +6,9 @@
  *
  * Settled rules (legal agent file, AGENTS.md): Homes.com homepage
  * plain generic text link only; Realtor.com homepage only after
- * prior written notice plus attribution (notice not sent, so gated
- * off); Zillow, Redfin, deep/search/filter links, logos, and branded
+ * prior written notice plus attribution (notice sent Jan 2, 2027
+ * from contact@culdei.com, verified in Sent; see
+ * docs/legal/realtor-notice-draft.md); Zillow, Redfin, deep/search/filter links, logos, and branded
  * buttons excluded; zero listing links is the fallback whenever a
  * condition is unmet. No link earns anything; no partnership implied.
  */
@@ -25,6 +26,12 @@ export interface ListingLinkRule {
   /** Plain generic text only: no logo, no branded button. */
   presentation: "plain-text";
   earnsRevenue: false;
+  /** Plain-text link label rendered next to its attribution. */
+  label: string;
+  /** Adjacent attribution / no-affiliation copy. */
+  attribution: string;
+  /** Optional lead-in rendered before the link label. */
+  prefix?: string;
   /** Gate conditions for "gated" rules; all must be true to render. */
   gate?: {
     noticeSent: boolean;
@@ -40,6 +47,10 @@ export const LISTING_LINK_MATRIX: readonly ListingLinkRule[] = [
     status: "allowed",
     presentation: "plain-text",
     earnsRevenue: false,
+    label: "Browse homes on Homes.com",
+    attribution:
+      "Culdei earns nothing from this link and has no partnership " +
+      "with Homes.com.",
     reason: "Homepage plain text link only; earns nothing.",
   },
   {
@@ -48,10 +59,17 @@ export const LISTING_LINK_MATRIX: readonly ListingLinkRule[] = [
     status: "gated",
     presentation: "plain-text",
     earnsRevenue: false,
-    gate: { noticeSent: false, attributionReady: false },
+    label: "Realtor.com home page",
+    prefix: "External link:",
+    attribution:
+      ": a Move Network home page. Culdei is not affiliated with " +
+      "Realtor.com and receives no payment for this link.",
+    gate: { noticeSent: true, attributionReady: true },
     reason:
       "Homepage only after prior written notice and attribution. " +
-      "Notice has not been sent, so this link must not render.",
+      "Notice sent Jan 2, 2027 from contact@culdei.com to " +
+      "Webmaster@move.com, verified in Sent. Revocable by Move " +
+      "at any time; remove immediately on request.",
   },
   {
     id: "zillow",
@@ -59,6 +77,8 @@ export const LISTING_LINK_MATRIX: readonly ListingLinkRule[] = [
     status: "excluded",
     presentation: "plain-text",
     earnsRevenue: false,
+    label: "",
+    attribution: "",
     reason: "Excluded by the outbound-link matrix.",
   },
   {
@@ -67,6 +87,8 @@ export const LISTING_LINK_MATRIX: readonly ListingLinkRule[] = [
     status: "excluded",
     presentation: "plain-text",
     earnsRevenue: false,
+    label: "",
+    attribution: "",
     reason: "Excluded by the outbound-link matrix.",
   },
 ];
