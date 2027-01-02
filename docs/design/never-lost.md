@@ -690,7 +690,7 @@ places), what is covered (browse by state, full coverage), and
 which places have a full page (featured 31). The 31 are a
 page-quality set, never the coverage limit; copy says so plainly
 and never implies only 31 places exist. Counts are derived from
-served data (45 places in 30 states live; sample fallback shows
+served data (seed v3 any-ZIP pool live; sample fallback shows
 its 6 seeds and hides featured links). Alphabetical everywhere:
 evidence ordering is internal, never a user-facing ranking.
 Hamburg appears once as the labeled worked example and in browse

@@ -677,25 +677,67 @@ function encodeCursor(item: DynamoItem): string {
   return Buffer.from(JSON.stringify(key), "utf8").toString("base64url");
 }
 
+/** A cursor that is malformed or bound to another state/snapshot. */
+export class InvalidCursorError extends Error {
+  constructor() {
+    super("That page link is not valid.");
+    this.name = "InvalidCursorError";
+  }
+}
+
+const CURSOR_FIELDS = ["pk", "sk", "gsi2pk", "gsi2sk"] as const;
+
+/**
+ * Decode and bind a state-browse cursor. Absent cursor means first
+ * page; a present-but-invalid cursor is an error, never a silent
+ * restart at page one. The key must name this state and the
+ * currently published snapshot, so a cursor cannot be replayed
+ * across states or across a snapshot publish/rollback.
+ */
 function decodeCursor(
   cursor: string | null | undefined,
+  state: string,
+  snapshotId: string,
 ): Record<string, string> | undefined {
-  if (!cursor) return undefined;
-  try {
-    const parsed = JSON.parse(
-      Buffer.from(cursor, "base64url").toString("utf8"),
-    ) as Record<string, unknown>;
-    const key: Record<string, string> = {};
-    for (const field of ["pk", "sk", "gsi2pk", "gsi2sk"]) {
-      if (typeof parsed[field] !== "string" || !parsed[field]) {
-        return undefined;
-      }
-      key[field] = parsed[field] as string;
-    }
-    return key;
-  } catch {
+  if (cursor === null || cursor === undefined || cursor === "") {
     return undefined;
   }
+  if (cursor.length > 512 || !/^[A-Za-z0-9_-]+$/.test(cursor)) {
+    throw new InvalidCursorError();
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+  } catch {
+    throw new InvalidCursorError();
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new InvalidCursorError();
+  }
+  const record = parsed as Record<string, unknown>;
+  if (
+    Object.keys(record).sort().join(",") !== [...CURSOR_FIELDS].sort().join(",")
+  ) {
+    throw new InvalidCursorError();
+  }
+  const key: Record<string, string> = {};
+  for (const field of CURSOR_FIELDS) {
+    const value = record[field];
+    if (typeof value !== "string" || !value || value.length > 256) {
+      throw new InvalidCursorError();
+    }
+    key[field] = value;
+  }
+  if (
+    key.pk !== `SNAPSHOT#${snapshotId}` ||
+    !key.sk!.startsWith("PLACE#") ||
+    key.gsi2pk !== `STATE#${state}` ||
+    !key.gsi2sk!.startsWith(`SNAP#${snapshotId}#`) ||
+    !key.gsi2sk!.endsWith(`#${key.sk!.slice("PLACE#".length)}`)
+  ) {
+    throw new InvalidCursorError();
+  }
+  return key;
 }
 
 /**
@@ -709,12 +751,15 @@ export async function listStatePlaces(
   now = new Date(),
 ): Promise<StatePlacesPage> {
   const normalizedState = state.trim().toUpperCase();
+  if (cursor && !/^[A-Z]{2}$/.test(normalizedState)) {
+    throw new InvalidCursorError();
+  }
   const repo = repository();
   if (repo && /^[A-Z]{2}$/.test(normalizedState)) {
     try {
       const snapshotId = await currentSnapshotId(repo, now);
       if (snapshotId) {
-        const startKey = decodeCursor(cursor);
+        const startKey = decodeCursor(cursor, normalizedState, snapshotId);
         const items = await repo.queryIndexItems(
           STATE_INDEX_NAME,
           `STATE#${normalizedState}`,
@@ -746,9 +791,15 @@ export async function listStatePlaces(
               : null,
         };
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof InvalidCursorError) throw error;
       // fall through to labeled sample seeds
     }
+  }
+  if (cursor) {
+    // Sample seeds fit one page and mint no cursor; any cursor in
+    // sample mode is stale or forged, not a first-page request.
+    throw new InvalidCursorError();
   }
   const sample = PLACES.filter((place) => place.state === normalizedState)
     .map(toSummary)

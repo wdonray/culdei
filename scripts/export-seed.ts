@@ -18,6 +18,7 @@
  * No credentials are read or written by this script.
  */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -242,13 +243,12 @@ function main(): void {
     return;
   }
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(
-    join(outDir, "items.jsonl.gz"),
-    gzipSync(
-      items.map((item) => JSON.stringify(marshalItem(item))).join("\n") +
-        "\n",
-    ),
-  );
+  const itemsJsonl =
+    items.map((item) => JSON.stringify(marshalItem(item))).join("\n") + "\n";
+  // Integrity digest over the uncompressed payload; publish-seed.py
+  // refuses to load an export whose bytes do not match.
+  const itemsSha256 = createHash("sha256").update(itemsJsonl).digest("hex");
+  writeFileSync(join(outDir, "items.jsonl.gz"), gzipSync(itemsJsonl));
   writeFileSync(
     join(outDir, "publish-pointer.json"),
     `${JSON.stringify(marshalItem(pointer), null, 1)}\n`,
@@ -264,6 +264,7 @@ function main(): void {
         snapshotId: EVIDENCE_SNAPSHOT_ID,
         tableName,
         itemCount: items.length,
+        itemsSha256,
         itemCountsByType: itemCountsByType(items),
         zipCoverage: snapshots.pool.coverage,
         poolSize: snapshots.pool.poolSize,

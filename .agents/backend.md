@@ -37,8 +37,8 @@ Plain decision table: decision, who decided, why, exact implementation effect, b
 DynamoDB is provisioned (table culdei, us-east-1, on-demand) and real
 ACS/FHFA data displays from the published snapshot with Census/FHFA
 attribution; labeled sample seeds are fallback only. Seed v3
-(any-ZIP, 52,399 items) is built; live coverage changes only when
-the reseed publishes it, v2 is rollback. Accuracy claims stay
+(any-ZIP, 52,399 items) was reseeded and verified live Jan 1,
+2027 (ZIP 70506 offers Lafayette + Scott), v2 is rollback. Accuracy claims stay
 method-check only until held-out sale-price validation (#131).
 culdei.com/www serve branch main, still noindex, not a launch.
 Amplify SSR lessons (Node 22, inline Phosphor, no HTML prerender)

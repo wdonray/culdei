@@ -1,6 +1,8 @@
 # Launch readiness checklist (#142, INT-003)
 
-Verified Jan 1, 2027 against main `262f8da` and the linked tickets.
+Verified Jan 1, 2027 against main `c07a407` and the linked tickets.
+Seed v3 was reseeded and verified live Jan 1, 2027 evening:
+ZIP 70506 offers Lafayette + Scott as a choice.
 **Not launch-ready.** culdei.com and www serve branch main since
 Jan 1, 2027 evening and every route is `noindex, nofollow`; domain
 connected is not a launch. No indexation, sitemap submission,
@@ -19,9 +21,9 @@ only Donray can clear it.
 | Real ACS/FHFA data live on preview                         | Done                     | `/api/health` reported `dataMode: live` Jan 1; Hamburg modelled $336,153, owning $3,483.49, attribution present (#140/#141)                                                                                                                                                                                                                    |
 | Sample fallback labeled, never passed off as real          | Done                     | Runtime fallback on unconfigured, unreachable, unpublished, or stale data; tests pin labels (#140, #131)                                                                                                                                                                                                                                       |
 | Evidence refresh with hash/schema/license/staleness checks | Done                     | `npm run data:verify` / `data:refresh`; anomalies need human acceptance (#122)                                                                                                                                                                                                                                                                 |
-| Data freeze for launch                                     | Blocked                  | Freeze a named snapshot only after coverage and held-out gates below; current pointer is `evidence-2027-01-01-v2`; v3 export built, reseed pending                                                                                                                                                                                             |
+| Data freeze for launch                                     | Blocked                  | Freeze a named snapshot only after coverage and held-out gates below; current pointer is `evidence-2027-01-01-v3`, v2 is rollback                                                                                                                                                                                             |
 | Held-out sale-price validation                             | Blocked                  | No lawful free national place-level sale dataset exists; triangulated harness pre-registered Jan 1, 2027 (HMDA county + deed-sale sample + ACS 2025 1-year), NJ SR1A license and Florida request are exact next sources; no accuracy claim (#131, docs/evidence/validation-and-price-tiers.md)                                                 |
-| Any-ZIP coverage                                           | Blocked (reseed pending) | Code and seed v3 built (#123): 7,579 pool places; of 33,791 ZCTAs, 8,755 single, 4,063 choice, 17,671 county, 2,373 state, 929 uncovered; ZIP 70506 offers Lafayette + Scott. Live preview still serves v2 45-place coverage until the parent CloudShell reseed publishes v3 (runbook). Held-out validation above still blocks accuracy claims |
+| Any-ZIP coverage                                           | Done (coverage only)     | Seed v3 reseeded and verified live Jan 1, 2027 (#123): 7,579 pool places; of 33,791 ZCTAs, 8,755 single, 4,063 choice, 17,671 county, 2,373 state, 929 uncovered; ZIP 70506 offers Lafayette + Scott. Held-out validation above still blocks accuracy claims |
 | Automated R-CPI-U-RS retrieval                             | Blocked                  | Lawful automated route not found; transcribed constants with CPI-U cross-check, manual cadence to ratify (#122)                                                                                                                                                                                                                                |
 | Closing-cost state citations                               | Blocked                  | 250 bps all-in stands; state adders need decomposition and remaining citations (#118/#124)                                                                                                                                                                                                                                                     |
 | NAIC / Freddie Mac stored values                           | Done (excluded)          | NAIC never stored or displayed; Freddie rate link-only, editable estimate shown (#124/#130)                                                                                                                                                                                                                                                    |
@@ -56,15 +58,16 @@ only Donray can clear it.
 
 | Item                                | Status          | Evidence / next step                                                                                                            |
 | ----------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| DynamoDB provisioned                | Done            | Table `culdei` us-east-1 on-demand, GSIs, PITR, deletion protection, TTL; snapshot v2 published, v1 is rollback (#141)          |
+| DynamoDB provisioned                | Done            | Table `culdei` us-east-1 on-demand, GSIs, PITR, deletion protection, TTL; snapshot v3 published, v2 is rollback (#141)          |
 | IAM least privilege, no access keys | Done            | `culdei-runtime` on the SSR compute role only; publisher policy unattached; no keys created                                     |
 | Budget and cost alerts              | Done            | Budget `culdei-cost` $5/month with 50/100/200% actual alerts to the owner email; alerts notify, they do not cap spend           |
 | CloudWatch capacity/5xx alarms      | Blocked         | Definitions and apply runbook ready (`docs/backend/cloudwatch-alarms.md`); applying needs one SNS topic and three alarms in AWS |
+| CSP report-only                     | Done            | `Content-Security-Policy-Report-Only` on every route, no report endpoint (collecting violations would be analytics); enforcing CSP is a later step after a clean report-only period |
 | Analytics / error reporting         | Donray decision | Built, off by default, no endpoint or DSN; enabling needs approval plus privacy-copy update (#129)                              |
 | CI gates every PR                   | Done            | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green on PR #209                                      |
 | Accessibility automated checks      | Done            | Axe zero on all routes, 390px and 320px reflow pinned (#137)                                                                    |
 | Manual screen-reader journey        | Blocked         | Script ready (`docs/design/manual-screen-reader-journey.md`); VoiceOver/NVDA pass on real assistive technology still owed (#137) |
-| Production performance proof        | Blocked         | Lab CLS 0 and payload budget in CI; proof at launch shape waits on domain and traffic (#139)                                    |
+| Production performance proof        | Blocked         | Lab CLS 0 and payload budget in CI; `npm run perf:proof` measures a running server or the deployed site (routes, bytes, noindex and CSP report-only headers); proof at launch shape still waits on traffic (#139) |
 
 ## Exact remaining Donray decisions
 
@@ -85,8 +88,9 @@ Nothing below is agent-decidable. Each needs Donray's explicit word.
    homepage link only, with attribution. Notice not sent.
 6. **Analytics / error reporting** (#129): approve enabling and the
    provider/account; privacy copy updates in the same change.
-7. **AWS account steps** (#123/#129/#141): publish seed v3 reseed
-   and apply CloudWatch SNS topic plus three alarms, per runbooks.
+7. **AWS account steps** (#129/#141): apply CloudWatch SNS topic
+   plus three alarms and the scoped IAM policy documents, per
+   runbooks. Seed v3 reseed is done and verified live.
    Inside the $5/month budget, but account execution.
 8. **Manual screen-reader pass** (#137): human tester on real
    VoiceOver/NVDA using the script in docs/design.

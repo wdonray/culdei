@@ -25,8 +25,10 @@ it only to force a full re-put (puts are idempotent).
 
 import argparse
 import gzip
+import hashlib
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -41,20 +43,80 @@ def load_json(name):
 
 
 def load_items():
+    """Return (items, sha256 of the uncompressed payload bytes)."""
     items = []
     gz_path = os.path.join(HERE, "items.jsonl.gz")
     opener = gzip.open if os.path.exists(gz_path) else open
     path = gz_path if os.path.exists(gz_path) else os.path.join(HERE, "items.jsonl")
-    with opener(path, "rt", encoding="utf-8") as handle:
-        for line in handle:
-            line = line.strip()
+    digest = hashlib.sha256()
+    with opener(path, "rb") as handle:
+        for raw in handle:
+            digest.update(raw)
+            line = raw.decode("utf-8").strip()
             if line:
                 items.append(json.loads(line))
-    return items
+    return items, digest.hexdigest()
 
 
-def validate(manifest, items, pointer):
+ALLOWED_SK_PREFIXES = (
+    "MANIFEST#",
+    "PLACE#",
+    "ZIP#",
+    "SUMMARY#",
+    "NAME#",
+    "GEO#",
+    "NEARBY#",
+    "LAUNCH#",
+    "ASSUMPTION#",
+)
+ATTRIBUTE_TYPES = {"S", "N", "BOOL", "NULL", "L", "M", "SS", "NS", "BS", "B"}
+MAX_ITEM_BYTES = 400 * 1024  # DynamoDB item size limit
+
+
+def attribute_shape_issues(value, where):
+    """A marshaled attribute is exactly one type key, recursively."""
+    if not isinstance(value, dict) or len(value) != 1:
+        return [f"attribute at {where} is not a single typed value"]
+    (kind, inner), = value.items()
+    if kind not in ATTRIBUTE_TYPES:
+        return [f"attribute at {where} has unknown type {kind}"]
+    if kind == "M":
+        if not isinstance(inner, dict):
+            return [f"map at {where} is not an object"]
+        issues = []
+        for name, child in inner.items():
+            issues.extend(attribute_shape_issues(child, f"{where}.{name}"))
+        return issues
+    if kind == "L":
+        if not isinstance(inner, list):
+            return [f"list at {where} is not a list"]
+        issues = []
+        for index, child in enumerate(inner):
+            issues.extend(attribute_shape_issues(child, f"{where}[{index}]"))
+        return issues
+    if kind in ("S", "N", "B") and not isinstance(inner, str):
+        return [f"{kind} at {where} is not a string"]
+    if kind == "BOOL" and not isinstance(inner, bool):
+        return [f"BOOL at {where} is not a boolean"]
+    return []
+
+
+def validate(manifest, items, pointer, items_sha256=None):
     issues = []
+    snapshot_id = manifest.get("snapshotId", "")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", snapshot_id or ""):
+        issues.append(f"manifest snapshotId {snapshot_id!r} is not valid")
+    expected_digest = manifest.get("itemsSha256")
+    if not expected_digest:
+        issues.append(
+            "manifest has no itemsSha256; regenerate the export "
+            "instead of publishing unverified bytes"
+        )
+    elif items_sha256 is not None and expected_digest != items_sha256:
+        issues.append("items payload sha256 does not match manifest")
+    if not isinstance(manifest.get("itemCount"), int):
+        issues.append("manifest itemCount is not an integer")
+        return issues
     if len(items) != manifest["itemCount"]:
         issues.append(
             f"item count {len(items)} != manifest {manifest['itemCount']}"
@@ -76,9 +138,25 @@ def validate(manifest, items, pointer):
             zip_70506 = item
         if sk == "PLACE#hamburg-nj":
             hamburg = item
-        for field in item:
+        if pk != f"SNAPSHOT#{snapshot_id}":
+            issues.append(f"item pk {pk} is outside snapshot {snapshot_id}")
+        if not sk.startswith(ALLOWED_SK_PREFIXES):
+            issues.append(f"item sk {sk} has an unknown prefix")
+        if "expiresAt" in item:
+            issues.append(f"snapshot item {pk} {sk} must never expire")
+        if len(json.dumps(item).encode("utf-8")) > MAX_ITEM_BYTES:
+            issues.append(f"item {pk} {sk} exceeds the 400 KB limit")
+        for field, value in item.items():
             if "budget" in field.lower() or "cash" in field.lower():
                 issues.append(f"personal finance field {field} in {pk} {sk}")
+            issues.extend(
+                attribute_shape_issues(value, f"{pk} {sk} {field}")
+            )
+            if len(issues) > 50:
+                return issues + ["too many issues; stopping early"]
+    if not isinstance(manifest.get("itemCountsByType"), dict):
+        issues.append("manifest itemCountsByType is missing")
+        return issues
     for item_type, expected in manifest["itemCountsByType"].items():
         if by_type.get(item_type, 0) != expected:
             issues.append(
@@ -103,6 +181,12 @@ def validate(manifest, items, pointer):
     pointer_snapshot = pointer.get("currentSnapshotId", {}).get("S")
     if pointer_snapshot != manifest["snapshotId"]:
         issues.append("pointer snapshot does not match manifest")
+    if pointer.get("pk", {}).get("S") != "POINTER#current":
+        issues.append("pointer pk is not POINTER#current")
+    if pointer.get("sk", {}).get("S") != "PUBLISH":
+        issues.append("pointer sk is not PUBLISH")
+    for field, value in pointer.items():
+        issues.extend(attribute_shape_issues(value, f"pointer {field}"))
     return issues
 
 
@@ -114,11 +198,17 @@ def main():
     parser.add_argument("--validate-only", action="store_true")
     parser.add_argument("--rollback", action="store_true")
     args = parser.parse_args()
+    if not 1 <= args.concurrency <= 100:
+        parser.error("--concurrency must be between 1 and 100")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{3,255}", args.table):
+        parser.error("--table is not a valid DynamoDB table name")
+    if not re.fullmatch(r"[a-z]{2}(-[a-z]+)+-[0-9]", args.region):
+        parser.error("--region is not a valid AWS region")
 
     manifest = load_json("manifest.json")
-    items = load_items()
+    items, items_sha256 = load_items()
     pointer = load_json("publish-pointer.json")
-    issues = validate(manifest, items, pointer)
+    issues = validate(manifest, items, pointer, items_sha256)
     if issues:
         print("Export validation failed:")
         for issue in issues:
@@ -126,7 +216,7 @@ def main():
         return 1
     print(
         f"Export valid: {len(items)} items, snapshot "
-        f"{manifest['snapshotId']}, coverage {manifest['zipCoverage']}."
+        f"{manifest['snapshotId']}, coverage {manifest.get('zipCoverage')}."
     )
     if args.validate_only:
         return 0
@@ -172,12 +262,41 @@ def main():
         return 0
 
     progress_path = os.path.join(HERE, "publish-progress.json")
+
+    def write_progress():
+        # Atomic replace: a crash mid-write must not corrupt resume state.
+        tmp_path = progress_path + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as handle:
+            json.dump(
+                {
+                    "snapshotId": manifest["snapshotId"],
+                    "itemsSha256": items_sha256,
+                    "doneIndexes": sorted(done),
+                },
+                handle,
+            )
+        os.replace(tmp_path, progress_path)
+
     done = set()
     if os.path.exists(progress_path):
         with open(progress_path, encoding="utf-8") as handle:
             progress = json.load(handle)
         if progress.get("snapshotId") == manifest["snapshotId"]:
-            done = set(progress.get("doneIndexes", []))
+            if progress.get("itemsSha256") not in (None, items_sha256):
+                print(
+                    "Progress file belongs to different export bytes; "
+                    "refusing to skip items. Delete publish-progress.json "
+                    "to force a full re-put."
+                )
+                return 1
+            indexes = progress.get("doneIndexes", [])
+            if not all(
+                isinstance(index, int) and not isinstance(index, bool) and 0 <= index < len(items)
+                for index in indexes
+            ):
+                print("Progress file has out-of-range indexes; refusing.")
+                return 1
+            done = set(indexes)
     print(f"Resuming with {len(done)} of {len(items)} items already put.")
 
     lock = threading.Lock()
@@ -191,14 +310,7 @@ def main():
             done.add(index)
             completed[0] += 1
             if completed[0] % 500 == 0 or completed[0] == len(items):
-                with open(progress_path, "w", encoding="utf-8") as handle:
-                    json.dump(
-                        {
-                            "snapshotId": manifest["snapshotId"],
-                            "doneIndexes": sorted(done),
-                        },
-                        handle,
-                    )
+                write_progress()
                 print(f"Put {completed[0]} of {len(items)} items.")
         return index
 
@@ -209,11 +321,7 @@ def main():
         ]
         for future in as_completed(futures):
             future.result()  # raises on failure; progress file resumes
-    with open(progress_path, "w", encoding="utf-8") as handle:
-        json.dump(
-            {"snapshotId": manifest["snapshotId"], "doneIndexes": sorted(done)},
-            handle,
-        )
+    write_progress()
     print(
         f"All {len(items)} items put in {time.time() - started:.0f}s. "
         "Moving the publish pointer last."

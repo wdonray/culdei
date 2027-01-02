@@ -3,13 +3,11 @@
 Status Jan 1, 2027 (#140/#141): Donray approved AWS setup. Table
 `culdei` is provisioned in us-east-1 (on-demand, pk/sk, `gsi1-zip`,
 `gsi2-state`, PITR on, deletion protection on, TTL `expiresAt`).
-Seed pointer `evidence-2027-01-01-v2` (nearby candidate pool for
-#128) is published; v1 `evidence-2027-01-01` is the rollback
-target. Snapshot v3 `evidence-2027-01-01-v3` (#123 any-ZIP
-coverage: 7,579 pool places, ZIP index over 33,791 ZCTAs,
-county/state fallbacks) is built and exported; live coverage
-changes only when the v3 reseed below publishes the pointer, with
-v2 as rollback. Until then runtime keeps serving v2. Policy `culdei-runtime` is attached to the Amplify SSR
+Seed pointer `evidence-2027-01-01-v3` (#123 any-ZIP coverage:
+7,579 pool places, ZIP index over 33,791 ZCTAs, county/state
+fallbacks) was reseeded and verified live Jan 1, 2027 evening:
+ZIP 70506 offers Lafayette + Scott as a choice. Snapshot v2
+`evidence-2027-01-01-v2` is the rollback target. Policy `culdei-runtime` is attached to the Amplify SSR
 compute role `culdei-ssr-compute-role`, and no access keys exist.
 AWS Budget `culdei-cost` ($5/month, DynamoDB-scoped) exists with
 50/100/200% actual-cost alerts to the owner email. Amplify environment variables are
@@ -138,16 +136,23 @@ with cache misses, not page views. Revisit only with real traffic.
 Policy documents in `docs/backend/iam/` (replace REGION/ACCOUNT at
 provisioning; no long-lived access keys, roles only):
 
-- `runtime-policy.json`: GetItem/Query on table + both GSIs;
-  PutItem only under `CORRECTION#*`/`ANALYTICS#*` leading keys;
-  explicit deny on Scan/Delete/batch/admin.
-- `publisher-policy.json`: PutItem only under `SNAPSHOT#*`,
-  `POINTER#current`, `CONFIG#*`; GetItem/Query for verification;
+- `runtime-policy.json`: every Allow is leading-key scoped.
+  GetItem on `POINTER#current`; GetItem/Query on `SNAPSHOT#*`;
+  Query on the ZIP/state GSIs under `ZIP#*`/`STATE#*`; PutItem
+  only under `CORRECTION#*`/`ANALYTICS#*`; explicit deny on
+  Scan/Delete/Update/batch/transact/PartiQL/admin.
+- `publisher-policy.json`: PutItem only under `SNAPSHOT#*` and
+  `POINTER#current`; verification reads scoped to the same keys;
   same deny block. Rollback needs no DeleteItem.
+- The live `culdei-runtime` policy created Jan 1, 2027 predates
+  this scoping (its PutItem has no leading-key condition).
+  Applying the scoped documents is a Donray-gated AWS account
+  step; verify corrections intake and ZIP 70506 after applying.
+  `tests/iam-policies.test.ts` pins the documents.
 
 ## Remaining AWS steps (Jan 1, 2027)
 
-Provisioning, seed v2, runtime role, and budget alerts are done
+Provisioning, seed v3, runtime role, and budget alerts are done
 (status above) and verified live Jan 1, 2027: health reports
 `dataMode: live`, Hamburg shows ACS/FHFA attribution, ZIP `07419`
 resolves. Remaining AWS work is launch-gated: CloudWatch alarms
@@ -178,8 +183,9 @@ condition. Snapshots are immutable, so v3 loads beside v2 and
 readers never see a half-loaded snapshot; v2 remains the rollback
 target.
 
-Parent reseed steps: upload the `culdei-seed-v3` directory to
-CloudShell, then:
+Executed Jan 1, 2027 and verified live (ZIP 70506). The same
+procedure is the reference for the next reseed: upload the export
+directory to CloudShell, then:
 
 ```bash
 cd culdei-seed-v3
@@ -223,8 +229,7 @@ place reads cache in memory for 60 seconds per warm instance.
 
 ## Blockers
 
-The v3 reseed above remains a parent CloudShell step; until it
-publishes, the preview serves v2 coverage. Snapshot pruning policy (how
+Snapshot pruning policy (how
 many retained) is a publisher decision at first real publish;
 storage math above assumes 4. Held-out sale-price validation is
 still open, so accuracy claims stay method-check only.
