@@ -29,6 +29,7 @@ import {
   type DynamoItem,
   type NearbyRow,
 } from "./dynamo";
+import { qualityLabel } from "#shared/quality-label";
 
 export const EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v3";
 export const PREVIOUS_EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v2";
@@ -152,12 +153,6 @@ export interface EvidenceSnapshots {
 const SOURCE_LABEL =
   "ACS 2020-2024 5-year estimates and FHFA county HPI through 2025";
 const SOURCE_DATE = "2027-01-01";
-
-function qualityLabel(relativeMoeBps: number): string {
-  return relativeMoeBps > 750
-    ? "Wider range than other places."
-    : "Modeled estimate.";
-}
 
 export function buildSeedItems(
   snapshots: EvidenceSnapshots,

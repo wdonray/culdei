@@ -175,3 +175,46 @@ percentage or a fitted correction. It does support a label/range
 review before launch, and the tool-only MOE band remains
 unvalidated. Connecticut same-name town/place matches are a
 separate stratum, not exact place boundaries.
+
+## Label/range review and sensitivity presets (Jan 2, 2027)
+
+Panel: PM, designer, legal, backend, marketing. Unanimous: change
+the words, not the numbers. No correction factor, no asymmetric
+range shift, no widening constant fitted on the validation sample;
+any of those needs a second holdout with a pre-registered rule.
+The displayed range is ACS survey MOE propagated through the
+trend; held-out medians fell inside it for 41.2% of deed places
+and 17.9% of HMDA counties, so it must never read as a likely
+sale-price band.
+
+Shipped copy: result, share, breakdown, place stat, assumptions,
+methodology, disclaimer, and guide name the figure the modeled
+median value of owner-occupied homes, all sizes and types, not a
+listing or median sale price, with "homes that sell can cost
+more" at point of use. The range is the survey range for the
+median estimate, not a range of sale prices. Methodology carries
+the scoped validation disclosure (-4.6% deed, -10.7% HMDA, not a
+national accuracy rate); no percentages on result, share, print,
+or place pages. Quality label aligned to the ratified 15% band
+(shared/quality-label.ts; was 7.5%, labeling 51.9% of the pool
+"wider than other places"; at 15% it is 15.2%). Runtime derives
+the label from relative MOE, so no reseed is needed; Hamburg
+(8.75%) now reads "Modeled estimate." County/state fallback
+labels unchanged. Duplicate "Modeled estimate" in the source
+line removed.
+
+Sensitivity presets decision table:
+
+| Preset | Verdict | Gate |
+| --- | --- | --- |
+| Rate 1 point lower/higher | Adopt, V1.x first | Post-launch baseline (8 weeks or 1,000 verdicts, later) and assumptions opens at least 10% of verdicts or Stretch/Over at least 40% |
+| Price 10% lower/higher, basis named | Adopt with rate | Same gate; symmetric scenario, not a forecast, not the HMDA offset rounded |
+| Modeled/survey range low/high as price scenarios | Reject | MOE endpoints are uncertainty about the median estimate, not sale-price scenarios; supersedes the preset named in future-gates.md |
+| Down-payment presets | Defer | Sensitivity shipped and used; comprehension check; cash/PMI interaction resolved first |
+| Combined scenarios, sliders, forecasts | Reject | One variable at a time, presets only |
+
+Panel did not pass building presets now: the traffic gate is
+unmet pre-launch with analytics off. When built: "What changes
+this?", scenarios not forecasts, deltas only, original verdict
+focal and unchanged, nearby not recomputed and says so, share
+and print carry the original only, artifact-first desktop/390.

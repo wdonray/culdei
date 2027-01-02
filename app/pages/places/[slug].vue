@@ -226,7 +226,7 @@ async function copyShareText(): Promise<void> {
         <p class="place-scenario">
           Example uses {{ formatMoney(result.cashCents) }} cash and a
           {{ formatMoney(result.downPaymentCents) }} down payment on the modeled
-          median price of {{ formatMoney(result.priceCents) }}, at
+          median home value of {{ formatMoney(result.priceCents) }}, at
           {{ (result.assumptions.rateBps / 100).toFixed(2) }}% for
           {{ result.assumptions.termMonths / 12 }} years, with no HOA. Cash
           above the minimum goes to the down payment.
@@ -259,7 +259,7 @@ async function copyShareText(): Promise<void> {
             <h2 id="stat-price" class="stat-label">
               {{
                 result.dataMode === "real"
-                  ? "Modeled median price"
+                  ? "Modeled median home value"
                   : "Sample modeled price"
               }}
             </h2>
@@ -267,16 +267,21 @@ async function copyShareText(): Promise<void> {
               {{ formatMoney(result.place.modeledPriceCents) }}
             </p>
             <p class="stat-desc">
-              Median-priced owner home, all sizes and types. Not a listing.
-              {{ result.place.qualityLabel }}
+              Median value of owner-occupied homes, all sizes and types. Not a
+              listing or median sale price. Homes that sell can cost more.
+              <template v-if="result.place.qualityLabel.startsWith('Wider')">
+                {{ result.place.qualityLabel }}
+              </template>
               <template
                 v-if="
                   result.place.priceRangeLowCents !== null &&
                   result.place.priceRangeHighCents !== null
                 "
               >
-                Range {{ formatMoney(result.place.priceRangeLowCents) }} to
-                {{ formatMoney(result.place.priceRangeHighCents) }}.
+                Survey range for the median estimate
+                {{ formatMoney(result.place.priceRangeLowCents) }} to
+                {{ formatMoney(result.place.priceRangeHighCents) }}, not a range
+                of sale prices.
               </template>
             </p>
           </section>

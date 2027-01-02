@@ -38,7 +38,7 @@ export const PLACES: readonly PlaceRecord[] = [
     distanceMiles: 0,
     sourceLabel,
     sourceDate,
-    qualityLabel: "Wider range than other places.",
+    qualityLabel: "Modeled estimate.",
   },
   {
     id: "allentown-pa",
