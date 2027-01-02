@@ -1,0 +1,82 @@
+# Launch readiness checklist (#142, INT-003)
+
+Verified Jan 1, 2027 against main `c10fbd8`, the live Amplify
+preview, and the linked tickets. **Not launch-ready.** The preview
+is public and `noindex, nofollow`; that is not a launch. No domain
+connection, indexation, sitemap submission, Realtor notice, or
+spending is authorized by this checklist. Public launch requires
+Donray approval after every Blocked item below clears or is
+explicitly accepted by him.
+
+Status key: **Done** = verified in code, tests, or live preview.
+**Blocked** = work remains before launch. **Donray decision** =
+only Donray can clear it.
+
+## Data and accuracy
+
+| Item | Status | Evidence / next step |
+| --- | --- | --- |
+| Real ACS/FHFA data live on preview | Done | `/api/health` reported `dataMode: live` Jan 1; Hamburg modelled $336,153, owning $3,483.49, attribution present (#140/#141) |
+| Sample fallback labeled, never passed off as real | Done | Runtime fallback on unconfigured, unreachable, unpublished, or stale data; tests pin labels (#140, #131) |
+| Evidence refresh with hash/schema/license/staleness checks | Done | `npm run data:verify` / `data:refresh`; anomalies need human acceptance (#122) |
+| Data freeze for launch | Blocked | Freeze a named snapshot only after coverage and held-out gates below; current pointer is `evidence-2027-01-01-v2` |
+| Held-out sale-price validation | Blocked | Backtest is against a later ACS estimate, a method check only; no accuracy claim until sale-price validation exists (#118/#123) |
+| Any-ZIP coverage | Blocked | Only 45 places searchable; ZIP 70506 returns no places on the live preview. Seed the qualifying pool and wire the Census ZCTA crosswalk (#123) |
+| Automated R-CPI-U-RS retrieval | Blocked | Lawful automated route not found; transcribed constants with CPI-U cross-check, manual cadence to ratify (#122) |
+| Closing-cost state citations | Blocked | 250 bps all-in stands; state adders need decomposition and remaining citations (#118/#124) |
+| NAIC / Freddie Mac stored values | Done (excluded) | NAIC never stored or displayed; Freddie rate link-only, editable estimate shown (#124/#130) |
+
+## SEO and place pages
+
+| Item | Status | Evidence / next step |
+| --- | --- | --- |
+| Preview noindex on every route | Done | `customHttp.yml` `X-Robots-Tag: noindex, nofollow`, verified live Jan 1 |
+| Launch gate cannot flip on one flag | Done | Indexable needs launch-ready, all six gates, notes, and a unique intro; tests pin it (#135) |
+| Sitemap excludes all place pages | Done | Live sitemap lists home, guides, and trust pages only; no `/places` entries |
+| 31 proposed launch places | Done (proposal) | 31 proposed, 13 reserves, diversity caps, internal evidence ranking never rendered (#119) |
+| Per-place unique intros | Blocked | Gate defined, 3 exemplars reviewed; 31 intros still to write and review (#119/#135) |
+| Per-place SERP review | Blocked | 12-candidate sample observed; review for all 31 still pending (#119) |
+| Place gates in data | Blocked | All 44 candidates `launchReady: false`, gates pending/not-written/not-run in `data/launch-places.json` |
+| Domain culdei.com connected | Donray decision | Canonical strings in code are the future origin only; no DNS change made |
+| Sitemap submission / indexation | Donray decision | Only after domain, gates, intros, SERP, and legal copy clear |
+
+## Legal, links, and trust
+
+| Item | Status | Evidence / next step |
+| --- | --- | --- |
+| Outbound-link matrix enforced in code | Done | Homes.com homepage plain text only; Zillow/Redfin/deep links rejected; zero-link fallback (#130) |
+| Realtor.com link | Donray decision | Gated off; homepage only after prior notice and attribution, notice not sent |
+| Census/FHFA attribution next to figures | Done | Non-endorsement copy renders with real figures; rendering check fails closed (#130/#140) |
+| Privacy / methodology / corrections copy truthful | Done | Updated for live data, location button, analytics off (#136, PR #200) |
+| Terms operator and liability wording | Donray decision | Truthful but thin; operator/contact and liability terms are Donray/legal calls, not invented (#136) |
+| Corrections intake open | Blocked | Contract and storage shape ready, intake closed and collecting nothing; opening needs the form, flag flip, and copy in one change (#130/#136) |
+| Fair-housing guardrails | Done | No scores, grades, rankings, or demographic/crime/school fields; nearby orders by cost and distance only, banned-field tests (#128) |
+
+## Operations
+
+| Item | Status | Evidence / next step |
+| --- | --- | --- |
+| DynamoDB provisioned | Done | Table `culdei` us-east-1 on-demand, GSIs, PITR, deletion protection, TTL; snapshot v2 published, v1 is rollback (#141) |
+| IAM least privilege, no access keys | Done | `culdei-runtime` on the SSR compute role only; publisher policy unattached; no keys created |
+| Budget and cost alerts | Done | Budget `culdei-cost` $5/month with 50/100/200% actual alerts to the owner email; alerts notify, they do not cap spend |
+| CloudWatch capacity/5xx alarms | Blocked | Definitions exist in `docs/backend/cost-alerts.json`; applying them needs an SNS topic and account changes |
+| Analytics / error reporting | Donray decision | Built, off by default, no endpoint or DSN; enabling needs approval plus privacy-copy update (#129) |
+| CI gates every PR | Done | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green on PR #203 |
+| Accessibility automated checks | Done | Axe zero on all routes, 390px and 320px reflow pinned (#137) |
+| Manual screen-reader journey | Blocked | VoiceOver/NVDA pass on real assistive technology still owed (#137) |
+| Production performance proof | Blocked | Lab CLS 0 and payload budget in CI; proof at launch shape waits on domain and traffic (#139) |
+
+## Launch sequence (when Donray approves)
+
+1. Clear or explicitly accept every Blocked item above.
+2. Freeze the launch snapshot; record pointer version and rollback target.
+3. Connect culdei.com, verify health, Hamburg golden, and one ZIP
+   search on the real domain.
+4. Flip only gated places to indexable; submit the sitemap.
+5. Watch budget alerts, health, and corrections for the first week.
+
+Traceability: PRD Space `housing-cost-website-prd`, backend spec
+`culdei-backend-spec-2`, frontend spec `culdei-frontend-spec`,
+design Spaces, `docs/design/never-lost.md`, and tickets #118,
+#119, #122, #123, #128, #129, #130, #135, #136, #137, #139,
+#140, #141.

@@ -3,14 +3,12 @@
 Status Jan 1, 2027 (#140/#141): Donray approved AWS setup. Table
 `culdei` is provisioned in us-east-1 (on-demand, pk/sk, `gsi1-zip`,
 `gsi2-state`, PITR on, deletion protection on, TTL `expiresAt`).
-Seed pointer `evidence-2027-01-01` (v1) is loaded; the v2 reseed
-below (`evidence-2027-01-01-v2`, nearby candidate pool for #128)
-must publish before the farther tier can render live, and until it
-does runtime serves v1 nearby rows with no farther button. Policy
-`culdei-runtime` is attached to the Amplify SSR compute role
-`culdei-ssr-compute-role`, and no access keys exist. AWS Budget
-`culdei-cost` ($5/month, DynamoDB-scoped) exists; alert recipients
-are pending email confirmation. Amplify environment variables are
+Seed pointer `evidence-2027-01-01-v2` (nearby candidate pool for
+#128) is published; v1 `evidence-2027-01-01` is the rollback
+target. Policy `culdei-runtime` is attached to the Amplify SSR
+compute role `culdei-ssr-compute-role`, and no access keys exist.
+AWS Budget `culdei-cost` ($5/month, DynamoDB-scoped) exists with
+50/100/200% actual-cost alerts to the owner email. Amplify environment variables are
 build-time only and never reach the SSR Lambda (found Jan 1, 2027:
 env vars set, health still `sample-seed`), so runtime config
 defaults to table `culdei` / us-east-1 whenever Lambda role
@@ -132,21 +130,15 @@ provisioning; no long-lived access keys, roles only):
 
 ## Remaining AWS steps (Jan 1, 2027)
 
-Provisioning is done (status above). Remaining, in order:
-
-1. Confirm the `culdei-cost` budget alert email so alerts deliver.
-2. Load the seed export (below) into table `culdei`.
-3. Attach policy `culdei-runtime` to the Amplify app's Lambda
-   execution role (the SSR compute role). Do not create access
-   keys; the runtime reads role credentials from the environment
-   (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
-   `AWS_SESSION_TOKEN`) that Lambda injects.
-4. Amplify env vars do not reach the SSR runtime; table/region
-   default in code when role credentials exist (see below).
-   Redeploy after any config-code change.
-5. Verify: `GET /api/health` reports real data mode, Hamburg
-   result shows ACS/FHFA source line with attribution, ZIP search
-   `07419` resolves Hamburg, and the budget alarm exists.
+Provisioning, seed v2, runtime role, and budget alerts are done
+(status above) and verified live Jan 1, 2027: health reports
+`dataMode: live`, Hamburg shows ACS/FHFA attribution, ZIP `07419`
+resolves. Remaining AWS work is launch-gated: CloudWatch alarms
+need an SNS topic, and any domain or indexation change needs
+Donray approval (#142). Do not create access keys; the runtime
+reads role credentials Lambda injects. Amplify env vars do not
+reach the SSR runtime; table/region default in code when role
+credentials exist (see below). Redeploy after config-code change.
 
 ## Seed load and v2 reseed (CloudShell or CLI)
 
