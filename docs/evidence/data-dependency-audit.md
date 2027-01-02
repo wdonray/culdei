@@ -74,3 +74,46 @@ CI `npm audit` then ran for real and failed on tar (high) plus
 glob/minimatch (moderate), all build-time transitive. Fixed with
 npm overrides to glob ^15.0.21, minimatch ^11.0.33, tar ^8.2.5,
 verified by clean `npm ci` and full check; licenses regenerated.
+
+## Pool refresh/license gate slice (Jan 2, 2027)
+
+Backend and legal agents reviewed; P1s implemented:
+
+- Pool, nearby, and validation evidence join the refresh gate
+  (`SnapshotKind` +3). `data:verify` downloads and hash-verifies
+  pool origins (deduped by URL against launch/assumptions),
+  rebuilds pool and nearby in staging, and canonical-diffs all
+  rebuilt snapshots; validation is gate-checked as committed and
+  never rewritten by refresh.
+- Structured licenses only: free-text license strings fail closed
+  (`unstructured-license`). Pool/nearby/validation/assumptions
+  origins carry `LicenseRecord`s derived from trust contracts
+  (`licenseRecordFor`), attribution byte-matched to contracts.
+- Origin allowlist per kind: unknown, extra, missing, or
+  duplicate origins fail. EIA (cross-check only), Freddie PMMS
+  (link-only), and NAIC (never) cannot appear as pool origins.
+- Previously unmanifested pool inputs are now origins: BLS
+  R-CPI-U-RS constants, BLS CE trash seed, FCC URS internet seed
+  (transcribed method, values hash). Nearby gains `sourceId`s.
+- Hash-before-parse: builders verify origin bytes against the
+  committed snapshot hash before parsing
+  (`scripts/origin-fetch.ts`); a changed origin stops the build
+  until a human accepts with `CULDEI_ALLOW_ORIGIN_CHANGE=1`.
+  Validation API responses hash-check before `JSON.parse`.
+- Per-origin retrieval dates: downloads write a sidecar with the
+  retrieval date; cache hits reuse the original date, never
+  restamp; unknown-age cache fails. Snapshot `retrievedAt` is
+  the oldest origin date. Hardcoded builder dates removed.
+- Canonical diff: full recursive diff, key order irrelevant,
+  retrieval dates ignored, capped with the cap itself reported
+  as an anomaly.
+- Export fails closed: `export-seed` runs the pool/launch/
+  assumptions gate before building items; `dynamo-seed` throws
+  instead of defaulting manifest vintage/hash/license.
+
+Still open, held: HMDA builder reproducibility (committed HMDA
+aggregates pass the gate; the in-repo builder does not yet emit
+them, so a validation rebuild would fail missing-origin until
+that lands), BLS CE primary-table verification, FCC 2027 release
+proof, CSP enforcement, launch/indexation/Realtor/terms and all
+spending decisions for Donray.

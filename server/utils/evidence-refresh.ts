@@ -11,8 +11,66 @@
  */
 import { createHash } from "node:crypto";
 import { validateManifest, type SnapshotManifest } from "./ingestion";
+import { attributionContract } from "../../shared/trust-contracts";
 
-export type SnapshotKind = "launch-evidence" | "assumptions-evidence";
+/**
+ * Origin allowlist (legal P1): exact expected origins per gated
+ * kind, keyed by origin key to sourceId. Unknown, extra, missing,
+ * or duplicate origins fail; a new source needs an allowlist
+ * change with legal review, never a builder-only change. EIA is
+ * cross-check only and Freddie/NAIC are excluded, so none of them
+ * may appear as a pool origin.
+ */
+export const ORIGIN_ALLOWLIST: Partial<
+  Record<SnapshotKind, Readonly<Record<string, string>>>
+> = {
+  "pool-evidence": {
+    gazetteer: "census-gazetteer",
+    acsValue: "census-acs",
+    acsTenure: "census-acs",
+    acsTax: "census-acs",
+    acsInsurance: "census-acs",
+    acsElectricity: "census-acs",
+    acsGas: "census-acs",
+    acsWater: "census-acs",
+    acsOtherFuel: "census-acs",
+    fhfa: "fhfa-hpi-county",
+    zctaPlace: "census-zcta-relationship",
+    zctaCounty: "census-zcta-relationship",
+    rCpiURs: "bls-r-cpi-u-rs",
+    trashSeed: "bls-ce",
+    internetSeed: "fcc-urs",
+  },
+  "nearby-evidence": {
+    gazetteer: "census-gazetteer",
+    acsValue: "census-acs",
+    acsTenure: "census-acs",
+    acsTax: "census-acs",
+    acsInsurance: "census-acs",
+    fhfa: "fhfa-hpi-county",
+    rCpiURs: "bls-r-cpi-u-rs",
+  },
+  "validation-evidence": {
+    "ct-opm-real-estate-sales": "ct-opm-real-estate-sales",
+    "allegheny-wprdc-property-sales": "allegheny-wprdc-property-sales",
+    "hmda-2025-snapshot": "hmda-2025-snapshot",
+  },
+};
+
+export type SnapshotKind =
+  | "launch-evidence"
+  | "assumptions-evidence"
+  | "pool-evidence"
+  | "nearby-evidence"
+  | "validation-evidence";
+
+export const SNAPSHOT_KINDS: readonly SnapshotKind[] = [
+  "launch-evidence",
+  "assumptions-evidence",
+  "pool-evidence",
+  "nearby-evidence",
+  "validation-evidence",
+];
 
 export interface RefreshIssue {
   code: string;
@@ -162,16 +220,24 @@ function stalenessIssues(
   return issues;
 }
 
-function licenseIssues(id: string, license: unknown): RefreshIssue[] {
+function licenseIssues(
+  id: string,
+  license: unknown,
+  expectedSourceId?: string,
+  now: Date = new Date(),
+): RefreshIssue[] {
   if (typeof license === "string") {
-    return license.trim()
-      ? []
-      : [
-          {
-            code: "missing-license",
-            message: `${id}: license record is empty.`,
-          },
-        ];
+    // Free-text license strings cannot be machine-checked for
+    // storage/display/attribution terms; fail closed (legal P1).
+    return [
+      {
+        code: "unstructured-license",
+        message:
+          `${id}: license is a free-text string, not a structured ` +
+          "record; publish is blocked until terms are recorded " +
+          "structurally.",
+      },
+    ];
   }
   if (!isRecord(license)) {
     return [
@@ -209,6 +275,61 @@ function licenseIssues(id: string, license: unknown): RefreshIssue[] {
       message: `${id}: license requires attribution but none is recorded.`,
     });
   }
+  if (expectedSourceId && asString(license.sourceId) !== expectedSourceId) {
+    issues.push({
+      code: "license-source-mismatch",
+      message:
+        `${id}: license record sourceId ` +
+        `"${asString(license.sourceId)}" does not match source ` +
+        `"${expectedSourceId}".`,
+    });
+  }
+  const contract = expectedSourceId
+    ? attributionContract(expectedSourceId)
+    : undefined;
+  if (contract) {
+    if (!contract.allowsStorage || !contract.allowsDisplay) {
+      issues.push({
+        code: "license-disallows-display",
+        message:
+          `${id}: trust contract for ${expectedSourceId} does not ` +
+          "allow storage/display; it may not be a gated origin.",
+      });
+    }
+    if (
+      contract.attributionRequired &&
+      asString(license.attributionText) !== contract.attributionText
+    ) {
+      issues.push({
+        code: "attribution-mismatch",
+        message:
+          `${id}: attributionText does not byte-match the trust ` +
+          `contract for ${expectedSourceId}.`,
+      });
+    }
+  }
+  const reviewedAt = asString(license.reviewedAt);
+  const reviewed = new Date(`${reviewedAt}T00:00:00Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(reviewedAt) ||
+    Number.isNaN(reviewed.getTime()) ||
+    reviewed.getTime() > now.getTime()
+  ) {
+    issues.push({
+      code: "invalid-license-review-date",
+      message: `${id}: license reviewedAt must be a past YYYY-MM-DD date.`,
+    });
+  }
+  if (
+    license.licenseUrl !== null &&
+    license.licenseUrl !== undefined &&
+    !asString(license.licenseUrl).startsWith("https://")
+  ) {
+    issues.push({
+      code: "invalid-license-url",
+      message: `${id}: licenseUrl must be https or null.`,
+    });
+  }
   return issues;
 }
 
@@ -238,6 +359,131 @@ const ASSUMPTIONS_REQUIRED_KEYS = [
   "candidates",
 ] as const;
 
+const POOL_REQUIRED_KEYS = [
+  "schemaVersion",
+  "status",
+  "runtimeDisplay",
+  "retrievedAt",
+  "sources",
+  "poolSize",
+  "coverage",
+  "columns",
+  "places",
+  "counties",
+  "states",
+  "zipIndex",
+  "nearby",
+] as const;
+
+const NEARBY_REQUIRED_KEYS = [
+  "schemaVersion",
+  "status",
+  "runtimeDisplay",
+  "retrievedAt",
+  "sources",
+  "poolSize",
+  "coverage",
+  "origins",
+  "blockers",
+] as const;
+
+const VALIDATION_REQUIRED_KEYS = [
+  "schemaVersion",
+  "retrievedAt",
+  "sources",
+  "summary",
+  "claimBoundary",
+] as const;
+
+const REQUIRED_KEYS: Record<SnapshotKind, readonly string[]> = {
+  "launch-evidence": LAUNCH_REQUIRED_KEYS,
+  "assumptions-evidence": ASSUMPTIONS_REQUIRED_KEYS,
+  "pool-evidence": POOL_REQUIRED_KEYS,
+  "nearby-evidence": NEARBY_REQUIRED_KEYS,
+  "validation-evidence": VALIDATION_REQUIRED_KEYS,
+};
+
+/**
+ * Per-origin gate shared by pool/nearby/validation sources: https
+ * URL, SHA-256, positive bytes/rows, per-origin retrieval date
+ * (never one hardcoded snapshot date), vintage year, and a
+ * structured license whose sourceId matches. `hashField` differs
+ * by builder (contentHash vs originFileSha256).
+ */
+function originSourceIssues(
+  kind: SnapshotKind,
+  raw: Record_,
+  hashField: string,
+  now: Date,
+): RefreshIssue[] {
+  const issues: RefreshIssue[] = [];
+  const sourceKey = asString(raw.source) || asString(raw.id);
+  const id = `${kind} ${sourceKey || "(unnamed source)"}`;
+  if (!sourceKey) {
+    issues.push({
+      code: "schema-drift",
+      message: `${id}: source key is missing.`,
+    });
+  }
+  if (!asString(raw.originUrl).startsWith("https://")) {
+    issues.push({
+      code: "invalid-origin-url",
+      message: `${id}: originUrl must be https.`,
+    });
+  }
+  const hashes =
+    hashField === "responseSha256"
+      ? asArray(raw.responseSha256)
+      : [raw[hashField]];
+  if (
+    hashes.length === 0 ||
+    hashes.some((hash) => !SHA256_HEX.test(asString(hash)))
+  ) {
+    issues.push({
+      code: "invalid-origin-hash",
+      message: `${id}: ${hashField} must be SHA-256 hex.`,
+    });
+  }
+  for (const field of ["originBytes", "rowCount", "rows"]) {
+    if (field in raw) {
+      const value = raw[field];
+      if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
+        issues.push({
+          code: "schema-drift",
+          message: `${id}: ${field} must be a positive integer.`,
+        });
+      }
+    }
+  }
+  if (!/\b20\d{2}\b/.test(asString(raw.vintage))) {
+    issues.push({
+      code: "missing-vintage-year",
+      message: `${id}: vintage names no year.`,
+    });
+  }
+  // Per-origin retrieval date is required: a single hardcoded
+  // snapshot date cannot prove when each origin was fetched.
+  if (!asString(raw.retrievedAt)) {
+    issues.push({
+      code: "missing-retrieved-at",
+      message: `${id}: per-origin retrievedAt is missing.`,
+    });
+  } else {
+    issues.push(
+      ...stalenessIssues(
+        id,
+        asString(raw.retrievedAt),
+        String(now.getUTCFullYear()),
+        now,
+      ).filter((issue) => issue.code !== "missing-vintage-year"),
+    );
+  }
+  const expectedSourceId =
+    asString(raw.sourceId) || asString(raw.id) || undefined;
+  issues.push(...licenseIssues(id, raw.license, expectedSourceId, now));
+  return issues;
+}
+
 /**
  * Structural validation of one rebuilt snapshot: required keys,
  * schema version, per-source manifest fields, license records,
@@ -256,10 +502,7 @@ export function validateSnapshot(
   if (!isRecord(snapshot)) {
     return [{ code: "not-an-object", message: `${kind}: not a JSON object.` }];
   }
-  const required =
-    kind === "launch-evidence"
-      ? LAUNCH_REQUIRED_KEYS
-      : ASSUMPTIONS_REQUIRED_KEYS;
+  const required = REQUIRED_KEYS[kind];
   for (const key of required) {
     if (!(key in snapshot)) {
       push("schema-drift", `${kind}: required key "${key}" is missing.`);
@@ -272,14 +515,24 @@ export function validateSnapshot(
         "is not the supported version 1.",
     );
   }
-  if (!asString(snapshot.status).startsWith("non-displayed")) {
+  const expectedStatus =
+    kind === "pool-evidence"
+      ? "seed-evidence"
+      : kind === "validation-evidence"
+        ? null
+        : "non-displayed";
+  if (
+    expectedStatus !== null &&
+    !asString(snapshot.status).startsWith(expectedStatus)
+  ) {
     push(
       "schema-drift",
       `${kind}: status "${asString(snapshot.status)}" does not record ` +
-        "the snapshot as non-displayed.",
+        `the snapshot as ${expectedStatus}.`,
     );
   }
   if (
+    (kind === "launch-evidence" || kind === "assumptions-evidence") &&
     snapshot.runtimeDisplay !== undefined &&
     !/sample/.test(asString(snapshot.runtimeDisplay))
   ) {
@@ -382,7 +635,7 @@ export function validateSnapshot(
         push("row-count-mismatch", `launch-evidence: ${key} is empty.`);
       }
     }
-  } else {
+  } else if (kind === "assumptions-evidence") {
     const origins = asArray(snapshot.origins);
     if (origins.length === 0) {
       push("schema-drift", "assumptions-evidence: origins list is empty.");
@@ -408,7 +661,7 @@ export function validateSnapshot(
       if (!asString(raw.url).startsWith("https://")) {
         push("invalid-origin-url", `${id}: url must be https.`);
       }
-      issues.push(...licenseIssues(id, raw.license));
+      issues.push(...licenseIssues(id, raw.license, "census-acs", now));
       issues.push(
         ...stalenessIssues(
           id,
@@ -435,14 +688,182 @@ export function validateSnapshot(
           `${candidatePlaces.length} candidate places.`,
       );
     }
+  } else if (kind === "pool-evidence" || kind === "nearby-evidence") {
+    const sources = asArray(snapshot.sources);
+    if (sources.length === 0) {
+      push("schema-drift", `${kind}: sources list is empty.`);
+    }
+    const hashField =
+      kind === "pool-evidence" ? "contentHash" : "originFileSha256";
+    const seen = new Set<string>();
+    for (const raw of sources) {
+      if (!isRecord(raw)) {
+        push("schema-drift", `${kind}: a source is not an object.`);
+        continue;
+      }
+      const key = asString(raw.source);
+      if (seen.has(key)) {
+        push("schema-drift", `${kind}: duplicate source "${key}".`);
+      }
+      seen.add(key);
+      issues.push(...originSourceIssues(kind, raw, hashField, now));
+    }
+    const allowlist = ORIGIN_ALLOWLIST[kind] ?? {};
+    for (const [key, sourceId] of Object.entries(allowlist)) {
+      if (!seen.has(key)) {
+        push(
+          "missing-origin",
+          `${kind}: allowlisted origin "${key}" (${sourceId}) is missing.`,
+        );
+      }
+    }
+    for (const raw of sources) {
+      if (!isRecord(raw)) continue;
+      const key = asString(raw.source);
+      if (!(key in allowlist)) {
+        push(
+          "unknown-origin",
+          `${kind}: origin "${key}" is not on the allowlist; ` +
+            "a new source needs legal review first.",
+        );
+      } else if (asString(raw.sourceId) !== allowlist[key]) {
+        push(
+          "origin-source-mismatch",
+          `${kind}: origin "${key}" sourceId ` +
+            `"${asString(raw.sourceId)}" is not allowlisted ` +
+            `"${allowlist[key]}".`,
+        );
+      }
+    }
+    const poolSize = snapshot.poolSize;
+    if (
+      typeof poolSize !== "number" ||
+      !Number.isInteger(poolSize) ||
+      poolSize <= 0
+    ) {
+      push("schema-drift", `${kind}: poolSize must be a positive integer.`);
+    } else if (kind === "pool-evidence") {
+      const places = asArray(snapshot.places);
+      const nearby = asArray(snapshot.nearby);
+      const zipIndex = asArray(snapshot.zipIndex);
+      if (places.length !== poolSize) {
+        push(
+          "row-count-mismatch",
+          `pool-evidence: poolSize ${poolSize} but ${places.length} places.`,
+        );
+      }
+      if (nearby.length !== poolSize) {
+        push(
+          "row-count-mismatch",
+          `pool-evidence: poolSize ${poolSize} but ${nearby.length} nearby rows.`,
+        );
+      }
+      const coverage = isRecord(snapshot.coverage) ? snapshot.coverage : {};
+      const coverageSum = ["single", "choice", "county", "state", "uncovered"]
+        .map((key) => coverage[key])
+        .reduce(
+          (sum: number, value) =>
+            sum + (typeof value === "number" ? value : Number.NaN),
+          0,
+        );
+      if (
+        coverageSum !== coverage.zctaTotal ||
+        zipIndex.length !== coverage.zctaTotal
+      ) {
+        push(
+          "row-count-mismatch",
+          "pool-evidence: coverage buckets, zctaTotal, and zipIndex " +
+            "length disagree.",
+        );
+      }
+      if (
+        asArray(snapshot.counties).length !== coverage.countyRecords ||
+        asArray(snapshot.states).length !== coverage.stateRecords
+      ) {
+        push(
+          "row-count-mismatch",
+          "pool-evidence: county/state fallback counts disagree " +
+            "with coverage records.",
+        );
+      }
+      const geoids = places.map((row) =>
+        Array.isArray(row) ? asString(row[0]) : "",
+      );
+      if (new Set(geoids).size !== geoids.length || geoids.includes("")) {
+        push(
+          "schema-drift",
+          "pool-evidence: duplicate or missing place geoid.",
+        );
+      }
+    } else {
+      const origins = asArray(snapshot.origins);
+      const coverage = isRecord(snapshot.coverage) ? snapshot.coverage : {};
+      if (
+        origins.length === 0 ||
+        origins.length > poolSize ||
+        coverage.originsTotal !== origins.length
+      ) {
+        push(
+          "row-count-mismatch",
+          `nearby-evidence: ${origins.length} origins, poolSize ` +
+            `${poolSize}, coverage.originsTotal ` +
+            `${JSON.stringify(coverage.originsTotal)} disagree.`,
+        );
+      }
+    }
+  } else {
+    // validation-evidence: held-out tracks, aggregates only.
+    const sources = asArray(snapshot.sources);
+    if (sources.length === 0) {
+      push("schema-drift", "validation-evidence: sources list is empty.");
+    }
+    for (const raw of sources) {
+      if (!isRecord(raw)) {
+        push("schema-drift", "validation-evidence: a source is not an object.");
+        continue;
+      }
+      const hashField =
+        "responseSha256" in raw
+          ? "responseSha256"
+          : "zipSha256" in raw
+            ? "zipSha256"
+            : "contentHash";
+      issues.push(...originSourceIssues(kind, raw, hashField, now));
+    }
+    const validationAllowlist = ORIGIN_ALLOWLIST[kind] ?? {};
+    const validationSeen = new Set(
+      sources.map((raw) => (isRecord(raw) ? asString(raw.id) : "")),
+    );
+    for (const id of Object.keys(validationAllowlist)) {
+      if (!validationSeen.has(id)) {
+        push(
+          "missing-origin",
+          `validation-evidence: allowlisted origin "${id}" is missing.`,
+        );
+      }
+    }
+    for (const id of validationSeen) {
+      if (!(id in validationAllowlist)) {
+        push(
+          "unknown-origin",
+          `validation-evidence: origin "${id}" is not on the allowlist.`,
+        );
+      }
+    }
+    if (!asString(snapshot.claimBoundary).trim()) {
+      push(
+        "schema-drift",
+        "validation-evidence: claimBoundary must state the claim limit.",
+      );
+    }
   }
   // Vintage freshness binds the newest source, not each one: the
   // backtest base vintage (2015-2019) is intentionally old, but if
   // even the newest vintage lags, a release was missed.
   const sourceRows =
-    kind === "launch-evidence"
-      ? asArray(snapshot.sources)
-      : asArray(snapshot.origins);
+    kind === "assumptions-evidence"
+      ? asArray(snapshot.origins)
+      : asArray(snapshot.sources);
   const vintageYears = sourceRows.flatMap((row) =>
     isRecord(row)
       ? [...asString(row.vintage).matchAll(/\b(20\d{2})\b/g)].map((m) =>
@@ -471,8 +892,112 @@ function deltaBps(before: unknown, after: unknown): number | null {
   return Math.round(((after - before) / Math.abs(before)) * 10_000);
 }
 
+/** Canonical JSON: object keys sorted recursively, array order kept. */
+export function canonicalStringify(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value) ?? "null";
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalStringify).join(",")}]`;
+  }
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, entryValue]) => entryValue !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries
+    .map(
+      ([key, entryValue]) =>
+        `${JSON.stringify(key)}:${canonicalStringify(entryValue)}`,
+    )
+    .join(",")}}`;
+}
+
 function sameValue(before: unknown, after: unknown): boolean {
-  return JSON.stringify(before) === JSON.stringify(after);
+  return canonicalStringify(before) === canonicalStringify(after);
+}
+
+const CANONICAL_DIFF_CAP = 200;
+const ANOMALY_PATH =
+  /(license|vintage|hash|status|blocker|claimBoundary|runtimeDisplay)/i;
+
+/**
+ * Full canonical diff: every field, key order irrelevant,
+ * retrieval timestamps ignored. Numeric moves over the anomaly
+ * threshold, row add/remove, and license/vintage/hash/status
+ * changes are anomalies. The change list is capped for report
+ * size; the cap itself is reported as an anomaly so a huge
+ * unreviewed move can never look small.
+ */
+export function canonicalDiff(
+  kind: string,
+  before: unknown,
+  after: unknown,
+): SnapshotDiff {
+  const changes: DiffChange[] = [];
+  let suppressed = 0;
+  const walk = (path: string, a: unknown, b: unknown): void => {
+    if (sameValue(a, b)) return;
+    if (changes.length >= CANONICAL_DIFF_CAP) {
+      suppressed += 1;
+      return;
+    }
+    if (isRecord(a) && isRecord(b)) {
+      const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])]
+        .filter((key) => key !== "retrievedAt")
+        .sort();
+      for (const key of keys) {
+        walk(path ? `${path}.${key}` : key, a[key], b[key]);
+      }
+      return;
+    }
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const length = Math.max(a.length, b.length);
+      for (let i = 0; i < length; i += 1) {
+        walk(`${path}[${i}]`, a[i], b[i]);
+      }
+      return;
+    }
+    const delta = deltaBps(a, b);
+    const numericJump =
+      typeof a === "number" || typeof b === "number"
+        ? delta === null || Math.abs(delta) > ANOMALY_VALUE_DELTA_BPS
+        : false;
+    const anomaly =
+      numericJump ||
+      ANOMALY_PATH.test(path) ||
+      a === undefined ||
+      b === undefined;
+    changes.push({
+      kind,
+      id: path || "(root)",
+      field: path.split(".").pop() ?? path,
+      before: a ?? null,
+      after: b ?? null,
+      deltaBps: delta,
+      anomaly,
+      reason: anomaly
+        ? numericJump
+          ? delta === null
+            ? "numeric value appeared or changed type"
+            : `move over ${ANOMALY_VALUE_DELTA_BPS / 100}%`
+          : "gate, license, vintage, hash, or row change"
+        : null,
+    });
+  };
+  walk("", before, after);
+  if (suppressed > 0) {
+    changes.push({
+      kind,
+      id: "(diff)",
+      field: "suppressedChanges",
+      before: null,
+      after: suppressed,
+      deltaBps: null,
+      anomaly: true,
+      reason: `diff capped at ${CANONICAL_DIFF_CAP} changes; ${suppressed} more suppressed`,
+    });
+  }
+  const anomalies = changes.filter((change) => change.anomaly);
+  return { changes, anomalies, clean: changes.length === 0 };
 }
 
 interface FieldSpec {
@@ -720,7 +1245,7 @@ export function diffSnapshot(
       LAUNCH_RESULT_FIELDS,
     );
     diffBlockers(changes, kind, before.blockers, after.blockers);
-  } else {
+  } else if (kind === "assumptions-evidence") {
     diffSources(
       changes,
       kind,
@@ -757,6 +1282,8 @@ export function diffSnapshot(
         reason: "Hamburg resolved assumption values changed",
       });
     }
+  } else {
+    return canonicalDiff(kind, committed, rebuilt);
   }
   const anomalies = changes.filter((change) => change.anomaly);
   return { changes, anomalies, clean: changes.length === 0 };
@@ -765,7 +1292,7 @@ export function diffSnapshot(
 export interface RefreshAssessment {
   ok: boolean;
   issues: RefreshIssue[];
-  diffs: Record<SnapshotKind, SnapshotDiff>;
+  diffs: Partial<Record<SnapshotKind, SnapshotDiff>>;
   report: string;
 }
 
@@ -775,7 +1302,7 @@ function formatValue(value: unknown): string {
 }
 
 export function formatDiffReport(
-  diffs: Record<SnapshotKind, SnapshotDiff>,
+  diffs: Partial<Record<SnapshotKind, SnapshotDiff>>,
   issues: readonly RefreshIssue[],
 ): string {
   const lines: string[] = [];
@@ -789,7 +1316,7 @@ export function formatDiffReport(
     );
   }
   for (const kind of Object.keys(diffs) as SnapshotKind[]) {
-    const diff = diffs[kind];
+    const diff = diffs[kind]!;
     if (diff.clean) {
       lines.push(`${kind}: clean diff (no changes beyond retrieval time).`);
       continue;
@@ -820,15 +1347,16 @@ export function formatDiffReport(
  * accepted away.
  */
 export function assessRefresh(input: {
-  committed: Record<SnapshotKind, unknown>;
-  rebuilt: Record<SnapshotKind, unknown>;
+  committed: Partial<Record<SnapshotKind, unknown>>;
+  rebuilt: Partial<Record<SnapshotKind, unknown>>;
   originChecks: readonly OriginHashCheck[];
   now: Date;
   acceptAnomalies: boolean;
 }): RefreshAssessment {
   const issues: RefreshIssue[] = [...verifyOriginHashes(input.originChecks)];
-  const diffs = {} as Record<SnapshotKind, SnapshotDiff>;
-  for (const kind of ["launch-evidence", "assumptions-evidence"] as const) {
+  const diffs: Partial<Record<SnapshotKind, SnapshotDiff>> = {};
+  for (const kind of SNAPSHOT_KINDS) {
+    if (!(kind in input.rebuilt)) continue;
     issues.push(...validateSnapshot(kind, input.rebuilt[kind], input.now));
     diffs[kind] = diffSnapshot(
       kind,
@@ -836,9 +1364,10 @@ export function assessRefresh(input: {
       input.rebuilt[kind],
     );
   }
-  const anomalyCount =
-    diffs["launch-evidence"].anomalies.length +
-    diffs["assumptions-evidence"].anomalies.length;
+  const anomalyCount = Object.values(diffs).reduce(
+    (sum, diff) => sum + (diff?.anomalies.length ?? 0),
+    0,
+  );
   const ok =
     issues.length === 0 && (anomalyCount === 0 || input.acceptAnomalies);
   return { ok, issues, diffs, report: formatDiffReport(diffs, issues) };

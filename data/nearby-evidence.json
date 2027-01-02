@@ -48,7 +48,18 @@
       "originBytes": 1221402,
       "rowCount": 32333,
       "retrievedAt": "2027-01-01",
-      "license": "Public domain (U.S. federal work, 17 U.S.C. 105). Source: U.S. Census Bureau, 2024 Gazetteer place file."
+      "license": {
+        "sourceId": "census-gazetteer",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/geography",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Place names, locations, and straight-line distances use the Census Bureau 2024 Gazetteer. Derived distances are Culdei estimates and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-02"
+      },
+      "sourceId": "census-gazetteer",
+      "retrievalMethod": "download"
     },
     {
       "source": "acsValue",
@@ -58,7 +69,18 @@
       "originBytes": 18496426,
       "rowCount": 69965,
       "retrievedAt": "2027-01-01",
-      "license": "Public domain (U.S. federal work, 17 U.S.C. 105). Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25077."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "sourceId": "census-acs",
+      "retrievalMethod": "download"
     },
     {
       "source": "acsTenure",
@@ -68,7 +90,18 @@
       "originBytes": 26901770,
       "rowCount": 69965,
       "retrievedAt": "2027-01-01",
-      "license": "Public domain (U.S. federal work, 17 U.S.C. 105). Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25003."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "sourceId": "census-acs",
+      "retrievalMethod": "download"
     },
     {
       "source": "acsTax",
@@ -78,7 +111,18 @@
       "originBytes": 15291783,
       "rowCount": 69965,
       "retrievedAt": "2027-01-01",
-      "license": "Public domain (U.S. federal work, 17 U.S.C. 105). Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25103."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "sourceId": "census-acs",
+      "retrievalMethod": "download"
     },
     {
       "source": "acsInsurance",
@@ -88,7 +132,18 @@
       "originBytes": 97394714,
       "rowCount": 69965,
       "retrievedAt": "2027-01-01",
-      "license": "Public domain (U.S. federal work, 17 U.S.C. 105). Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25141."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "sourceId": "census-acs",
+      "retrievalMethod": "download"
     },
     {
       "source": "fhfa",
@@ -98,7 +153,38 @@
       "originBytes": 5334194,
       "rowCount": 105195,
       "retrievedAt": "2027-01-01",
-      "license": "Public domain (U.S. federal work, 17 U.S.C. 105). Source: FHFA annual county HPI. This product uses FHFA data but is neither endorsed nor certified by FHFA."
+      "license": {
+        "sourceId": "fhfa-hpi-county",
+        "licenseName": "Public domain (U.S. federal work); FHFA HPI trademarks reserved",
+        "licenseUrl": "https://www.fhfa.gov/faqs/hpi",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
+        "reviewedAt": "2027-01-01"
+      },
+      "sourceId": "fhfa-hpi-county",
+      "retrievalMethod": "download"
+    },
+    {
+      "sourceId": "bls-r-cpi-u-rs",
+      "source": "rCpiURs",
+      "vintage": "BLS R-CPI-U-RS annual averages 2020-2024, transcribed",
+      "originUrl": "https://www.bls.gov/cpi/research-series/r-cpi-u-rs-home.htm",
+      "originFileSha256": "18b67e2bf033d5f8fba62cc61907cbbfaf3729b2b13d22213da1235f78a831af",
+      "rowCount": 5,
+      "retrievedAt": "2027-01-01",
+      "retrievalMethod": "transcribed",
+      "license": {
+        "sourceId": "bls-r-cpi-u-rs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.bls.gov/cpi/research-series/r-cpi-u-rs-home.htm",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Inflation adjustment uses the Bureau of Labor Statistics R-CPI-U-RS research series. Derived values are Culdei estimates, not BLS publications.",
+        "reviewedAt": "2027-01-01"
+      }
     }
   ],
   "poolFunnel": {

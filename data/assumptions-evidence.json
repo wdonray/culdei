@@ -13,7 +13,17 @@
       "sha256": "ba3a7cd0955d1d94d8e34632ba9e5e41780a97d4820fa7c534d23da7dfe2e1c8",
       "bytes": 15291783,
       "keptRows": 69946,
-      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "retrievalMethod": "download"
     },
     {
       "table": "B25141",
@@ -23,7 +33,17 @@
       "sha256": "6fc0efda85cf3cbd769f6939671d3a24639177e625e1653a75eb0a7c94aa3842",
       "bytes": 97394714,
       "keptRows": 69946,
-      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "retrievalMethod": "download"
     },
     {
       "table": "B25132",
@@ -33,7 +53,17 @@
       "sha256": "214f512b946120b0081cea871ec2da0ac13bd4cc747101102ea646d6809c25c4",
       "bytes": 25272416,
       "keptRows": 69946,
-      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "retrievalMethod": "download"
     },
     {
       "table": "B25133",
@@ -43,7 +73,17 @@
       "sha256": "f80062a45c1263c2e09dd51ecb2add1f0690d9eea5ccb0309adad232c733c5b2",
       "bytes": 24794105,
       "keptRows": 69946,
-      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "retrievalMethod": "download"
     },
     {
       "table": "B25134",
@@ -53,7 +93,17 @@
       "sha256": "83d937d06c66eb0c22792b22c666abfedc96c9eaea59b9b878dff350b6b403e9",
       "bytes": 24997955,
       "keptRows": 69946,
-      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "retrievalMethod": "download"
     },
     {
       "table": "B25135",
@@ -63,7 +113,17 @@
       "sha256": "ec55c5a61f00cd0f0d20a61e665ccfeda2b5f1e817b4f0acf98d14c1b5cd2c4c",
       "bytes": 17796274,
       "keptRows": 69946,
-      "license": "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications."
+      "license": {
+        "sourceId": "census-acs",
+        "licenseName": "Public domain (U.S. federal work, 17 U.S.C. 105)",
+        "licenseUrl": "https://www.census.gov/programs-surveys/acs",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+        "reviewedAt": "2027-01-01"
+      },
+      "retrievalMethod": "download"
     }
   ],
   "transcribedCitations": [

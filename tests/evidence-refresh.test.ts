@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   assessRefresh,
+  canonicalDiff,
+  canonicalStringify,
   blsCrossCheckIssue,
   diffSnapshot,
   sha256Hex,
   validateSnapshot,
   verifyOriginHashes,
 } from "../server/utils/evidence-refresh";
+import { readFileSync } from "node:fs";
+import { licenseRecordFor } from "../shared/trust-contracts";
 
 // Fixture snapshots shaped like the committed ones, small enough to
 // mutate per case. No network: downloads are represented by hash
@@ -93,7 +97,7 @@ function assumptionsSnapshot() {
         sha256: HASH,
         bytes: 15291783,
         keptRows: 69946,
-        license: "Public domain U.S. federal work. Attribution: Census.",
+        license: licenseRecordFor("census-acs"),
       },
     ],
     decisions: {},
@@ -198,12 +202,12 @@ describe("evidence refresh gate (#122)", () => {
     ).toContain("missing-license");
 
     const emptyLicense = assumptionsSnapshot();
-    emptyLicense.origins[0]!.license = "  ";
+    emptyLicense.origins[0]!.license = "  " as never;
     expect(
       validateSnapshot("assumptions-evidence", emptyLicense, NOW).map(
         (i) => i.code,
       ),
-    ).toContain("missing-license");
+    ).toContain("unstructured-license");
   });
 
   it("fails on stale retrieval and stale vintage", () => {
@@ -296,5 +300,79 @@ describe("evidence refresh gate (#122)", () => {
     expect(blsCrossCheckIssue(transcribed, new Map())?.code).toBe(
       "bls-cross-check",
     );
+  });
+});
+
+describe("pool/nearby/validation gate (#122 P1)", () => {
+  const gateNow = new Date("2027-01-15T00:00:00Z");
+  const read = (name: string) =>
+    JSON.parse(readFileSync(`data/${name}`, "utf8"));
+
+  it("committed pool, nearby, validation, and assumptions pass", () => {
+    for (const [kind, file] of [
+      ["pool-evidence", "pool-evidence.json"],
+      ["nearby-evidence", "nearby-evidence.json"],
+      ["validation-evidence", "validation-evidence.json"],
+      ["assumptions-evidence", "assumptions-evidence.json"],
+    ] as const) {
+      expect(validateSnapshot(kind, read(file), gateNow), kind).toEqual([]);
+    }
+  });
+
+  it("free-text pool license fails closed", () => {
+    const pool = read("pool-evidence.json");
+    pool.sources[0].license = "Public domain, trust me.";
+    const issues = validateSnapshot("pool-evidence", pool, gateNow);
+    expect(issues.map((issue) => issue.code)).toContain("unstructured-license");
+  });
+
+  it("unknown or missing pool origin fails the allowlist", () => {
+    const pool = read("pool-evidence.json");
+    pool.sources = pool.sources.filter(
+      (source: { source: string }) => source.source !== "trashSeed",
+    );
+    pool.sources.push({ ...pool.sources[0], source: "eiaPrices" });
+    const codes = validateSnapshot("pool-evidence", pool, gateNow).map(
+      (issue) => issue.code,
+    );
+    expect(codes).toContain("missing-origin");
+    expect(codes).toContain("unknown-origin");
+  });
+
+  it("missing per-origin retrieval date fails", () => {
+    const pool = read("pool-evidence.json");
+    delete pool.sources[1].retrievedAt;
+    const codes = validateSnapshot("pool-evidence", pool, gateNow).map(
+      (issue) => issue.code,
+    );
+    expect(codes).toContain("missing-retrieved-at");
+  });
+
+  it("attribution drift from the trust contract fails", () => {
+    const pool = read("pool-evidence.json");
+    pool.sources[1].license = {
+      ...pool.sources[1].license,
+      attributionText: "Source: Census.",
+    };
+    const codes = validateSnapshot("pool-evidence", pool, gateNow).map(
+      (issue) => issue.code,
+    );
+    expect(codes).toContain("attribution-mismatch");
+  });
+
+  it("canonical diff ignores key order and retrieval dates", () => {
+    const before = { b: 1, a: { retrievedAt: "2027-01-01", v: 100 } };
+    const after = { a: { v: 100, retrievedAt: "2027-02-01" }, b: 1 };
+    expect(canonicalStringify(before)).not.toBe(canonicalStringify(after));
+    expect(canonicalDiff("pool-evidence", before, after).clean).toBe(true);
+  });
+
+  it("canonical diff flags license and large numeric moves", () => {
+    const diff = canonicalDiff(
+      "pool-evidence",
+      { places: [[100]], sources: [{ license: { allowsDisplay: true } }] },
+      { places: [[200]], sources: [{ license: { allowsDisplay: false } }] },
+    );
+    expect(diff.anomalies.length).toBeGreaterThanOrEqual(2);
   });
 });

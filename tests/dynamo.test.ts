@@ -357,8 +357,9 @@ describe("evidence seed items and item sizes", () => {
     expect(byType("geo-index")).toBe(728);
     expect(byType("launch-membership")).toBe(31);
     expect(byType("assumption")).toBeGreaterThanOrEqual(6);
-    expect(byType("snapshot-manifest")).toBe(19);
-    expect(items).toHaveLength(52_399);
+    // 7 launch + 15 pool origins (incl. transcribed R-CPI/trash/internet).
+    expect(byType("snapshot-manifest")).toBe(22);
+    expect(items).toHaveLength(52_402);
     expect(items.every((item) => item.pk.includes(EVIDENCE_SNAPSHOT_ID))).toBe(
       true,
     );

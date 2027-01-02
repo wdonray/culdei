@@ -1,7 +1,9 @@
 /**
- * Automated refresh for the non-displayed evidence snapshots
- * (ticket #122): data/launch-evidence-snapshot.json and
- * data/assumptions-evidence.json.
+ * Automated refresh for the evidence snapshots (ticket #122):
+ * launch, assumptions, pool, and nearby are downloaded,
+ * hash-verified, rebuilt, and diffed; validation evidence is
+ * gate-checked as committed. The pool behind the displayed seed
+ * is inside the gate, not beside it.
  *
  * One command, from the repo root:
  *   npm run data:verify    download origins, rebuild into temp,
@@ -61,13 +63,26 @@ import {
 const SNAPSHOT_FILES: Record<SnapshotKind, string> = {
   "launch-evidence": "data/launch-evidence-snapshot.json",
   "assumptions-evidence": "data/assumptions-evidence.json",
+  "pool-evidence": "data/pool-evidence.json",
+  "nearby-evidence": "data/nearby-evidence.json",
+  "validation-evidence": "data/validation-evidence.json",
 };
+
+/** Snapshots rebuilt in staging; validation is gate-checked as
+ * committed (its API pulls are a separate builder run) and never
+ * rewritten by refresh. */
+const REBUILT_KINDS: readonly SnapshotKind[] = [
+  "launch-evidence",
+  "assumptions-evidence",
+  "pool-evidence",
+  "nearby-evidence",
+];
 
 interface Origin {
   id: string;
   url: string;
   expectedSha256: string;
-  cacheSubdir: "launch" | "assumptions";
+  cacheSubdir: "launch" | "assumptions" | "pool";
 }
 
 function readJson(path: string): Record<string, unknown> {
@@ -78,6 +93,7 @@ function readJson(path: string): Record<string, unknown> {
 function committedOrigins(
   launch: Record<string, unknown>,
   assumptions: Record<string, unknown>,
+  pool: Record<string, unknown>,
 ): Origin[] {
   const origins: Origin[] = [];
   const sources = Array.isArray(launch.sources) ? launch.sources : [];
@@ -107,7 +123,35 @@ function committedOrigins(
       cacheSubdir: "assumptions",
     });
   }
-  return origins;
+  const poolSources = Array.isArray(pool.sources) ? pool.sources : [];
+  for (const source of poolSources) {
+    if (typeof source !== "object" || source === null) continue;
+    const record = source as Record<string, unknown>;
+    // Transcribed origins have no downloadable file; their values
+    // hash is gate-checked in the snapshot validation.
+    if (record.retrievalMethod === "transcribed") continue;
+    origins.push({
+      id: `pool ${String(record.source)}`,
+      url: String(record.originUrl),
+      expectedSha256: String(record.contentHash),
+      cacheSubdir: "pool",
+    });
+  }
+  // Dedupe by URL: pool, launch, and assumptions share ACS/FHFA
+  // origins; one download verifies all of them.
+  const byUrl = new Map<string, Origin>();
+  for (const origin of origins) {
+    const existing = byUrl.get(origin.url);
+    if (existing && existing.expectedSha256 !== origin.expectedSha256) {
+      throw new Error(
+        `Conflicting committed hashes for ${origin.url}: ` +
+          `${existing.id} vs ${origin.id}. Snapshots disagree; ` +
+          "review before refreshing.",
+      );
+    }
+    byUrl.set(origin.url, existing ?? origin);
+  }
+  return [...byUrl.values()];
 }
 
 async function downloadOrigins(
@@ -145,6 +189,18 @@ async function downloadOrigins(
       }
       bytes = Buffer.from(await response.arrayBuffer());
       writeFileSync(path, bytes);
+      writeFileSync(
+        `${path}.meta.json`,
+        `${JSON.stringify(
+          {
+            url: origin.url,
+            sha256: sha256Hex(bytes),
+            retrievedAt: new Date().toISOString().slice(0, 10),
+          },
+          null,
+          1,
+        )}\n`,
+      );
       console.log(`fetch  ${origin.id} (${bytes.length} bytes)`);
     }
     checks.push({
@@ -166,16 +222,24 @@ function rebuildSnapshots(repoRoot: string, cacheDir: string): string {
   mkdirSync(cacheDir, { recursive: true });
   const staging = mkdtempSync(join(cacheDir, "stage-"));
   mkdirSync(join(staging, "data"), { recursive: true });
-  copyFileSync(
-    join(repoRoot, "data/launch-places.json"),
-    join(staging, "data/launch-places.json"),
-  );
+  for (const file of [
+    "launch-places.json",
+    "launch-evidence-snapshot.json",
+    "assumptions-evidence.json",
+    "pool-evidence.json",
+    "nearby-evidence.json",
+    "launch-set-proposal.json",
+  ]) {
+    copyFileSync(join(repoRoot, "data", file), join(staging, "data", file));
+  }
   const buildDir = join(staging, "build");
   execFileSync(
     join(repoRoot, "node_modules/.bin/tsc"),
     [
       "scripts/build-launch-evidence.ts",
       "scripts/build-assumptions-evidence.ts",
+      "scripts/build-pool-evidence.ts",
+      "scripts/build-nearby-evidence.ts",
       "--outDir",
       buildDir,
       "--module",
@@ -204,6 +268,19 @@ function rebuildSnapshots(repoRoot: string, cacheDir: string): string {
     [
       join(buildDir, "scripts/build-assumptions-evidence.js"),
       join(cacheDir, "assumptions"),
+    ],
+    { cwd: staging, stdio: "inherit", env },
+  );
+  execFileSync(
+    process.execPath,
+    [join(buildDir, "scripts/build-pool-evidence.js"), join(cacheDir, "pool")],
+    { cwd: staging, stdio: "inherit", env },
+  );
+  execFileSync(
+    process.execPath,
+    [
+      join(buildDir, "scripts/build-nearby-evidence.js"),
+      join(cacheDir, "pool"),
     ],
     { cwd: staging, stdio: "inherit", env },
   );
@@ -297,18 +374,17 @@ async function main(): Promise<void> {
       : join(homedir(), ".cache/culdei-refresh");
   const repoRoot = process.cwd();
 
-  const committed = {
-    "launch-evidence": readJson(
-      join(repoRoot, SNAPSHOT_FILES["launch-evidence"]),
-    ),
-    "assumptions-evidence": readJson(
-      join(repoRoot, SNAPSHOT_FILES["assumptions-evidence"]),
-    ),
-  } satisfies Record<SnapshotKind, Record<string, unknown>>;
+  const committed = Object.fromEntries(
+    (Object.keys(SNAPSHOT_FILES) as SnapshotKind[]).map((kind) => [
+      kind,
+      readJson(join(repoRoot, SNAPSHOT_FILES[kind])),
+    ]),
+  ) as Record<SnapshotKind, Record<string, unknown>>;
 
   const origins = committedOrigins(
     committed["launch-evidence"],
     committed["assumptions-evidence"],
+    committed["pool-evidence"],
   );
   console.log(
     `${origins.length} downloadable origins; BLS R-CPI-U-RS is ` +
@@ -318,13 +394,16 @@ async function main(): Promise<void> {
 
   const staging = rebuildSnapshots(repoRoot, cacheDir);
   const rebuilt = {
-    "launch-evidence": readJson(
-      join(staging, SNAPSHOT_FILES["launch-evidence"]),
+    ...Object.fromEntries(
+      REBUILT_KINDS.map((kind) => [
+        kind,
+        readJson(join(staging, SNAPSHOT_FILES[kind])),
+      ]),
     ),
-    "assumptions-evidence": readJson(
-      join(staging, SNAPSHOT_FILES["assumptions-evidence"]),
-    ),
-  } satisfies Record<SnapshotKind, Record<string, unknown>>;
+    // Validation evidence is gate-checked as committed; refresh
+    // never rewrites it (separate API builder, HMDA held).
+    "validation-evidence": committed["validation-evidence"],
+  } as Record<SnapshotKind, Record<string, unknown>>;
 
   const assessment = assessRefresh({
     committed,
@@ -347,9 +426,10 @@ async function main(): Promise<void> {
 
   const ok = assessment.ok && blsIssues.length === 0;
   if (!ok) {
-    const anomalyCount =
-      assessment.diffs["launch-evidence"].anomalies.length +
-      assessment.diffs["assumptions-evidence"].anomalies.length;
+    const anomalyCount = Object.values(assessment.diffs).reduce(
+      (sum, diff) => sum + (diff?.anomalies.length ?? 0),
+      0,
+    );
     console.error(
       "\nRefresh gate FAILED. Nothing was written. " +
         (assessment.issues.length > 0 || blsIssues.length > 0
@@ -361,7 +441,7 @@ async function main(): Promise<void> {
   }
 
   if (write) {
-    for (const kind of Object.keys(SNAPSHOT_FILES) as SnapshotKind[]) {
+    for (const kind of REBUILT_KINDS) {
       copyFileSync(
         join(staging, SNAPSHOT_FILES[kind]),
         join(repoRoot, SNAPSHOT_FILES[kind]),

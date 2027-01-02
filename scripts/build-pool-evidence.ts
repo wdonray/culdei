@@ -67,8 +67,14 @@ import {
   relativeMarginOfErrorBps,
   type PeriodPartInput,
 } from "../server/utils/source-snapshot";
+import { licenseRecordFor } from "../shared/trust-contracts";
+import {
+  fetchOriginChecked,
+  oldestRetrievedAt,
+  sha256Hex,
+  type FetchedOrigin,
+} from "./origin-fetch";
 
-const RETRIEVED_AT = "2027-01-01";
 const ACS_BASE =
   "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData";
 const ZCTA_BASE =
@@ -171,57 +177,59 @@ const INTERNET_MONTHLY_CENTS = 8_500;
 
 /** State FIPS to abbreviation and name (50 states, DC, PR). */
 const STATES: Readonly<Record<string, readonly [string, string]>> = {
-  "01": ["AL", "Alabama"], "02": ["AK", "Alaska"], "04": ["AZ", "Arizona"],
-  "05": ["AR", "Arkansas"], "06": ["CA", "California"], "08": ["CO", "Colorado"],
-  "09": ["CT", "Connecticut"], "10": ["DE", "Delaware"],
-  "11": ["DC", "District of Columbia"], "12": ["FL", "Florida"],
-  "13": ["GA", "Georgia"], "15": ["HI", "Hawaii"], "16": ["ID", "Idaho"],
-  "17": ["IL", "Illinois"], "18": ["IN", "Indiana"], "19": ["IA", "Iowa"],
-  "20": ["KS", "Kansas"], "21": ["KY", "Kentucky"], "22": ["LA", "Louisiana"],
-  "23": ["ME", "Maine"], "24": ["MD", "Maryland"],
-  "25": ["MA", "Massachusetts"], "26": ["MI", "Michigan"],
-  "27": ["MN", "Minnesota"], "28": ["MS", "Mississippi"],
-  "29": ["MO", "Missouri"], "30": ["MT", "Montana"], "31": ["NE", "Nebraska"],
-  "32": ["NV", "Nevada"], "33": ["NH", "New Hampshire"],
-  "34": ["NJ", "New Jersey"], "35": ["NM", "New Mexico"],
-  "36": ["NY", "New York"], "37": ["NC", "North Carolina"],
-  "38": ["ND", "North Dakota"], "39": ["OH", "Ohio"], "40": ["OK", "Oklahoma"],
-  "41": ["OR", "Oregon"], "42": ["PA", "Pennsylvania"],
-  "44": ["RI", "Rhode Island"], "45": ["SC", "South Carolina"],
-  "46": ["SD", "South Dakota"], "47": ["TN", "Tennessee"],
-  "48": ["TX", "Texas"], "49": ["UT", "Utah"], "50": ["VT", "Vermont"],
-  "51": ["VA", "Virginia"], "53": ["WA", "Washington"],
-  "54": ["WV", "West Virginia"], "55": ["WI", "Wisconsin"],
-  "56": ["WY", "Wyoming"], "72": ["PR", "Puerto Rico"],
+  "01": ["AL", "Alabama"],
+  "02": ["AK", "Alaska"],
+  "04": ["AZ", "Arizona"],
+  "05": ["AR", "Arkansas"],
+  "06": ["CA", "California"],
+  "08": ["CO", "Colorado"],
+  "09": ["CT", "Connecticut"],
+  "10": ["DE", "Delaware"],
+  "11": ["DC", "District of Columbia"],
+  "12": ["FL", "Florida"],
+  "13": ["GA", "Georgia"],
+  "15": ["HI", "Hawaii"],
+  "16": ["ID", "Idaho"],
+  "17": ["IL", "Illinois"],
+  "18": ["IN", "Indiana"],
+  "19": ["IA", "Iowa"],
+  "20": ["KS", "Kansas"],
+  "21": ["KY", "Kentucky"],
+  "22": ["LA", "Louisiana"],
+  "23": ["ME", "Maine"],
+  "24": ["MD", "Maryland"],
+  "25": ["MA", "Massachusetts"],
+  "26": ["MI", "Michigan"],
+  "27": ["MN", "Minnesota"],
+  "28": ["MS", "Mississippi"],
+  "29": ["MO", "Missouri"],
+  "30": ["MT", "Montana"],
+  "31": ["NE", "Nebraska"],
+  "32": ["NV", "Nevada"],
+  "33": ["NH", "New Hampshire"],
+  "34": ["NJ", "New Jersey"],
+  "35": ["NM", "New Mexico"],
+  "36": ["NY", "New York"],
+  "37": ["NC", "North Carolina"],
+  "38": ["ND", "North Dakota"],
+  "39": ["OH", "Ohio"],
+  "40": ["OK", "Oklahoma"],
+  "41": ["OR", "Oregon"],
+  "42": ["PA", "Pennsylvania"],
+  "44": ["RI", "Rhode Island"],
+  "45": ["SC", "South Carolina"],
+  "46": ["SD", "South Dakota"],
+  "47": ["TN", "Tennessee"],
+  "48": ["TX", "Texas"],
+  "49": ["UT", "Utah"],
+  "50": ["VT", "Vermont"],
+  "51": ["VA", "Virginia"],
+  "53": ["WA", "Washington"],
+  "54": ["WV", "West Virginia"],
+  "55": ["WI", "Wisconsin"],
+  "56": ["WY", "Wyoming"],
+  "72": ["PR", "Puerto Rico"],
 };
-
-function sha256(buffer: Buffer): string {
-  return createHash("sha256").update(buffer).digest("hex");
-}
-
-async function fetchOrigin(
-  cacheDir: string,
-  origin: { file: string; url: string },
-): Promise<Buffer> {
-  const candidates = [
-    join(cacheDir, origin.file),
-    join(homedir(), ".cache/culdei-nearby", origin.file),
-    join(homedir(), ".cache/culdei-refresh/launch", origin.file),
-    join(homedir(), ".cache/culdei-refresh/assumptions", origin.file),
-  ];
-  for (const path of candidates) {
-    if (existsSync(path)) return readFileSync(path);
-  }
-  const response = await fetch(origin.url, {
-    headers: { "User-Agent": "Culdei evidence builder (culdei.com)" },
-  });
-  if (!response.ok) {
-    throw new Error(`Download failed ${response.status}: ${origin.url}`);
-  }
-  const buffer = Buffer.from(await response.arrayBuffer());
-  writeFileSync(join(cacheDir, origin.file), buffer);
-  return buffer;
-}
 
 /** Minimal ZIP entry reader (stored + deflate), as in other builders. */
 function readZipEntry(zip: Buffer, entryName: string): Buffer {
@@ -437,9 +445,27 @@ interface FallbackRecord {
 async function main(): Promise<void> {
   const cacheDir = process.argv[2] ?? join(homedir(), ".cache/culdei-nearby");
   mkdirSync(cacheDir, { recursive: true });
+  const committed = JSON.parse(
+    readFileSync("data/pool-evidence.json", "utf8"),
+  ) as {
+    sources: {
+      source: string;
+      contentHash?: string;
+      retrievedAt?: string;
+    }[];
+  };
+  const expectedByKey = new Map(
+    committed.sources.map((source) => [source.source, source]),
+  );
+  const fetched = {} as Record<OriginKey, FetchedOrigin>;
   const buffers = {} as Record<OriginKey, Buffer>;
   for (const key of Object.keys(ORIGINS) as OriginKey[]) {
-    buffers[key] = await fetchOrigin(cacheDir, ORIGINS[key]);
+    const expected = expectedByKey.get(key);
+    fetched[key] = await fetchOriginChecked(cacheDir, ORIGINS[key], {
+      sha256: expected?.contentHash,
+      retrievedAt: expected?.retrievedAt,
+    });
+    buffers[key] = fetched[key].buffer;
   }
 
   const gazetteer = parseGazetteer(
@@ -681,12 +707,7 @@ async function main(): Promise<void> {
     );
     const fuel = useGas
       ? utilityComponent(gasRows, ACS_BINS.gasMonthly, false, levels)
-      : utilityComponent(
-          otherFuelRows,
-          ACS_BINS.otherFuelYearly,
-          true,
-          levels,
-        );
+      : utilityComponent(otherFuelRows, ACS_BINS.otherFuelYearly, true, levels);
     const water = utilityComponent(
       waterRows,
       ACS_BINS.waterSewerYearly,
@@ -729,8 +750,7 @@ async function main(): Promise<void> {
         countyFips: part.countyFips,
         ownerOccupiedUnits: part.ownerOccupiedUnits,
         annualHpi: [
-          hpiByCountyYear.get(`${part.countyFips}:${CURRENT_HPI_YEAR}`) ??
-            null,
+          hpiByCountyYear.get(`${part.countyFips}:${CURRENT_HPI_YEAR}`) ?? null,
         ],
       })),
       [1],
@@ -783,7 +803,8 @@ async function main(): Promise<void> {
   };
   const pool: PlaceCost[] = [];
   for (const place of gazetteer) {
-    const incorporated = place.funcstat === "A" ||
+    const incorporated =
+      place.funcstat === "A" ||
       place.funcstat === "B" ||
       place.funcstat === "F";
     if (incorporated) funnel.incorporatedAB += 1;
@@ -1135,7 +1156,12 @@ async function main(): Promise<void> {
       zipIndex.push([
         zip,
         "state",
-        [[state.fips, shareBps(primaryCounty.landPart, primaryCounty.zctaLand)]],
+        [
+          [
+            state.fips,
+            shareBps(primaryCounty.landPart, primaryCounty.zctaLand),
+          ],
+        ],
       ]);
       continue;
     }
@@ -1157,8 +1183,12 @@ async function main(): Promise<void> {
   interface Candidate extends NearbyCandidate {
     cost: PlaceCost;
   }
-  const nearby: [string, number, number, [string, number, number, number, number, number, number, number][]][] =
-    [];
+  const nearby: [
+    string,
+    number,
+    number,
+    [string, number, number, number, number, number, number, number][],
+  ][] = [];
   for (const origin of pool) {
     const candidates: Candidate[] = [];
     const latCell = Math.floor(origin.place.lat / 1.6);
@@ -1223,7 +1253,10 @@ async function main(): Promise<void> {
       selection.radiusMiles,
       fartherRadiusMiles,
       poolRows.map((candidate) => {
-        const drivers = costDriverDeltas(candidate.cost.monthly, origin.monthly);
+        const drivers = costDriverDeltas(
+          candidate.cost.monthly,
+          origin.monthly,
+        );
         return [
           candidate.cost.place.geoid,
           Math.round(candidate.distanceMiles * 10),
@@ -1243,16 +1276,33 @@ async function main(): Promise<void> {
     source: key,
     vintage: ORIGINS[key].vintage,
     originUrl: ORIGINS[key].url,
-    contentHash: sha256(buffers[key]),
+    contentHash: fetched[key].sha256,
     originBytes: buffers[key].length,
     rowCount,
-    retrievedAt: RETRIEVED_AT,
-    license:
-      key === "fhfa"
-        ? "Public domain (U.S. federal work, 17 U.S.C. 105). Source: FHFA annual county HPI. This product uses FHFA data but is neither endorsed nor certified by FHFA."
-        : key === "zctaPlace" || key === "zctaCounty"
-          ? "Public domain (U.S. federal work, 17 U.S.C. 105). Source: U.S. Census Bureau, 2020 ZCTA relationship files. ZCTAs approximate ZIP areas and are not USPS ZIPs. Derived matching is by Culdei and is not endorsed or certified by the Census Bureau."
-          : "Public domain (U.S. federal work, 17 U.S.C. 105). Source: U.S. Census Bureau. Derived values are Culdei estimates, not Census publications.",
+    retrievedAt: fetched[key].retrievedAt,
+    retrievalMethod: fetched[key].retrievalMethod,
+    license: licenseRecordFor(ORIGINS[key].sourceId),
+  });
+  const transcribedRecord = (
+    source: string,
+    sourceId: string,
+    vintage: string,
+    originUrl: string,
+    values: unknown,
+    rowCount: number,
+  ) => ({
+    sourceId,
+    source,
+    vintage,
+    originUrl,
+    contentHash: sha256Hex(Buffer.from(JSON.stringify(values))),
+    rowCount,
+    retrievedAt:
+      expectedByKey.get(source)?.retrievedAt ??
+      process.env.CULDEI_RETRIEVED_AT ??
+      new Date().toISOString().slice(0, 10),
+    retrievalMethod: "transcribed" as const,
+    license: licenseRecordFor(sourceId),
   });
 
   const snapshot = {
@@ -1264,7 +1314,9 @@ async function main(): Promise<void> {
       "publishes, runtime serves the v2 snapshot or labeled sample " +
       "seeds and ZIP coverage stays at the v2 level.",
     issue: 123,
-    retrievedAt: RETRIEVED_AT,
+    retrievedAt: oldestRetrievedAt(
+      Object.values(fetched).map((origin) => origin.retrievedAt),
+    ),
     generatedBy: "scripts/build-pool-evidence.ts",
     method: {
       pool:
@@ -1342,6 +1394,30 @@ async function main(): Promise<void> {
       sourceRecord("fhfa", fhfa.rows.length),
       sourceRecord("zctaPlace", zctaPlaceRows),
       sourceRecord("zctaCounty", zctaCountyRows),
+      transcribedRecord(
+        "rCpiURs",
+        "bls-r-cpi-u-rs",
+        "BLS R-CPI-U-RS annual averages 2020-2024, transcribed",
+        "https://www.bls.gov/cpi/research-series/r-cpi-u-rs-home.htm",
+        R_CPI_U_RS,
+        Object.keys(R_CPI_U_RS).length,
+      ),
+      transcribedRecord(
+        "trashSeed",
+        "bls-ce",
+        "BLS Consumer Expenditure Survey trash seed, transcribed 2027",
+        "https://www.bls.gov/cex/",
+        { trashMonthlyCents: TRASH_MONTHLY_CENTS },
+        1,
+      ),
+      transcribedRecord(
+        "internetSeed",
+        "fcc-urs",
+        "FCC Urban Rate Survey 2027 internet seed, transcribed",
+        "https://www.fcc.gov/general/urban-rate-survey-data-resources",
+        { internetMonthlyCents: INTERNET_MONTHLY_CENTS },
+        1,
+      ),
     ],
     poolFunnel: funnel,
     poolSize: pool.length,
@@ -1444,10 +1520,7 @@ async function main(): Promise<void> {
     nearby,
   };
 
-  writeFileSync(
-    "data/pool-evidence.json",
-    JSON.stringify(snapshot) + "\n",
-  );
+  writeFileSync("data/pool-evidence.json", JSON.stringify(snapshot) + "\n");
   const lafayette = pool.find((cost) => cost.place.geoid === "2240735");
   console.log(
     JSON.stringify(
