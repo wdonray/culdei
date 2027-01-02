@@ -65,7 +65,12 @@ export default defineEventHandler(async (event) => {
     throw error;
   }
   const etag = etagFor(JSON.stringify(body));
-  applyApiHeaders(event, PLACES_CACHE_CONTROL);
+  // Sample fallback must never be public-cached as if it were the
+  // real directory; only real coverage gets the shared cache.
+  applyApiHeaders(
+    event,
+    body.dataMode === "real" ? PLACES_CACHE_CONTROL : CALCULATE_CACHE_CONTROL,
+  );
   setResponseHeader(event, "etag", etag);
   if (ifNoneMatchMatches(getRequestHeader(event, "if-none-match"), etag)) {
     setResponseStatus(event, 304);

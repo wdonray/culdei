@@ -3543,3 +3543,28 @@ a {
     display: none;
   }
 }
+
+/* Forced colors (Windows High Contrast): backgrounds and shadows
+   are stripped, so focus, active suggestion, selected tab, and
+   chart segments need outline/border meaning instead. Invisible
+   in normal rendering. */
+@media (forced-colors: active) {
+  :focus-visible,
+  .input-wrap input:focus {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+    box-shadow: none;
+  }
+  .place-option.is-active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .result-tabs button.is-selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .cash-segment,
+  .bar-fill {
+    border: 1px solid CanvasText;
+  }
+}

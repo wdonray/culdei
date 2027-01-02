@@ -12,7 +12,8 @@ import { describe, expect, it } from "vitest";
 interface Statement {
   Sid: string;
   Effect: string;
-  Action: string[];
+  Action?: string[];
+  NotAction?: string[];
   Resource: string | string[];
   Condition?: Record<string, Record<string, string[]>>;
 }
@@ -21,9 +22,9 @@ const load = (name: string): Statement[] =>
   JSON.parse(readFileSync(`docs/backend/iam/${name}`, "utf8")).Statement;
 
 const leadingKeys = (statement: Statement): string[] =>
-  Object.values(statement.Condition ?? {}).flatMap(
-    (condition) => condition["dynamodb:LeadingKeys"] ?? [],
-  );
+  Object.entries(statement.Condition ?? {})
+    .filter(([operator]) => operator.includes("String"))
+    .flatMap(([, condition]) => condition["dynamodb:LeadingKeys"] ?? []);
 
 describe("IAM policy documents", () => {
   for (const name of ["runtime-policy.json", "publisher-policy.json"]) {
@@ -34,26 +35,35 @@ describe("IAM policy documents", () => {
         expect(statement.Action).not.toContain("dynamodb:Scan");
         expect(statement.Action).not.toContain("dynamodb:DeleteItem");
         expect(statement.Action).not.toContain("dynamodb:BatchWriteItem");
+        if (statement.Action?.includes("dynamodb:PutItem")) {
+          // No ALL_OLD read-back past the read scoping.
+          expect(
+            statement.Condition?.StringEquals?.["dynamodb:ReturnValues"],
+          ).toEqual(["NONE"]);
+        }
       }
       const deny = statements.find((s) => s.Effect === "Deny");
-      expect(deny?.Action).toContain("dynamodb:Scan");
-      expect(deny?.Action).toContain("dynamodb:UpdateItem");
+      // Ceiling: everything except read/put is denied, so a second
+      // attached policy cannot silently widen access.
+      expect(deny?.NotAction?.sort()).toEqual([
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+      ]);
     });
   }
 
   it("runtime cannot write snapshots or the pointer", () => {
     const puts = load("runtime-policy.json").filter(
-      (s) => s.Effect === "Allow" && s.Action.includes("dynamodb:PutItem"),
+      (s) => s.Effect === "Allow" && s.Action?.includes("dynamodb:PutItem"),
     );
-    expect(puts.flatMap(leadingKeys).sort()).toEqual([
-      "ANALYTICS#*",
-      "CORRECTION#*",
-    ]);
+    // Analytics is held and has no writer; no grant until enabled.
+    expect(puts.flatMap(leadingKeys)).toEqual(["CORRECTION#*"]);
   });
 
   it("publisher cannot write corrections or analytics", () => {
     const puts = load("publisher-policy.json").filter(
-      (s) => s.Effect === "Allow" && s.Action.includes("dynamodb:PutItem"),
+      (s) => s.Effect === "Allow" && s.Action?.includes("dynamodb:PutItem"),
     );
     expect(puts.flatMap(leadingKeys).sort()).toEqual([
       "POINTER#current",
@@ -65,8 +75,8 @@ describe("IAM policy documents", () => {
     const reads = load("runtime-policy.json").filter(
       (s) =>
         s.Effect === "Allow" &&
-        (s.Action.includes("dynamodb:GetItem") ||
-          s.Action.includes("dynamodb:Query")),
+        (s.Action?.includes("dynamodb:GetItem") ||
+          s.Action?.includes("dynamodb:Query")),
     );
     expect(reads.flatMap(leadingKeys).sort()).toEqual([
       "POINTER#current",
