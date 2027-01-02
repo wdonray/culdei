@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhArrowRight, PhCopy } from "~/components/icons";
 import { DEFAULT_REQUEST, type CalculateResponse } from "#shared/contracts";
+import { freshnessLabel } from "#shared/freshness";
 import {
   OUTBOUND_LINK_REL,
   renderableListingLinks,
@@ -49,6 +50,14 @@ const {
 });
 
 const shareStatus = ref("");
+const freshness = computed(() =>
+  result.value
+    ? freshnessLabel(result.value.freshness, result.value.dataMode, {
+        sourceLabel: result.value.assumptions.sourceLabel,
+        sourceDate: result.value.assumptions.sourceDate,
+      })
+    : null,
+);
 const stale = computed(() =>
   result.value
     ? isStaleData(result.value.assumptions.sourceDate, new Date())
@@ -175,6 +184,7 @@ async function copyShareText(): Promise<void> {
     minimumCashLabel: formatMoney(result.value.minimumCashCents),
     dataMode: result.value.dataMode,
     sourceDate: result.value.assumptions.sourceDate,
+    freshness: freshness.value,
   });
   try {
     await navigator.clipboard.writeText(text);
@@ -231,15 +241,8 @@ async function copyShareText(): Promise<void> {
           {{ result.assumptions.termMonths / 12 }} years, with no HOA. Cash
           above the minimum goes to the down payment.
         </p>
-        <p class="place-source">
-          <template v-if="result.dataMode === 'real'">
-            ACS 2020-2024 + FHFA HPI through 2025. Modeled estimate,
-            {{ result.assumptions.sourceDate }}, not a listing.
-          </template>
-          <template v-else>
-            Sample data, {{ result.assumptions.sourceDate }}. Modeled estimate,
-            not a listing.
-          </template>
+        <p v-if="freshness" class="place-source">
+          {{ freshness }}. Modeled estimate, not a listing.
         </p>
         <p class="content-cta">
           <a class="primary-link" href="#place-check">

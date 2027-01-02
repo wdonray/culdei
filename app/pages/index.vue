@@ -36,6 +36,7 @@ import {
 import { usePageSeo } from "~/composables/usePageSeo";
 import { track } from "~/composables/useAnalytics";
 import { buildSeo, isStaleData } from "~/data/seo";
+import { freshnessLabel } from "#shared/freshness";
 import newsreaderItalicLatin from "@fontsource/newsreader/files/newsreader-latin-600-italic.woff2?url";
 
 // The full result is hidden until submit, so its code stays out of
@@ -707,7 +708,7 @@ function applyAssumptions(values: {
           <p v-if="!previewPaused && result">
             {{
               result.dataMode === "real"
-                ? "ACS 2020-2024 + FHFA through 2025. Matches your result below."
+                ? `${freshnessLabel(result.freshness, result.dataMode) ?? "Modeled estimate"}. Matches your result below.`
                 : "Sample data. Matches your result below."
             }}
           </p>

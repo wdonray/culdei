@@ -143,8 +143,11 @@ describe("SEO and share privacy", () => {
       minimumCashLabel: "$33,249",
       dataMode: "real",
       sourceDate: "2027-01-01",
+      freshness:
+        "Data updated January 1, 2027 · Census ACS 2020-2024 · FHFA through 2025",
     });
-    expect(realShare).toContain("ACS 2020-2024 + FHFA");
+    expect(realShare).toContain("Data updated January 1, 2027");
+    expect(realShare).toContain("Census ACS 2020-2024");
     expect(realShare).not.toContain("Sample data");
   });
 });

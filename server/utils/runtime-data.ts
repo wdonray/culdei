@@ -63,6 +63,11 @@ import type {
 } from "#shared/contracts";
 import { qualityLabel, qualityLabelForRange } from "#shared/quality-label";
 import {
+  freshnessFromManifests,
+  freshnessFromSource,
+  type DataFreshness,
+} from "#shared/freshness";
+import {
   attributionContract,
   type CorrectionReport,
 } from "#shared/trust-contracts";
@@ -121,6 +126,8 @@ export interface ResolvedPlace {
    * sample mode, where the radius adapts from the sample seeds.
    */
   nearbyRadiusMiles?: number;
+  /** Manifest freshness of the serving snapshot (sample: seed source). */
+  freshness: DataFreshness;
 }
 
 interface CacheEntry<T> {
@@ -133,7 +140,10 @@ const CACHE_TTL_MS = 60_000;
 const LEGACY_PARTITION_CAP = 501;
 export const STATE_PAGE_SIZE = 50;
 let repositoryOverride: CuldeiRepository | null = null;
-let snapshotCache: CacheEntry<string | null> | null = null;
+let snapshotCache: CacheEntry<{
+  id: string;
+  freshness: DataFreshness;
+} | null> | null = null;
 let summaryCache:
   (CacheEntry<DynamoItem | null> & { snapshotId: string }) | null = null;
 const placeCache = new Map<string, CacheEntry<ResolvedPlace | null>>();
@@ -174,21 +184,50 @@ function repository(): CuldeiRepository | null {
   );
 }
 
-async function currentSnapshotId(
+async function currentSnapshot(
   repo: CuldeiRepository,
   now: Date,
-): Promise<string | null> {
+): Promise<{ id: string; freshness: DataFreshness } | null> {
   if (snapshotCache && snapshotCache.expiresAt > now.getTime()) {
     return snapshotCache.value;
   }
   const current = await repo.resolveCurrentSnapshot(now);
   const value =
-    current && !current.stale && !current.missing
-      ? current.state.currentSnapshotId
+    current &&
+    !current.stale &&
+    !current.missing &&
+    current.state.currentSnapshotId
+      ? {
+          id: current.state.currentSnapshotId,
+          // Freshness comes from the manifests of the snapshot that
+          // is actually serving, so a weekly refresh moves the
+          // user-facing date only when it really publishes.
+          freshness: freshnessFromManifests(
+            current.manifests.map((manifest) => ({
+              sourceId: manifest.sourceId,
+              vintage: manifest.vintage,
+              retrievedAt: manifest.retrievedAt,
+            })),
+          ),
+        }
       : null;
   snapshotCache = { value, expiresAt: now.getTime() + CACHE_TTL_MS };
   summaryCache = null;
   return value;
+}
+
+async function currentSnapshotId(
+  repo: CuldeiRepository,
+  now: Date,
+): Promise<string | null> {
+  return (await currentSnapshot(repo, now))?.id ?? null;
+}
+
+function sampleFreshness(): DataFreshness {
+  const seed = PLACES[0];
+  return seed
+    ? freshnessFromSource(seed.sourceLabel, seed.sourceDate)
+    : { updatedAt: null, vintages: [] };
 }
 
 /** Coverage summary item; null on a pre-v3 snapshot. Cached 60s. */
@@ -291,8 +330,9 @@ export async function resolvePlace(
   const repo = repository();
   if (repo) {
     try {
-      const snapshotId = await currentSnapshotId(repo, now);
-      if (snapshotId) {
+      const snapshot = await currentSnapshot(repo, now);
+      const snapshotId = snapshot?.id;
+      if (snapshotId && snapshot) {
         liveSnapshot = true;
         const stored = await repo.getPlace(snapshotId, placeId);
         if (stored) {
@@ -301,6 +341,7 @@ export async function resolvePlace(
               place: storedToRecord(stored),
               nearbyPool: [],
               nearbyRadiusMiles: 100,
+              freshness: snapshot.freshness,
             };
           } else {
             const nearby = await repo.getNearby(snapshotId, placeId);
@@ -311,6 +352,7 @@ export async function resolvePlace(
                 place: storedToRecord(stored),
                 nearbyPool: nearbyPoolFrom(stored, nearby),
                 nearbyRadiusMiles: nearby.radiusMiles,
+                freshness: snapshot.freshness,
               };
             }
           }
@@ -334,6 +376,7 @@ export async function resolvePlace(
       resolved = {
         place: sample,
         nearbyPool: PLACES.filter((place) => place.id !== placeId),
+        freshness: sampleFreshness(),
       };
     }
   }
@@ -370,18 +413,40 @@ export async function searchRuntimePlaces(
 ): Promise<PlaceSearchResponse> {
   const trimmed = query.trim();
   const repo = repository();
-  if (repo && trimmed) {
+  if (repo) {
     try {
-      const snapshotId = await currentSnapshotId(repo, now);
-      if (snapshotId) {
-        return await searchSnapshot(repo, snapshotId, trimmed, limit, now);
+      const snapshot = await currentSnapshot(repo, now);
+      if (snapshot && !trimmed) {
+        return {
+          places: [],
+          total: 0,
+          resolution: "uncovered",
+          attribution: null,
+          freshness: snapshot.freshness,
+        };
+      }
+      if (snapshot && trimmed) {
+        const result = await searchSnapshot(
+          repo,
+          snapshot.id,
+          trimmed,
+          limit,
+          now,
+        );
+        return { ...result, freshness: snapshot.freshness };
       }
     } catch {
       // fall through to labeled sample search
     }
   }
   if (!trimmed) {
-    return { places: [], total: 0, resolution: "uncovered", attribution: null };
+    return {
+      places: [],
+      total: 0,
+      resolution: "uncovered",
+      attribution: null,
+      freshness: sampleFreshness(),
+    };
   }
   const matches = searchPlaces(trimmed, Number.MAX_SAFE_INTEGER);
   return {
@@ -389,6 +454,7 @@ export async function searchRuntimePlaces(
     total: matches.length,
     resolution: resolutionForCount(matches.length),
     attribution: null,
+    freshness: sampleFreshness(),
   };
 }
 
@@ -398,7 +464,7 @@ async function searchSnapshot(
   trimmed: string,
   limit: number,
   now: Date,
-): Promise<PlaceSearchResponse> {
+): Promise<Omit<PlaceSearchResponse, "freshness">> {
   const cap = Math.max(0, limit);
   if (/^\d{5}$/.test(trimmed)) {
     // Attribution is fail-closed: a ZIP resolution never renders
@@ -599,6 +665,7 @@ export interface CoveredPlaces {
   /** Featured place summaries, alphabetical; separate from coverage. */
   featured: PlaceSummary[];
   featuredIds: string[];
+  freshness: DataFreshness;
 }
 
 /**
@@ -614,8 +681,9 @@ export async function listCoveredPlaces(
   const repo = repository();
   if (repo) {
     try {
-      const snapshotId = await currentSnapshotId(repo, now);
-      if (snapshotId) {
+      const snapshot = await currentSnapshot(repo, now);
+      const snapshotId = snapshot?.id;
+      if (snapshotId && snapshot) {
         const summary = await coverageSummary(repo, snapshotId, now);
         if (summary) {
           const featured = Array.isArray(summary.featured)
@@ -631,6 +699,7 @@ export async function listCoveredPlaces(
             states,
             featured,
             featuredIds: featured.map((place) => place.id),
+            freshness: snapshot.freshness,
           };
         }
         const items = await repo.queryByPartition(
@@ -662,6 +731,7 @@ export async function listCoveredPlaces(
               .sort((a, b) => a.state.localeCompare(b.state)),
             featured,
             featuredIds: featured.map((place) => place.id),
+            freshness: snapshot.freshness,
           };
         }
       }
@@ -682,6 +752,7 @@ export async function listCoveredPlaces(
       .sort((a, b) => a.state.localeCompare(b.state)),
     featured: [],
     featuredIds: [],
+    freshness: sampleFreshness(),
   };
 }
 
@@ -692,6 +763,7 @@ export interface StatePlacesPage {
   pageSize: number;
   places: PlaceSummary[];
   nextCursor: string | null;
+  freshness: DataFreshness;
 }
 
 function encodeCursor(item: DynamoItem): string {
@@ -784,8 +856,9 @@ export async function listStatePlaces(
   const repo = repository();
   if (repo && /^[A-Z]{2}$/.test(normalizedState)) {
     try {
-      const snapshotId = await currentSnapshotId(repo, now);
-      if (snapshotId) {
+      const snapshot = await currentSnapshot(repo, now);
+      const snapshotId = snapshot?.id;
+      if (snapshotId && snapshot) {
         const startKey = decodeCursor(cursor, normalizedState, snapshotId);
         const items = await repo.queryIndexItems(
           STATE_INDEX_NAME,
@@ -816,6 +889,7 @@ export async function listStatePlaces(
             items.length > STATE_PAGE_SIZE && pageItems.length > 0
               ? encodeCursor(pageItems[pageItems.length - 1]!)
               : null,
+          freshness: snapshot.freshness,
         };
       }
     } catch (error) {
@@ -838,6 +912,7 @@ export async function listStatePlaces(
     pageSize: STATE_PAGE_SIZE,
     places: sample.slice(0, STATE_PAGE_SIZE),
     nextCursor: null,
+    freshness: sampleFreshness(),
   };
 }
 

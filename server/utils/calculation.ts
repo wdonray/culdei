@@ -19,6 +19,7 @@ import {
 } from "./nearby";
 import { pmiBpsForLtvBps } from "./assumptions-evidence";
 import { attributionContract } from "#shared/trust-contracts";
+import { freshnessFromSource, type DataFreshness } from "#shared/freshness";
 import { PLACES, toSummary, type PlaceRecord } from "./places";
 
 const TERM_MONTHS = 360;
@@ -47,6 +48,8 @@ export interface CalculateOptions {
    * inputs, so farther rows never displace nearby rows.
    */
   nearbyRadiusMiles?: number;
+  /** Manifest freshness of the serving snapshot, from runtime-data. */
+  freshness?: DataFreshness;
 }
 
 export function calculatePlace(
@@ -136,8 +139,11 @@ export function calculatePlace(
   const nearby = selection.nearby.map(toNearbyPlace);
   const farther = selection.farther.map(toNearbyPlace);
 
+  const freshness =
+    options.freshness ??
+    freshnessFromSource(place.sourceLabel, place.sourceDate);
   return {
-    place: toSummary(place),
+    place: { ...toSummary(place), freshness },
     dataMode: place.dataMode,
     attribution:
       place.dataMode === "real"
@@ -147,6 +153,7 @@ export function calculatePlace(
             return text;
           })
         : [],
+    freshness,
     verdictBand,
     verdictLabel: labelFor(verdictBand),
     monthlyBudgetCents: request.monthlyBudgetCents,
@@ -181,6 +188,7 @@ export function calculatePlace(
         utilities.cents,
         result.loanCents,
         utilities.source,
+        freshness,
       ),
     },
     nearby,
@@ -363,6 +371,7 @@ function assumptionRegistry(
   utilitiesCents: number,
   loanCents: number,
   utilitiesSource: string,
+  freshness: DataFreshness,
 ): AssumptionEntry[] {
   const real = place.dataMode === "real";
   const seed = {
@@ -370,15 +379,20 @@ function assumptionRegistry(
     sourceDate: SAMPLE_SEED_SOURCE_DATE,
     confidence: "low" as const,
   };
+  const acsVintage = freshness.vintages.find((vintage) =>
+    vintage.startsWith("Census ACS"),
+  );
   const acs = {
-    sourceLabel: "ACS 2020-2024 5-year estimates, modeled by Culdei",
-    sourceDate: "2027-01-01",
+    sourceLabel: acsVintage
+      ? `${acsVintage} 5-year estimates, modeled by Culdei`
+      : place.sourceLabel,
+    sourceDate: place.sourceDate,
     confidence: "medium" as const,
   };
   const planning = real
     ? {
         sourceLabel: "Culdei planning estimate, not a quote",
-        sourceDate: "2027-01-01",
+        sourceDate: place.sourceDate,
         confidence: "low" as const,
       }
     : seed;
@@ -396,7 +410,7 @@ function assumptionRegistry(
         : real
           ? "Median value of owner-occupied homes, all sizes and types, modeled by Culdei. Not a listing or median sale price"
           : "Sample modeled price. Not a listing",
-      sourceDate: real ? "2027-01-01" : SAMPLE_SEED_SOURCE_DATE,
+      sourceDate: real ? place.sourceDate : SAMPLE_SEED_SOURCE_DATE,
       confidence: priceEntered ? "high" : real ? "medium" : "low",
       editable: true,
     },
@@ -405,7 +419,7 @@ function assumptionRegistry(
       valueCents: null,
       valueBps: request.rateBps,
       sourceLabel: RATE_SOURCE_LABEL,
-      sourceDate: real ? "2027-01-01" : SAMPLE_SEED_SOURCE_DATE,
+      sourceDate: real ? place.sourceDate : SAMPLE_SEED_SOURCE_DATE,
       confidence: "low",
       editable: true,
     },
@@ -453,7 +467,7 @@ function assumptionRegistry(
         ? {
             sourceLabel:
               "Planning estimate by loan-to-value; lower credit can cost multiples more",
-            sourceDate: "2027-01-01",
+            sourceDate: place.sourceDate,
             confidence: "low" as const,
           }
         : seed),
@@ -472,7 +486,7 @@ function assumptionRegistry(
             : SAMPLE_SEED_SOURCE_LABEL,
       sourceDate:
         real && utilitiesSource !== "built-in-default"
-          ? "2027-01-01"
+          ? place.sourceDate
           : SAMPLE_SEED_SOURCE_DATE,
       confidence: utilitiesEntered
         ? "high"
@@ -491,7 +505,7 @@ function assumptionRegistry(
         request.hoaCents === null
           ? "Not included. Add an amount if the home has an HOA."
           : "Amount you entered",
-      sourceDate: real ? "2027-01-01" : SAMPLE_SEED_SOURCE_DATE,
+      sourceDate: real ? place.sourceDate : SAMPLE_SEED_SOURCE_DATE,
       confidence: request.hoaCents === null ? "low" : "high",
       editable: true,
     },

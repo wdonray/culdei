@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PhArrowRight } from "~/components/icons";
-import type { PlaceSearchResponse } from "#shared/contracts";
+import type { DataFreshness, PlaceSearchResponse } from "#shared/contracts";
+import { freshnessLabel } from "#shared/freshness";
 import {
   normalizePlaceInput,
   placeLabel,
@@ -32,6 +33,7 @@ interface CoveredPlace extends PlaceOption {
 }
 interface CoveredResponse {
   dataMode: "real" | "sample";
+  freshness: DataFreshness;
   totalPlaces: number;
   totalStates: number;
   states: { state: string; count: number }[];
@@ -40,6 +42,7 @@ interface CoveredResponse {
 }
 interface StatePageResponse {
   dataMode: "real" | "sample";
+  freshness: DataFreshness;
   state: string;
   total: number;
   pageSize: number;
@@ -124,6 +127,9 @@ const STATE_NAMES: Record<string, string> = {
 };
 
 const isReal = computed(() => data.value?.dataMode === "real");
+const freshness = computed(() =>
+  data.value ? freshnessLabel(data.value.freshness, data.value.dataMode) : null,
+);
 const totalPlaces = computed(() => data.value?.totalPlaces ?? 0);
 const totalStates = computed(() => data.value?.totalStates ?? 0);
 const stateIndex = computed(() =>
@@ -366,6 +372,9 @@ async function submit(): Promise<void> {
             </a>
           </p>
         </form>
+        <p v-if="freshness" class="places-freshness">
+          {{ freshness }}. <a href="/methodology">How it works</a>
+        </p>
         <p class="places-example">
           New here? See an example first:
           <a href="/places/hamburg-nj">Hamburg, NJ</a>
@@ -473,14 +482,6 @@ async function submit(): Promise<void> {
             Hamburg, NJ is our worked example, not a featured page.
           </p>
         </section>
-
-        <p class="places-source">
-          <template v-if="isReal">
-            Estimates use ACS 2020-2024 and FHFA data through 2025.
-          </template>
-          <template v-else>Sample data, December 2026.</template>
-          {{ " " }}<a href="/methodology">How it works</a>
-        </p>
       </template>
     </div>
   </PageShell>

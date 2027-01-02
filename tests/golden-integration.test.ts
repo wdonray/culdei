@@ -570,6 +570,10 @@ describe("golden integration (#140)", () => {
       total: 0,
       resolution: "uncovered",
       attribution: null,
+      freshness: {
+        updatedAt: "2027-01-01",
+        vintages: ["Census ACS 2020-2024", "FHFA through 2025"],
+      },
     });
     // Bare name matches St. Louis, MI and MO exactly: ambiguous,
     // alphabetical, user chooses. City-state pins Missouri.

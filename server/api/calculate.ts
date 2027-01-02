@@ -76,5 +76,6 @@ export default defineEventHandler(async (event) => {
 
   return calculatePlace(resolved.place, parsed.request, resolved.nearbyPool, {
     nearbyRadiusMiles: resolved.nearbyRadiusMiles,
+    freshness: resolved.freshness,
   });
 });

@@ -798,3 +798,25 @@ measure, quiet byline with a real review month and honest read time
 (words divided by 200, rounded up), and one per-guide next action plus
 Next guide and All guides escapes at the end. Copy uses settled terms
 only: cash needed to buy, modeled value, survey range. No new claims.
+
+## Data freshness label (Jan 2, 2027, #123/#131)
+
+Designer + PM artifact justification, before frontend work. Donray
+approved a weekly data refresh and asked that users be told how
+up to date the data is after searching a place, ZIP, county, or
+state. Decision table:
+
+| Decision                                                                                                  | Who         | Why                                                                                                                  | Exact effect                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| One plain line: "Data updated <date> · Census ACS <range> · FHFA through <year>"                          | Designer/PM | Answers "how current is this?" in the words a first-time user already has; no snapshot ids, no jargon                | Same wording function on result, place pages, and Places, so screens cannot drift                                                      |
+| Date and vintages come from the serving snapshot manifest, never the clock or a hardcoded string          | PM/backend  | A weekly refresh must move the label only when it really publishes; a stale snapshot must keep its old date honestly | Runtime derives freshness from manifest retrievedAt + ACS/FHFA vintages; seed label/date derive from the pool manifest and fail closed |
+| Result: freshness rides the existing place line under the headline, and repeats in the source lines below | Designer    | Visible right after searching, without a new card, banner, or focal competition with the verdict                     | Same slot/geometry as the old vintage text; zero layout shift, empty start unchanged                                                   |
+| Place page: freshness replaces the old source line above the CTA                                          | Designer    | Same position users already read for provenance                                                                      | One line, then "Modeled estimate, not a listing."                                                                                      |
+| Places: freshness sits directly under the search card                                                     | Designer    | Visible before and after searching, not buried under browse lists                                                    | Replaces the bottom source line; methodology link stays on the same line                                                               |
+| Sample fallback says "Sample data, December 2026", never "Data updated"                                   | PM/legal    | Sample seeds are not an update and must never borrow real-data freshness                                             | Sample freshness derives from the seed source fields                                                                                   |
+| No freshness claim when the manifest cannot name one                                                      | Legal       | Honesty over completeness                                                                                            | Label renders nothing rather than a guessed date                                                                                       |
+
+Review: full-page desktop and 390px screenshots, light and dark,
+of the Hamburg result, Hamburg place page, and Places page before
+merge; designer pass required, fail reverts. Hamburg golden
+numbers must not move.
