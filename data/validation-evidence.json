@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 1,
+  "issue": 131,
+  "retrievedAt": "2027-01-02",
+  "estimand": "Modelled median owner-stock value vs recorded sale median; composition differs, offset is a label/range finding.",
+  "sources": [
+    {
+      "id": "ct-opm-real-estate-sales",
+      "vintage": "List year 2024 (Oct 2024-Sep 2025)",
+      "originUrl": "https://data.ct.gov/resource/5mzw-sjtu.json",
+      "license": "Public domain; attribution Connecticut OPM",
+      "fieldsFetched": [
+        "town",
+        "saleamount"
+      ],
+      "filters": "Residential, nonusecode IS NULL, saleamount>=10000",
+      "rows": 33484,
+      "responseSha256": [
+        "a4373c2b49726e8c8a026b1a95bc9adb76a83f510405e7d5f504fb91b1f12e2b"
+      ]
+    },
+    {
+      "id": "allegheny-wprdc-property-sales",
+      "vintage": "2025 transactions",
+      "originUrl": "https://data.wprdc.org/dataset/real-estate-sales",
+      "license": "CC0 (WPRDC metadata license_id cc-zero)",
+      "fieldsFetched": [
+        "MUNIDESC",
+        "PRICE"
+      ],
+      "filters": "SALECODE='0' VALID SALE, PRICE>=10000",
+      "rows": 9528,
+      "responseSha256": [
+        "bb9ebcf3709024fe0d80aeca4f9d332dc7e4eac2a3762cd551fff297cf9bd96b"
+      ],
+      "limitation": "No property-type field; includes non-residential valid sales."
+    }
+  ],
+  "hmdaCountyTrack": {
+    "status": "blocked",
+    "blocker": "FFIEC snapshot LAR CSV served File not found for 2024/2025 on 2027-01-02; Data Browser aggregations return loan-amount sums, not property-value medians. Next: Data Browser CSV export per state with allowlist streaming, or static file restoration. No HMDA figure is claimed from this pull."
+  },
+  "columns": "geographyId,modelledCents,heldOutMedianCents,transactionCount,tuningSet,relativeMoeBps",
+  "connecticut": [
+    {
+      "geographyId": "0901150",
+      "modelledCents": 34096384,
+      "heldOutMedianCents": 40000000,
+      "transactionCount": 153,
+      "tuningSet": false,
+      "relativeMoeBps": 495
+    },
+    {
+      "geographyId": "0908000",
+      "modelledCents": 32377722,
+      "heldOutMedianCents": 38500000,
+      "transactionCount": 911,
+      "tuningSet": false,
+      "relativeMoeBps": 341
+    },
+    {
+      "geographyId": "0908420",
+      "modelledCents": 32980416,
+      "heldOutMedianCents": 32000000,
+      "transactionCount": 767,
+      "tuningSet": false,
+      "relativeMoeBps": 300
+    },
+    {
+      "geographyId": "0918430",
+      "modelledCents": 47596400,
+      "heldOutMedianCents": 45000000,
+      "transactionCount": 804,
+      "tuningSet": false,
+      "relativeMoeBps": 301
+    },
+    {
+      "geographyId": "0919480",
+      "modelledCents": 30475424,
+      "heldOutMedianCents": 33000000,
+      "transactionCount": 136,
+      "tuningSet": false,
+      "relativeMoeBps": 805
+    },
+    {
+      "geographyId": "0934180",
+      "modelledCents": 36644832,
+      "heldOutMedianCents": 37945000,
+      "transactionCount": 308,
+      "tuningSet": false,
+      "relativeMoeBps": 836
+    },
+    {
+      "geographyId": "0937000",
+      "modelledCents": 27139392,
+      "heldOutMedianCents": 29000000,
+      "transactionCount": 530,
+      "tuningSet": false,
+      "relativeMoeBps": 333
+    },
+    {
+      "geographyId": "0946450",
+      "modelledCents": 28328940,
+      "heldOutMedianCents": 30500000,
+      "transactionCount": 652,
+      "tuningSet": false,
+      "relativeMoeBps": 285
+    },
+    {
+      "geographyId": "0947290",
+      "modelledCents": 34662314,
+      "heldOutMedianCents": 31000000,
+      "transactionCount": 533,
+      "tuningSet": false,
+      "relativeMoeBps": 365
+    },
+    {
+      "geographyId": "0947515",
+      "modelledCents": 48765240,
+      "heldOutMedianCents": 47995000,
+      "transactionCount": 614,
+      "tuningSet": false,
+      "relativeMoeBps": 233
+    },
+    {
+      "geographyId": "0949880",
+      "modelledCents": 30760352,
+      "heldOutMedianCents": 33500000,
+      "transactionCount": 393,
+      "tuningSet": false,
+      "relativeMoeBps": 486
+    },
+    {
+      "geographyId": "0950370",
+      "modelledCents": 26545792,
+      "heldOutMedianCents": 28800000,
+      "transactionCount": 502,
+      "tuningSet": false,
+      "relativeMoeBps": 274
+    },
+    {
+      "geographyId": "0952000",
+      "modelledCents": 33719895,
+      "heldOutMedianCents": 36600000,
+      "transactionCount": 875,
+      "tuningSet": false,
+      "relativeMoeBps": 554
+    },
+    {
+      "geographyId": "0952280",
+      "modelledCents": 30274416,
+      "heldOutMedianCents": 29700000,
+      "transactionCount": 202,
+      "tuningSet": false,
+      "relativeMoeBps": 898
+    },
+    {
+      "geographyId": "0952910",
+      "modelledCents": 60560400,
+      "heldOutMedianCents": 60700000,
+      "transactionCount": 353,
+      "tuningSet": false,
+      "relativeMoeBps": 727
+    },
+    {
+      "geographyId": "0955990",
+      "modelledCents": 64588500,
+      "heldOutMedianCents": 60500000,
+      "transactionCount": 902,
+      "tuningSet": false,
+      "relativeMoeBps": 381
+    },
+    {
+      "geographyId": "0956200",
+      "modelledCents": 28959696,
+      "heldOutMedianCents": 27000000,
+      "transactionCount": 592,
+      "tuningSet": false,
+      "relativeMoeBps": 448
+    },
+    {
+      "geographyId": "0968100",
+      "modelledCents": 53732672,
+      "heldOutMedianCents": 50500000,
+      "transactionCount": 491,
+      "tuningSet": false,
+      "relativeMoeBps": 279
+    },
+    {
+      "geographyId": "0973000",
+      "modelledCents": 72274300,
+      "heldOutMedianCents": 71500000,
+      "transactionCount": 1299,
+      "tuningSet": false,
+      "relativeMoeBps": 197
+    },
+    {
+      "geographyId": "0976500",
+      "modelledCents": 25653120,
+      "heldOutMedianCents": 28000000,
+      "transactionCount": 502,
+      "tuningSet": false,
+      "relativeMoeBps": 377
+    },
+    {
+      "geographyId": "0980000",
+      "modelledCents": 24753120,
+      "heldOutMedianCents": 28500000,
+      "transactionCount": 853,
+      "tuningSet": false,
+      "relativeMoeBps": 292
+    }
+  ],
+  "allegheny": [
+    {
+      "geographyId": "4203608",
+      "modelledCents": 18407180,
+      "heldOutMedianCents": 23000000,
+      "transactionCount": 40,
+      "tuningSet": false,
+      "relativeMoeBps": 1603
+    },
+    {
+      "geographyId": "4203928",
+      "modelledCents": 22498864,
+      "heldOutMedianCents": 22840000,
+      "transactionCount": 187,
+      "tuningSet": false,
+      "relativeMoeBps": 399
+    },
+    {
+      "geographyId": "4205312",
+      "modelledCents": 23027868,
+      "heldOutMedianCents": 24000000,
+      "transactionCount": 47,
+      "tuningSet": false,
+      "relativeMoeBps": 756
+    },
+    {
+      "geographyId": "4206064",
+      "modelledCents": 29516264,
+      "heldOutMedianCents": 31120000,
+      "transactionCount": 269,
+      "tuningSet": false,
+      "relativeMoeBps": 406
+    },
+    {
+      "geographyId": "4208416",
+      "modelledCents": 16021264,
+      "heldOutMedianCents": 18500000,
+      "transactionCount": 97,
+      "tuningSet": false,
+      "relativeMoeBps": 905
+    },
+    {
+      "geographyId": "4208624",
+      "modelledCents": 17964544,
+      "heldOutMedianCents": 23400000,
+      "transactionCount": 45,
+      "tuningSet": false,
+      "relativeMoeBps": 1027
+    },
+    {
+      "geographyId": "4211336",
+      "modelledCents": 18515140,
+      "heldOutMedianCents": 23500000,
+      "transactionCount": 59,
+      "tuningSet": false,
+      "relativeMoeBps": 860
+    },
+    {
+      "geographyId": "4211680",
+      "modelledCents": 20544788,
+      "heldOutMedianCents": 22190000,
+      "transactionCount": 87,
+      "tuningSet": false,
+      "relativeMoeBps": 659
+    },
+    {
+      "geographyId": "4213608",
+      "modelledCents": 25349008,
+      "heldOutMedianCents": 27500000,
+      "transactionCount": 49,
+      "tuningSet": false,
+      "relativeMoeBps": 590
+    },
+    {
+      "geographyId": "4216144",
+      "modelledCents": 18320812,
+      "heldOutMedianCents": 18450000,
+      "transactionCount": 36,
+      "tuningSet": false,
+      "relativeMoeBps": 1359
+    },
+    {
+      "geographyId": "4216848",
+      "modelledCents": 21699960,
+      "heldOutMedianCents": 23500000,
+      "transactionCount": 36,
+      "tuningSet": false,
+      "relativeMoeBps": 741
+    },
+    {
+      "geographyId": "4219576",
+      "modelledCents": 23945528,
+      "heldOutMedianCents": 28500000,
+      "transactionCount": 86,
+      "tuningSet": false,
+      "relativeMoeBps": 527
+    },
+    {
+      "geographyId": "4222520",
+      "modelledCents": 35346104,
+      "heldOutMedianCents": 33500000,
+      "transactionCount": 33,
+      "tuningSet": false,
+      "relativeMoeBps": 533
+    },
+    {
+      "geographyId": "4226592",
+      "modelledCents": 21667572,
+      "heldOutMedianCents": 22500000,
+      "transactionCount": 73,
+      "tuningSet": false,
+      "relativeMoeBps": 786
+    },
+    {
+      "geographyId": "4227120",
+      "modelledCents": 97228776,
+      "heldOutMedianCents": 97700000,
+      "transactionCount": 48,
+      "tuningSet": false,
+      "relativeMoeBps": 882
+    },
+    {
+      "geographyId": "4227552",
+      "modelledCents": 52425376,
+      "heldOutMedianCents": 52500000,
+      "transactionCount": 158,
+      "tuningSet": false,
+      "relativeMoeBps": 462
+    },
+    {
+      "geographyId": "4237955",
+      "modelledCents": 34104564,
+      "heldOutMedianCents": 32700000,
+      "transactionCount": 87,
+      "tuningSet": false,
+      "relativeMoeBps": 871
+    },
+    {
+      "geographyId": "4250528",
+      "modelledCents": 22650008,
+      "heldOutMedianCents": 24500000,
+      "transactionCount": 251,
+      "tuningSet": false,
+      "relativeMoeBps": 390
+    },
+    {
+      "geographyId": "4252320",
+      "modelledCents": 14261516,
+      "heldOutMedianCents": 17300000,
+      "transactionCount": 83,
+      "tuningSet": false,
+      "relativeMoeBps": 972
+    },
+    {
+      "geographyId": "4256088",
+      "modelledCents": 36112620,
+      "heldOutMedianCents": 35000000,
+      "transactionCount": 72,
+      "tuningSet": false,
+      "relativeMoeBps": 832
+    },
+    {
+      "geographyId": "4261000",
+      "modelledCents": 22218168,
+      "heldOutMedianCents": 25970000,
+      "transactionCount": 1864,
+      "tuningSet": true,
+      "relativeMoeBps": 246
+    },
+    {
+      "geographyId": "4261328",
+      "modelledCents": 26428608,
+      "heldOutMedianCents": 27350000,
+      "transactionCount": 66,
+      "tuningSet": false,
+      "relativeMoeBps": 568
+    },
+    {
+      "geographyId": "4261536",
+      "modelledCents": 24571696,
+      "heldOutMedianCents": 25000000,
+      "transactionCount": 225,
+      "tuningSet": false,
+      "relativeMoeBps": 288
+    },
+    {
+      "geographyId": "4262320",
+      "modelledCents": 8906700,
+      "heldOutMedianCents": 12350000,
+      "transactionCount": 40,
+      "tuningSet": false,
+      "relativeMoeBps": 1206
+    },
+    {
+      "geographyId": "4269376",
+      "modelledCents": 50125828,
+      "heldOutMedianCents": 50962500,
+      "transactionCount": 40,
+      "tuningSet": false,
+      "relativeMoeBps": 1798
+    },
+    {
+      "geographyId": "4275816",
+      "modelledCents": 15870120,
+      "heldOutMedianCents": 19335000,
+      "transactionCount": 70,
+      "tuningSet": false,
+      "relativeMoeBps": 718
+    },
+    {
+      "geographyId": "4283512",
+      "modelledCents": 16366736,
+      "heldOutMedianCents": 17990000,
+      "transactionCount": 164,
+      "tuningSet": false,
+      "relativeMoeBps": 455
+    },
+    {
+      "geographyId": "4284144",
+      "modelledCents": 24517716,
+      "heldOutMedianCents": 23500000,
+      "transactionCount": 61,
+      "tuningSet": false,
+      "relativeMoeBps": 530
+    },
+    {
+      "geographyId": "4284512",
+      "modelledCents": 25500152,
+      "heldOutMedianCents": 24995000,
+      "transactionCount": 140,
+      "tuningSet": false,
+      "relativeMoeBps": 362
+    },
+    {
+      "geographyId": "4284704",
+      "modelledCents": 17511112,
+      "heldOutMedianCents": 19200000,
+      "transactionCount": 46,
+      "tuningSet": false,
+      "relativeMoeBps": 786
+    },
+    {
+      "geographyId": "4285188",
+      "modelledCents": 16787780,
+      "heldOutMedianCents": 17592750,
+      "transactionCount": 64,
+      "tuningSet": false,
+      "relativeMoeBps": 1492
+    }
+  ],
+  "summary": {
+    "connecticut": {
+      "count": 21,
+      "signedMedianBps": -343,
+      "medianAbsoluteBps": 712,
+      "p90AbsoluteBps": 1315,
+      "within10PctShareBps": 8095,
+      "within20PctShareBps": 10000
+    },
+    "allegheny": {
+      "count": 30,
+      "signedMedianBps": -486,
+      "medianAbsoluteBps": 533,
+      "p90AbsoluteBps": 1997,
+      "within10PctShareBps": 7333,
+      "within20PctShareBps": 9000
+    },
+    "combinedPrimary": {
+      "count": 51,
+      "signedMedianBps": -458,
+      "medianAbsoluteBps": 676,
+      "p90AbsoluteBps": 1756,
+      "within10PctShareBps": 7647,
+      "within20PctShareBps": 9412
+    },
+    "combinedIncludingTuning": {
+      "count": 52,
+      "signedMedianBps": -486,
+      "medianAbsoluteBps": 694,
+      "p90AbsoluteBps": 1756,
+      "within10PctShareBps": 7500,
+      "within20PctShareBps": 9423
+    },
+    "byMoeBand": {
+      "indexable": {
+        "count": 49,
+        "signedMedianBps": -458,
+        "medianAbsoluteBps": 676,
+        "p90AbsoluteBps": 1756,
+        "within10PctShareBps": 7755,
+        "within20PctShareBps": 9388
+      },
+      "toolOnly": {
+        "count": 2,
+        "signedMedianBps": -1080,
+        "medianAbsoluteBps": 1081,
+        "p90AbsoluteBps": 1997,
+        "within10PctShareBps": 5000,
+        "within20PctShareBps": 10000
+      }
+    }
+  },
+  "claimBoundary": "Bounded method check in sampled CT/PA places only. No national accuracy percentage, no correction factor fitted or claimed."
+}

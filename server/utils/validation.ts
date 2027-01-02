@@ -116,3 +116,25 @@ export function moeBand(
   if (relativeMoeBps <= 3_000) return "tool-only";
   return "unknown";
 }
+
+/** Median of transaction prices in cents; null when empty. */
+export function medianCents(values: number[]): number | null {
+  const usable = values.filter((value) => value > 0);
+  return usable.length === 0 ? null : median(usable);
+}
+
+/**
+ * Allegheny County MUNIDESC to Census place name. Pittsburgh wards
+ * aggregate to Pittsburgh; borough suffixes drop. Ambiguous township
+ * names that collide with a same-name borough elsewhere in PA
+ * (Indiana) return null rather than a silent wrong match.
+ */
+export function alleghenyPlaceName(munidesc: string): string | null {
+  const name = munidesc.trim();
+  if (name.includes("PITTSBURGH")) return "Pittsburgh";
+  if (name === "Indiana") return null;
+  return name
+    .replace(/ Boro$/, "")
+    .replace(/^Mt\./, "Mount")
+    .replace(/St\./g, "Saint");
+}

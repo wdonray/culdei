@@ -115,3 +115,15 @@ describe("price tier gate", () => {
     ).toEqual({ available: false, reason: "ordering-violated" });
   });
 });
+
+describe("deed aggregation helpers", () => {
+  it("medianCents ignores non-positive prices", async () => {
+    const { medianCents, alleghenyPlaceName } =
+      await import("../../server/utils/validation");
+    expect(medianCents([0, 100, 300])).toBe(200);
+    expect(medianCents([])).toBeNull();
+    expect(alleghenyPlaceName("14th Ward - PITTSBURGH")).toBe("Pittsburgh");
+    expect(alleghenyPlaceName("Baldwin Boro  ")).toBe("Baldwin");
+    expect(alleghenyPlaceName("Indiana")).toBeNull();
+  });
+});
