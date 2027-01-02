@@ -7,6 +7,8 @@ import {
   shingleOverlap,
   type CandidateEvidence,
 } from "../shared/launch-set";
+import { PLACE_INTROS } from "../shared/place-intros";
+import { FEATURED_PLACE_SLUGS, findGatedPlace, isIndexable } from "~/data/site";
 
 function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(join(process.cwd(), path), "utf8")) as T;
@@ -180,6 +182,25 @@ describe("launch-set proposal (#119)", () => {
       const others = exemplars.filter((o) => o !== e).map((o) => o.text);
       expect(introGateFailures(e.text, others)).toEqual([]);
     }
+  });
+
+  it("all 31 launch intros pass the gate pairwise and stay fenced", () => {
+    expect(Object.keys(PLACE_INTROS).sort()).toEqual(
+      [...FEATURED_PLACE_SLUGS].sort(),
+    );
+    const texts = Object.values(PLACE_INTROS);
+    for (const [slug, text] of Object.entries(PLACE_INTROS)) {
+      const others = texts.filter((t) => t !== text);
+      expect(introGateFailures(text, others), slug).toEqual([]);
+      const place = findGatedPlace(slug);
+      expect(place?.intro).toBe(text);
+      expect(place?.gates.uniqueIntro).toBe(true);
+      expect(place?.gates.serpReview).toBe(true);
+      // Fence: intro plus SERP alone never index a page.
+      expect(place?.launchReady).toBe(false);
+      expect(place && isIndexable(place)).toBe(false);
+    }
+    expect(findGatedPlace("hamburg-nj")?.intro).toBe("");
   });
 
   it("intro gate rejects a name-swapped template and banned claims", () => {

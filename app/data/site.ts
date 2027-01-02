@@ -10,6 +10,7 @@
  */
 
 import { introGateFailures } from "#shared/launch-set";
+import { PLACE_INTROS } from "#shared/place-intros";
 
 export const SITE_ORIGIN = "https://culdei.com";
 
@@ -80,11 +81,14 @@ function featuredPlace(
       dataQuality: false,
       nearbyCoverage: false,
       sourceAndDate: false,
-      uniqueIntro: false,
-      serpReview: false,
+      // Intros written and reviewed Jan 1, 2027 (#119); SERP review
+      // completed for all 31 the same day. Remaining gates stay false,
+      // so no featured page can index from this alone.
+      uniqueIntro: true,
+      serpReview: true,
       legalCopy: false,
     },
-    intro: "",
+    intro: PLACE_INTROS[slug] ?? "",
   };
 }
 

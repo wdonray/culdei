@@ -48,12 +48,14 @@ a gate drop to tool-only or excluded, and the launch set must still land at
 
 ## Blocked
 
-- Live SERP review: 12-candidate sample observed Jan 1, 2027 (below);
-  per-place review for all 31 proposed places still pending. Unique intros:
-  gate defined with 3 reviewed exemplars (below); per-place intros still to
-  write. Data/nearby/source gates: evidence recorded, display wiring still
-  blocked. Therefore **no candidate is launch-ready**, #119 acceptance is
-  not met, and no place page may publish from this list as-is.
+- Live SERP review: all 31 proposed places observed Jan 1, 2027 (below).
+  Unique intros: all 31 written from the pool evidence record, gate-passing
+  pairwise, PM/designer/legal/marketing reviewed Jan 1, 2027
+  (`shared/place-intros.ts`); they render only on tool-only noindex pages.
+  Remaining gates (data quality sign-off, nearby coverage, source/date,
+  legal copy) plus Donray launch approval still block publication.
+  Therefore **no candidate is launch-ready** and no place page may publish
+  from this list as-is.
 - Hamburg, NJ stays tool-only even though it is the vertical-slice place.
 
 ## Launch-set proposal (Jan 1, 2027, #119)
@@ -173,6 +175,45 @@ budget and cash directly: lender and owning-before-utilities totals,
 minimum cash, modelled range with source and vintage, nearby lower-cost
 places, and no score, grade, or single cost-of-living index.
 
+### SERP observation, remaining proposed places (Jan 1, 2027)
+
+Same method: web search tool, one cost-intent query per place, result
+types only, no rank or volume claims. Together with the 12-candidate
+sample above (9 of which are proposed places), all 31 proposed places
+have an observed SERP record.
+
+| Place | Query | Top result types observed |
+| --- | --- | --- |
+| albany-ny | cost to live in Albany NY housing costs | calculator/aggregator with cost index (salary.com); modelled household-budget aggregator (locationatlas.com); Numbeo-based aggregator (expatica.com); city guide (usasymbol.com) |
+| atlanta-ga | cost to live in Atlanta GA housing costs | index aggregator (costliving.org); local relocation guides (upgradeatlanta.com); calculator/aggregator (salary.com); cost-to-own calculator guide (movewithmomentum.com) |
+| austin-tx | cost to live in Austin TX housing costs | market/cost-to-own analysis (turbohome.com); local relocation guide (movetoaustin.org); index aggregator (costliving.org); agent guide (themanginteam.com) |
+| boise-id | cost to live in Boise ID housing costs | index aggregator (costliving.org); local agent guide (boisegroup.com); calculator/aggregator (salary.com); rental-portal city comparison (apartments.com) |
+| charlotte-nc | cost to live in Charlotte NC housing costs | local moving guides (nexlvlcharlotte.com, charlottehomelife.com); calculator/aggregator (salary.com); rental-portal city comparison (apartments.com) |
+| columbus-oh | cost to live in Columbus OH housing costs | budget guide (reverbico.com); index aggregator (costliving.org); rental-portal city comparison (apartments.com); agent income-needed guide (betterhomestrategy.com) |
+| fresno-ca | cost to live in Fresno CA housing costs | index aggregator (costliving.org); cash-buyer local guide (cashforhousesfresnoca.com); cost aggregators (citycost.online, relocatefacts.com) |
+| indianapolis-in | cost to live in Indianapolis IN housing costs | broker/agent guides (yourrealtylink.com, deboorgroup.com); calculator/aggregator (salary.com); Numbeo-based aggregator (expatica.com); fintech cost aggregator (wise.com) |
+| milwaukee-wi | cost to live in Milwaukee WI housing costs | index aggregator (costliving.org); budget guide (reverbico.com); modelled household-budget aggregator (locationatlas.com); portal market page (realtor.com) |
+| minneapolis-mn | cost to live in Minneapolis MN housing costs | index aggregator (costliving.org); agent guide (mktrealestateadvisors.com); modelled household-budget aggregator (locationatlas.com); Numbeo-based aggregator (expatica.com) |
+| nashville-tn | cost to live in Nashville TN housing costs | budget guide (reverbico.com); MLS/agent guide (nashvillesmls.com); index aggregator (costliving.org); relocation guide (slowersundays.com) |
+
+| new-orleans-la | cost to live in New Orleans LA housing costs | index aggregator (costliving.org); modelled household-budget aggregator (locationatlas.com); calculator/aggregator (salary.com); rental-portal city comparisons (apartments.com) |
+| omaha-ne | cost to live in Omaha NE housing costs | index aggregator (costliving.org); city guide (usasymbol.com); modelled household-budget aggregator (locationatlas.com); agent guide (justinogburn.com); relocation aggregator (relocatefacts.com) |
+| orlando-fl | cost to live in Orlando FL housing costs | index aggregator (costliving.org); cost-to-own calculator guides (movewithmomentum.com, pozek.com); agent guide (serhantorlando.com); rental-portal city comparison (apartments.com) |
+| raleigh-nc | cost to live in Raleigh NC housing costs | index aggregator (costliving.org); calculator/aggregator (salary.com); agent line-by-line guide (tidalrealtypartners.com); rental-portal city comparisons (apartments.com) |
+| richmond-va | cost to live in Richmond VA housing costs | index aggregator (costliving.org); Numbeo-based aggregators (wise.com); calculator/aggregator (salary.com); relocation guide (smover.co); agent guide (dogwoodhomesrealty.com) |
+| sacramento-ca | cost to live in Sacramento CA housing costs | index aggregator (costliving.org); lender budget guide (jvmlending.com); calculator/aggregator (salary.com); Numbeo-based aggregator (expatica.com); relocation aggregator (relocatefacts.com) |
+| salt-lake-city-ut | cost to live in Salt Lake City UT housing costs | index aggregator (costliving.org); budget guide (reverbico.com); modelled household-budget aggregator (locationatlas.com); city guide (usasymbol.com); calculator guide (calcsmith.net) |
+| spokane-wa | cost to live in Spokane WA housing costs | index aggregator (costliving.org); agent guide (havenrealestategroup.com); modelled household-budget aggregator (locationatlas.com); state guide (washingtoninformation.com); rental-portal city comparison (apartments.com) |
+| st-louis-mo | cost to live in St Louis MO housing costs | index aggregator (costliving.org); calculator/aggregator (salary.com); modelled household-budget aggregator (locationatlas.com); budget guide (reverbico.com); Numbeo-based aggregator (expatica.com) |
+| syracuse-ny | cost to live in Syracuse NY housing costs | Numbeo-based aggregator (expatica.com); city guide (usasymbol.com); calculator/aggregator (salary.com); portal market page (realtor.com); modelled-scenario aggregator (everycityintheusa.com) |
+| wilmington-de | cost to live in Wilmington DE housing costs | rental-portal cost page (apartments.com); modelled household-budget aggregator (locationatlas.com); city guide (usasymbol.com); portal market page (realtor.com); Numbeo-based aggregator (expatica.com) |
+
+Findings across all 31: index and modelled-budget aggregators plus
+local agent and relocation guides dominate; rental portals appear
+mainly as city-vs-city comparisons or market pages. None answers the
+entered monthly budget and cash directly, which remains the Culdei
+difference recorded above.
+
 ### Unique-intro gate
 
 Measurable requirements, enforced by `introGateFailures` in
@@ -182,8 +223,13 @@ width); data vintage year named; swap test (false for another candidate);
 no crime, school, demographic, score, grade, ranking, or steering
 language; no em dashes. Duplicate check across the set: pairwise 5-word
 shingle Jaccard overlap at most 0.20. Designer, PM, and marketing reviewed
-the three exemplars below on Jan 1, 2027. Exemplars are gate proof, not
-published copy; displayed figures still wait on the display gates.
+the three exemplars below on Jan 1, 2027. Later the same day all 31
+intros were written from `data/pool-evidence.json` figures (modelled
+range, tax, insurance, utilities anchors) into `shared/place-intros.ts`,
+reviewed by PM, designer, legal, and marketing, and pinned by tests to
+pass this gate pairwise. Exemplar figures below are superseded by the
+pool record where they differ. Intros render only behind the existing
+launch fence: tool-only, noindex, `launchReady` false.
 
 **phoenix-az (large-metro, 66 words).** Phoenix is modelled from the Census ACS 2020-2024 median home value trended with FHFA county prices, giving a current range near $442,000 to $450,000 before any listing is considered. The median property tax anchor is about $1,850 a year and the utilities basket about $390 a month, so the monthly question here is mostly the loan itself. Enter your budget and cash to see both totals.
 
@@ -203,4 +249,5 @@ Review: designer/PM/marketing reviewed 2027-01-01: price-versus-running-cost con
 | --- | --- | --- | --- | --- |
 | Propose 31, reserve 13 | Marketing + PM + designer + legal | Evidence order under diversity caps; every exclusion named | `data/launch-set-proposal.json` only; no status change | Display, nearby, intro-per-place, and legal-copy gates still pending per place |
 | Penalty is internal only | Legal + PM | A public ordering would read as a place ranking | Never rendered, never in sitemap or copy | None |
-| Intro gate thresholds | Designer + PM + marketing | Measurable uniqueness instead of a promise | `shared/launch-set.ts` + tests | 31 place intros still to write and review before launch |
+| Intro gate thresholds | Designer + PM + marketing | Measurable uniqueness instead of a promise | `shared/launch-set.ts` + tests | None for intros; launch still gated |
+| 31 intros + full SERP review | PM + designer + legal + marketing | Place-specific evidence copy; observed result types per place, no rank claims | `shared/place-intros.ts`, gates uniqueIntro/serpReview true in `app/data/site.ts` | Data/nearby/source/legal-copy gates and Donray launch approval |

@@ -34,8 +34,8 @@ only Donray can clear it.
 | Launch gate cannot flip on one flag | Done | Indexable needs launch-ready, all six gates, notes, and a unique intro; tests pin it (#135) |
 | Sitemap excludes all place pages | Done | Live sitemap lists home, guides, and trust pages only; no `/places` entries |
 | 31 proposed launch places | Done (proposal) | 31 proposed, 13 reserves, diversity caps, internal evidence ranking never rendered (#119) |
-| Per-place unique intros | Blocked | Gate defined, 3 exemplars reviewed; 31 intros still to write and review (#119/#135) |
-| Per-place SERP review | Blocked | 12-candidate sample observed; review for all 31 still pending (#119) |
+| Per-place unique intros | Done | 31 intros written from pool evidence, gate-passing pairwise, PM/designer/legal/marketing reviewed Jan 1, 2027; render only on tool-only noindex pages (#119/#135) |
+| Per-place SERP review | Done | All 31 proposed places observed Jan 1, 2027 (12-candidate sample plus remaining 22; 9 overlap); no rank or volume claims (#119) |
 | Place gates in data | Blocked | All 44 candidates `launchReady: false`, gates pending/not-written/not-run in `data/launch-places.json` |
 | Domain culdei.com connected | Donray decision | Canonical strings in code are the future origin only; no DNS change made |
 | Sitemap submission / indexation | Donray decision | Only after domain, gates, intros, SERP, and legal copy clear |
