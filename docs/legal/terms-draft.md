@@ -1,7 +1,14 @@
 # Terms draft for Donray review (Jan 2, 2027)
 
-Status: DRAFT ONLY. Not published to the site. Nothing here goes live
-until Donray approves the decisions marked below.
+Status: PUBLISHED Jan 2, 2027. Donray approved operator naming
+(Donray Williams, individual, New Jersey, no home address),
+dedicated email, and the $100 cap. Final text lives in
+`app/data/site.ts` (Terms trust page, effective January 2, 2027)
+with a truthful placeholder for contact@culdei.com, which is
+planned but not active yet. Mailbox activation plus the one-line
+placeholder swap remains a pre-launch blocker; legalCopy gate
+stays unsigned until then (docs/evidence/launch-gate-signoff.md).
+This file is kept as the decision record.
 
 Research: legal, PM, and designer agents. This is general research,
 not legal advice. A short New Jersey lawyer review before launch is
