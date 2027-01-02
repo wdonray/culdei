@@ -114,3 +114,19 @@ test("footer links reach version and analytics", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/analytics$/);
 });
+
+test("/sentry-test button is armed only with confirm and throws named error", async ({
+  page,
+}) => {
+  await page.goto("/sentry-test");
+  await expect(
+    page.getByRole("button", { name: "Throw test error" }),
+  ).toHaveCount(0);
+  await page.goto("/sentry-test?confirm=1");
+  const button = page.getByRole("button", { name: "Throw test error" });
+  await expect(button).toBeVisible();
+  const errorPromise = page.waitForEvent("pageerror");
+  await button.click();
+  const error = await errorPromise;
+  expect(error.message).toContain("CuldeiSentryTestError");
+});
