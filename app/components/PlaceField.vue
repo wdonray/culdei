@@ -78,6 +78,11 @@ function onInput(event: Event): void {
   const value = (event.target as HTMLInputElement).value;
   emit("update:modelValue", value);
   if (debounce) clearTimeout(debounce);
+  // Suggestions describe the previous text until the new fetch
+  // lands; never let an arrow key reopen that stale list.
+  suggestions.value = [];
+  open.value = false;
+  activeIndex.value = -1;
   const query = normalizePlaceInput(value);
   if (query.length < 2) {
     fetchSequence++;
@@ -103,8 +108,12 @@ function onKeydown(event: KeyboardEvent): void {
     } else if (open.value) {
       const delta = event.key === "ArrowDown" ? 1 : -1;
       activeIndex.value =
-        (activeIndex.value + delta + suggestions.value.length) %
-        suggestions.value.length;
+        activeIndex.value < 0
+          ? delta > 0
+            ? 0
+            : suggestions.value.length - 1
+          : (activeIndex.value + delta + suggestions.value.length) %
+            suggestions.value.length;
     } else {
       return;
     }

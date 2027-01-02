@@ -13,14 +13,16 @@ export function formatSignedMoney(cents: number, locale = "en-US"): string {
 }
 
 export function parseMoneyInput(value: string): number | null {
-  const normalized = value.replace(/[$,\s]/g, "");
-  if (!/^\d+(\.\d{0,2})?$/.test(normalized)) return null;
+  // Commas must be real thousands grouping: "3,50" is not $350.
+  const trimmed = value.trim().replace(/^\$/, "");
+  if (!/^(\d{1,3}(,\d{3})+|\d+)(\.\d{0,2})?$/.test(trimmed)) return null;
+  const normalized = trimmed.replace(/,/g, "");
   const dollars = Number(normalized);
   return Number.isFinite(dollars) ? Math.round(dollars * 100) : null;
 }
 
 export function parseRateInput(value: string): number | null {
-  const normalized = value.replace(/[%\s]/g, "");
+  const normalized = value.trim().replace(/%$/, "");
   if (!/^\d+(\.\d{1,3})?$/.test(normalized)) return null;
   const percent = Number(normalized);
   return Number.isFinite(percent) ? Math.round(percent * 100) : null;
