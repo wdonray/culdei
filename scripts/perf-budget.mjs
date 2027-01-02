@@ -21,7 +21,10 @@ const BUDGETS = {
   // Raised to 147,000 Jan 2, 2027 (#187): price tier selector in
   // the lazy result chunk plus methodology price-level copy;
   // trimmed first; measured 146,506.
-  totalJsGzip: 147_000,
+  // Raised to 152,000 Jan 2, 2027 (#143): compare places in its
+  // own lazy chunk loaded only after a result; card markup deduped
+  // first; measured 151,407. Largest (initial) chunk unchanged.
+  totalJsGzip: 152_000,
   largestJsGzip: 82_000,
   totalCssGzip: 22_000,
   // Every emitted font subset, raw woff2. Browsers download only

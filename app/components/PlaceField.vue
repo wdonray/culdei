@@ -19,8 +19,10 @@ const props = withDefaults(
     error: string;
     locating?: boolean;
     showLocate?: boolean;
+    idPrefix?: string;
+    label?: string;
   }>(),
-  { locating: false, showLocate: true },
+  { locating: false, showLocate: true, idPrefix: "place", label: "Place" },
 );
 
 const emit = defineEmits<{
@@ -38,7 +40,7 @@ let fetchSequence = 0;
 
 const activeId = computed(() =>
   open.value && activeIndex.value >= 0
-    ? `place-option-${activeIndex.value}`
+    ? `${props.idPrefix}-option-${activeIndex.value}`
     : undefined,
 );
 
@@ -163,21 +165,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="field place-field">
-    <label class="field-title" for="place">Place</label>
-    <span id="place-description" class="field-description">
+    <label class="field-title" :for="props.idPrefix">{{ props.label }}</label>
+    <span :id="`${props.idPrefix}-description`" class="field-description">
       City and state, or ZIP
     </span>
     <div class="input-wrap">
       <input
-        id="place"
+        :id="props.idPrefix"
         :class="{ 'has-locate': props.showLocate }"
         :value="props.modelValue"
         role="combobox"
         aria-autocomplete="list"
         :aria-expanded="open"
-        aria-controls="place-listbox"
+        :aria-controls="`${props.idPrefix}-listbox`"
         :aria-activedescendant="activeId"
-        aria-describedby="place-description place-message"
+        :aria-describedby="`${props.idPrefix}-description ${props.idPrefix}-message`"
         :aria-invalid="props.error ? 'true' : undefined"
         aria-required="true"
         autocomplete="off"
@@ -200,14 +202,14 @@ onBeforeUnmount(() => {
       </button>
       <div v-if="open" class="place-suggestions">
         <ul
-          id="place-listbox"
+          :id="`${props.idPrefix}-listbox`"
           class="place-suggestions-list"
           role="listbox"
           aria-label="Covered places"
         >
           <li
             v-for="(place, index) in suggestions"
-            :id="`place-option-${index}`"
+            :id="`${props.idPrefix}-option-${index}`"
             :key="place.id"
             class="place-option"
             :class="{ 'is-active': index === activeIndex }"
@@ -228,7 +230,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <p
-      id="place-message"
+      :id="`${props.idPrefix}-message`"
       class="field-message"
       :class="{ 'is-error': props.error }"
     >

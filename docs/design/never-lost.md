@@ -842,3 +842,27 @@ Review: full-page desktop and 390px screenshots, light and
 dark, Hamburg typical/lower/higher, your-price status, and a
 suppressed-tier place before merge; designer pass required,
 fail reverts. Hamburg typical golden numbers must not move.
+
+## Compare places (Jan 2, 2027, #143)
+
+Designer + PM artifact justification, before frontend work.
+Research and agent decision table: `docs/evidence/compare-places.md`.
+Donray chose compare first among future features.
+
+| Decision | Who | Why | Exact effect |
+| --- | --- | --- | --- |
+| Section below the single result, step eyebrow "3 · Compare places" | Designer/PM | The single verdict stays focal; compare is the optional next step, never a tab competing with Monthly/Cash/Nearby/Context | Heading "Compare places", one subhead naming same numbers, user order, no ranking |
+| Cards in user order, equal weight, no winner/highlight/delta | Designer/legal | Any cheapest marker is a ranking; equal columns keep the user's order as the only order | Grid 3/2/1 columns by width; 390px stacks in order, no sideways scroll; identical dl rows per card |
+| Origin card first, from the result on screen | PM | Figures identical to the single result by construction; no refetch, no drift | "Your result" tag on origin; added cards fetch the same calculate API with submitted inputs |
+| Add form is the same plain place field, one primary action | Designer | Reuse the learned pattern; ambiguous ZIP choice identical to step 1 | PlaceField with its own ids, "Add place" button, alphabetical choice list, no preselect |
+| Change swaps in place; remove and clear are quiet buttons | Designer | Order is the user's; swapping must not reshuffle | Change opens the add form bound to that slot; clear returns to origin-only; "Back to single result" scrolls and focuses the verdict heading |
+| Price basis and data mode named on every card | Legal | Your-price/tier/sample/county bases must never blend silently | Basis line per card; tier fallback says typical; sample says sample data |
+| Nearby rows gain "Add to compare" | PM/designer | The second place is already in hand there | Button per row, disabled as "In compare" when present or full; adding scrolls to compare and focuses its heading |
+| Share/print exclude entered amounts | Legal | Budget/cash privacy contract | Copy summary: places, costs, verdict words, basis only; print hides controls and the form |
+
+States: empty (origin only, prompt to add), pending per added card
+(reserved height, aria-busy), error per card with retry, duplicate
+and full explained in one status line, dirty numbers recompute on
+update. Review: full-page desktop and 390px screenshots, light and
+dark, two and three places, before merge; designer pass required,
+fail reverts. Hamburg golden numbers must not move.
