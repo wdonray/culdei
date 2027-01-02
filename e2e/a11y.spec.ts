@@ -19,7 +19,7 @@ const ROUTES = [
   "/places",
   "/places/hamburg-nj",
   "/guides",
-  "/guides/monthly-budget-versus-cash-to-close",
+  "/guides/monthly-budget-versus-cash-needed",
   "/guides/what-owning-cost-includes",
   "/guides/reading-a-place-page",
   "/methodology",

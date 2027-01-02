@@ -1,20 +1,26 @@
 <script setup lang="ts">
-import { PhMapPin, PhReceipt, PhWallet } from "~/components/icons";
+import {
+  PhArrowRight,
+  PhMapPin,
+  PhReceipt,
+  PhWallet,
+} from "~/components/icons";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { buildSeo, GUIDES } from "~/data/site";
 
 usePageSeo(
   buildSeo({
     path: "/guides",
-    title: "Guides | Culdei",
+    title: "Home buying cost guides | Culdei",
     description:
-      "Understand the cost before you tour: monthly budget versus cash, what owning cost includes, and how to read a place page.",
-    indexable: true,
+      "Plain-language guides to monthly home costs, cash needed to buy, and how Culdei estimates the cost of a place.",
+    // Held noindex until Donray launch decision (#142); flip with header.
+    indexable: false,
   }),
 );
 
 const GUIDE_ICONS: Record<string, typeof PhWallet> = {
-  "monthly-budget-versus-cash-to-close": PhWallet,
+  "monthly-budget-versus-cash-needed": PhWallet,
   "what-owning-cost-includes": PhReceipt,
   "reading-a-place-page": PhMapPin,
 };
@@ -22,14 +28,15 @@ const GUIDE_ICONS: Record<string, typeof PhWallet> = {
 
 <template>
   <PageShell>
-    <div class="doc-wrap">
+    <div class="doc-wrap guides-wrap">
       <p class="doc-eyebrow">Guides</p>
-      <h1 class="content-title">Understand the cost before you tour</h1>
+      <h1 class="content-title">Understand the monthly cost and cash needed</h1>
       <p class="lede">
-        Monthly cost, cash needed, and place pages, in plain language.
+        Start with monthly budget versus cash, then what owning cost includes,
+        then reading a place page.
       </p>
-      <ul class="guide-list">
-        <li v-for="guide in GUIDES" :key="guide.slug">
+      <ol class="guide-list">
+        <li v-for="(guide, index) in GUIDES" :key="guide.slug">
           <a class="guide-card" :href="guide.path">
             <span class="guide-icon" aria-hidden="true">
               <component
@@ -38,17 +45,25 @@ const GUIDE_ICONS: Record<string, typeof PhWallet> = {
               />
             </span>
             <span class="guide-card-copy">
-              <span class="guide-card-title">{{ guide.title }}</span>
-              <span class="guide-card-desc">{{ guide.description }}</span>
               <span class="guide-card-meta">
-                {{ guide.readMinutes }} min read
+                {{ index + 1 }} of {{ GUIDES.length }}
+                <template v-if="index === 0"> · Start here</template>
+                · {{ guide.readMinutes }} min read
               </span>
+              <h2 class="guide-card-title">{{ guide.title }}</h2>
+              <span class="guide-card-desc">{{ guide.description }}</span>
             </span>
+            <PhArrowRight
+              class="guide-card-arrow"
+              :size="20"
+              aria-hidden="true"
+            />
           </a>
         </li>
-      </ul>
+      </ol>
       <p class="content-cta">
-        <a class="primary-link" href="/">Check a place</a>
+        <span>Already know this?</span>
+        <a href="/">Check a place</a>
       </p>
     </div>
   </PageShell>

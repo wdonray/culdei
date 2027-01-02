@@ -108,10 +108,10 @@ test("trust and guide pages render with canonical metadata and axe clean", async
     ["/privacy", "Your money numbers stay yours"],
     ["/terms", "Terms of use, in short"],
     ["/disclaimer", "Estimates, not offers"],
-    ["/guides", "Understand the cost before you tour"],
+    ["/guides", "Understand the monthly cost and cash needed"],
     [
-      "/guides/monthly-budget-versus-cash-to-close",
-      "Monthly budget versus cash to close",
+      "/guides/monthly-budget-versus-cash-needed",
+      "Monthly budget versus cash needed to buy",
     ],
   ] as const) {
     await page.goto(path);
@@ -122,7 +122,7 @@ test("trust and guide pages render with canonical metadata and axe clean", async
     );
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
-      "index, follow",
+      path.startsWith("/guides") ? "noindex, follow" : "index, follow",
     );
   }
   const accessibility = await new AxeBuilder({ page }).analyze();
@@ -144,9 +144,7 @@ test("trust and guide pages render with canonical metadata and axe clean", async
   expect(Math.min(...tabRows)).toBeGreaterThanOrEqual(2);
   expect(Math.max(...tabRows) - Math.min(...tabRows)).toBeLessThanOrEqual(1);
   await page.goto("/guides");
-  await expect(page.getByText("4 min read")).toBeVisible();
-  await expect(page.getByText("5 min read")).toBeVisible();
-  await expect(page.getByText("3 min read")).toBeVisible();
+  await expect(page.getByText("2 min read")).toHaveCount(3);
 });
 
 test("sitemap excludes the sample place and robots shields the API", async ({

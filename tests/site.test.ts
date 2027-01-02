@@ -202,7 +202,21 @@ describe("trust and guide content", () => {
     for (const jargon of ["tool-only", "data gate", "sitemap", "thin page"]) {
       expect(readerCopy).not.toContain(jargon);
     }
-    expect(GUIDES.map((guide) => guide.readMinutes)).toEqual([4, 5, 3]);
+    for (const guide of GUIDES) {
+      const words = [
+        guide.title,
+        guide.description,
+        ...guide.sections.flatMap((section) => [
+          section.heading,
+          ...section.paragraphs,
+        ]),
+      ]
+        .join(" ")
+        .split(/\s+/)
+        .filter(Boolean).length;
+      expect(guide.readMinutes).toBe(Math.ceil(words / 200));
+      expect(guide.updated).toBe("January 2027");
+    }
   });
 
   it("keeps the static sitemap exactly in sync with the registry", () => {

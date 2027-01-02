@@ -787,3 +787,14 @@ where am I / what next in the same reserved message space:
   total bar uses the dark surface token instead of a cream slab,
   result-state frame is min-height so its action row cannot clip,
   and field messages wrap at 390px instead of truncating.
+
+## Guides audit justification (Jan 2, 2027)
+
+Designer, PM, marketing, and legal audited the guides together. Changes
+follow common documentation patterns: a numbered reading order with a
+start marker and trailing arrow on list cards, real heading outline,
+breadcrumb aligned to the same 760px content column as the prose
+measure, quiet byline with a real review month and honest read time
+(words divided by 200, rounded up), and one per-guide next action plus
+Next guide and All guides escapes at the end. Copy uses settled terms
+only: cash needed to buy, modeled value, survey range. No new claims.
