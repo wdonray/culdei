@@ -8,7 +8,7 @@ import {
   PhReceipt,
   PhShieldCheck,
 } from "~/components/icons";
-import type { CalculateResponse } from "#shared/contracts";
+import type { CalculateResponse, PriceTierId } from "#shared/contracts";
 import { freshnessLabel } from "#shared/freshness";
 import AxisBand from "~/components/AxisBand.vue";
 import NearbyCard from "~/components/NearbyCard.vue";
@@ -40,7 +40,11 @@ const props = withDefaults(
   }>(),
   { updated: false, submitted: false, dirty: false },
 );
-const emit = defineEmits<{ save: []; clear: [] }>();
+const emit = defineEmits<{
+  save: [];
+  clear: [];
+  tierChange: [tier: PriceTierId];
+}>();
 
 const includeUtilities = ref(false);
 const breakdownView = ref<"chart" | "table">("chart");
@@ -241,11 +245,63 @@ const priceLine = computed(() => {
   if (r.priceSource === "yours") {
     return `Your price: ${formatMoney(r.priceCents)}. For comparison, modeled median value of owner-occupied homes, all sizes and types: ${formatMoney(r.place.modeledPriceCents)}. Not a listing or median sale price.${range}`;
   }
+  if (r.dataMode === "real" && (r.priceTier ?? "typical") !== "typical") {
+    const name = r.priceTier === "lower" ? "Lower-priced" : "Higher-priced";
+    const quartile =
+      r.priceTier === "lower" ? "lower quartile" : "upper quartile";
+    return `${name} homes: modeled ${quartile} value of owner-occupied homes, all sizes and types: ${formatMoney(r.priceCents)}. Typical (median-priced) homes: ${formatMoney(r.place.modeledPriceCents)}. Not a listing or median sale price.${range}`;
+  }
   if (r.dataMode === "real") {
     return `Modeled median value of owner-occupied homes, all sizes and types: ${formatMoney(r.priceCents)}. Not a listing or median sale price. Homes that sell can cost more than this median.${range} Enter a price in Assumptions to check a specific home.`;
   }
   return `Sample modeled price: ${formatMoney(r.priceCents)}, not a listing.${range}`;
 });
+const activeTier = computed(() => props.result.priceTier ?? "typical");
+const tiers = computed(() =>
+  props.result.dataMode === "real"
+    ? (props.result.place.priceTiers ?? null)
+    : null,
+);
+const tierOptions = computed(() => {
+  const t = tiers.value;
+  if (!t) return [];
+  const rows = [
+    ["lower", "Lower", t.lowerCents],
+    ["typical", "Typical", props.result.place.modeledPriceCents],
+    ["higher", "Higher", t.higherCents],
+  ] as const;
+  return rows.map(([id, label, cents]) => ({
+    id,
+    label,
+    full:
+      id === "typical"
+        ? "Typical (median-priced) homes"
+        : `${label}-priced homes`,
+    cents,
+  }));
+});
+const tierHelper = computed(
+  () =>
+    ({
+      lower: "A quarter of owner homes here are valued below this. ",
+      higher: "A quarter of owner homes here are valued above this. ",
+      typical: "Typical is the median-priced home here. ",
+    })[activeTier.value] + "Price level is not size or bedrooms.",
+);
+function onTierKeydown(event: KeyboardEvent, index: number): void {
+  const delta =
+    event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+  if (!delta) return;
+  event.preventDefault();
+  const option =
+    tierOptions.value[(index + delta + 3) % tierOptions.value.length]!;
+  emit("tierChange", option.id);
+  requestAnimationFrame(() =>
+    document
+      .getElementById(`price-tier-${option.id}`)
+      ?.focus({ preventScroll: true }),
+  );
+}
 const equityLine = computed(() => {
   const r = props.result;
   const share =
@@ -312,10 +368,12 @@ const lenderRows = computed<BreakdownRow[]>(() => {
       note:
         props.result.priceSource === "yours"
           ? `Your price ${formatMoney(props.result.priceCents)}. Rate in assumptions.`
-          : props.result.place.priceRangeLowCents !== null &&
-              props.result.place.priceRangeHighCents !== null
-            ? `Modeled price ${formatMoney(props.result.priceCents)} (survey range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
-            : `Sample modeled price ${formatMoney(props.result.priceCents)}, not a listing. Rate in assumptions.`,
+          : activeTier.value !== "typical"
+            ? `${activeTier.value === "lower" ? "Lower-priced" : "Higher-priced"} homes modeled price ${formatMoney(props.result.priceCents)}. Rate in assumptions.`
+            : props.result.place.priceRangeLowCents !== null &&
+                props.result.place.priceRangeHighCents !== null
+              ? `Modeled price ${formatMoney(props.result.priceCents)} (survey range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
+              : `Sample modeled price ${formatMoney(props.result.priceCents)}, not a listing. Rate in assumptions.`,
       tone: "teal",
     },
     {
@@ -470,9 +528,13 @@ async function copySummary(): Promise<void> {
   // Share text excludes entered amounts: your price never rides
   // along, and a dirty copy names itself as the previous result.
   const sharePriceLine =
-    r.dataMode === "real"
-      ? `Modeled median value of owner-occupied homes, all sizes and types: ${formatMoney(r.place.modeledPriceCents)}. Not a listing or median sale price. Homes that sell can cost more.`
-      : `Sample modeled price: ${formatMoney(r.place.modeledPriceCents)}, not a listing.`;
+    r.dataMode === "real" &&
+    r.priceSource !== "yours" &&
+    (r.priceTier ?? "typical") !== "typical"
+      ? `${r.priceTier === "lower" ? "Lower-priced" : "Higher-priced"} homes modeled price: ${formatMoney(r.priceCents)} (typical median-priced homes: ${formatMoney(r.place.modeledPriceCents)}). Not a listing or median sale price. Homes that sell can cost more.`
+      : r.dataMode === "real"
+        ? `Modeled median value of owner-occupied homes, all sizes and types: ${formatMoney(r.place.modeledPriceCents)}. Not a listing or median sale price. Homes that sell can cost more.`
+        : `Sample modeled price: ${formatMoney(r.place.modeledPriceCents)}, not a listing.`;
   const text = [
     `${props.dirty ? "Previous result, numbers changed since. " : ""}${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
     `Total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities. ${sharePriceLine}`,
@@ -539,7 +601,37 @@ function clearSaved(): void {
       <span class="result-ready-dot" aria-hidden="true"></span>
     </p>
     <p class="place-line">{{ placeLine }}</p>
-    <p class="price-line">{{ priceLine }}</p>
+    <p class="price-line" :class="{ 'has-tiers': tiers }">{{ priceLine }}</p>
+    <div v-if="tiers && result.priceSource !== 'yours'" class="price-tier">
+      <span id="price-tier-label" class="price-tier-label">
+        Home price level
+      </span>
+      <div
+        class="segmented price-tier-control"
+        role="radiogroup"
+        aria-labelledby="price-tier-label"
+      >
+        <button
+          v-for="(option, index) in tierOptions"
+          :id="`price-tier-${option.id}`"
+          :key="option.id"
+          type="button"
+          role="radio"
+          :aria-checked="activeTier === option.id"
+          :aria-label="`${option.full}, modeled ${formatMoney(option.cents)}`"
+          :tabindex="activeTier === option.id ? 0 : -1"
+          :class="{ 'is-active': activeTier === option.id }"
+          @click="emit('tierChange', option.id)"
+          @keydown="onTierKeydown($event, index)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+      <p class="price-tier-helper">{{ tierHelper }}</p>
+    </div>
+    <p v-else-if="tiers" class="price-tier-status">
+      Using your price. Clear it in Assumptions to compare price levels.
+    </p>
     <h2
       id="verdict-heading"
       ref="verdictHeading"
@@ -1083,6 +1175,10 @@ function clearSaved(): void {
           {{ result.place.name }}, lowest monthly cost first.
           <template v-if="result.priceSource === 'yours'">
             Nearby places use modeled prices, not your price.
+          </template>
+          <template v-else-if="activeTier !== 'typical'">
+            Nearby places use typical modeled prices, not the
+            {{ activeTier }}-priced level above.
           </template>
         </p>
         <ul v-if="nearbyRows.length" id="nearby-list" class="nearby-list">

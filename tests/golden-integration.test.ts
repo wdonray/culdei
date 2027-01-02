@@ -571,7 +571,7 @@ describe("golden integration (#140)", () => {
       resolution: "uncovered",
       attribution: null,
       freshness: {
-        updatedAt: "2027-01-01",
+        updatedAt: "2027-01-02",
         vintages: ["Census ACS 2020-2024", "FHFA through 2025"],
       },
     });
@@ -605,11 +605,11 @@ describe("golden integration (#140)", () => {
         launchSet: read("launch-set-proposal.json"),
         assumptions: read("assumptions-evidence.json"),
       });
-      expect(items).toHaveLength(52_402);
+      expect(items).toHaveLength(52_404);
       expect(validateSeedItems(items)).toEqual([]);
       const byType = (type: string) =>
         items.filter((item) => item.itemType === type).length;
-      expect(byType("snapshot-manifest")).toBe(22);
+      expect(byType("snapshot-manifest")).toBe(24);
       expect(byType("place")).toBe(10_019);
       expect(byType("nearby")).toBe(7_579);
       expect(byType("zip-index")).toBe(33_791);

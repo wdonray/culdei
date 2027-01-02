@@ -5,7 +5,9 @@
  * table; runtime displays these values only when Dynamo is
  * configured, seeded, published, and fresh.
  *
- * Snapshot v3 (#123) adds the any-ZIP pool: 7,579 qualifying places
+ * Snapshot v4 (#187) adds gated modeled quartile tier prices
+ * (ACS B25076/B25078, both-or-none MOE gate) to place, county, and
+ * state records; v3 is the rollback. Snapshot v3 (#123) adds the any-ZIP pool: 7,579 qualifying places
  * (FUNCSTAT A+B+F; F consolidated-government balances keep featured
  * Indianapolis and Nashville covered), county/state fallback
  * records, one ZIP-resolution
@@ -32,8 +34,8 @@ import {
 import { qualityLabel } from "#shared/quality-label";
 import { freshnessFromManifests } from "#shared/freshness";
 
-export const EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v3";
-export const PREVIOUS_EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v2";
+export const EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-02-v4";
+export const PREVIOUS_EVIDENCE_SNAPSHOT_ID = "evidence-2027-01-01-v3";
 
 type PlaceTuple = [
   geoid: string,
@@ -55,6 +57,9 @@ type PlaceTuple = [
   insuranceLevel: string,
   monthlyUtilitiesCents: number,
   utilitiesLevel: string,
+  tierLowerCents?: number | null,
+  tierHigherCents?: number | null,
+  tierBand?: "indexable" | "tool-only" | null,
 ];
 type FallbackTuple = [
   fips: string,
@@ -72,6 +77,9 @@ type FallbackTuple = [
   insuranceLevel: string,
   monthlyUtilitiesCents: number,
   utilitiesLevel: string,
+  tierLowerCents?: number | null,
+  tierHigherCents?: number | null,
+  tierBand?: "indexable" | "tool-only" | null,
 ];
 type ZipTuple = [
   zip: string,
@@ -256,6 +264,10 @@ export function buildSeedItems(
       zip,
       geography: "place",
       modeledPriceCents: place[11],
+      priceTiers:
+        place[19] && place[20] && place[21]
+          ? { lowerCents: place[19], higherCents: place[20], band: place[21] }
+          : null,
       priceRangeLowCents: range.lowCents,
       priceRangeHighCents: range.highCents,
       dataMode: "real",
@@ -277,6 +289,10 @@ export function buildSeedItems(
       zip,
       geography,
       modeledPriceCents: row[7],
+      priceTiers:
+        row[15] && row[16] && row[17]
+          ? { lowerCents: row[15], higherCents: row[16], band: row[17] }
+          : null,
       priceRangeLowCents: range.lowCents,
       priceRangeHighCents: range.highCents,
       dataMode: "real",
@@ -306,6 +322,9 @@ export function buildSeedItems(
         monthlyUtilitiesCents: place[17],
         priceRangeLowCents: range.lowCents,
         priceRangeHighCents: range.highCents,
+        tierLowerCents: place[19] ?? null,
+        tierHigherCents: place[20] ?? null,
+        tierBand: place[21] ?? null,
         dataMode: "real",
         snapshotId,
         // MOE band alone is not launch indexation: every pool place
@@ -347,6 +366,9 @@ export function buildSeedItems(
           monthlyUtilitiesCents: row[13],
           priceRangeLowCents: range.lowCents,
           priceRangeHighCents: range.highCents,
+          tierLowerCents: row[15] ?? null,
+          tierHigherCents: row[16] ?? null,
+          tierBand: row[17] ?? null,
           dataMode: "real",
           snapshotId,
           eligibilityStatus: "tool-only",

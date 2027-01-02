@@ -820,3 +820,25 @@ Review: full-page desktop and 390px screenshots, light and dark,
 of the Hamburg result, Hamburg place page, and Places page before
 merge; designer pass required, fail reverts. Hamburg golden
 numbers must not move.
+
+## Price tier selector (Jan 2, 2027, #187)
+
+Designer + PM artifact justification, before frontend work.
+Research: `docs/evidence/price-tiers-ux.md` (88.6% pool
+coverage, quartile backtest median absolute drift about 5%).
+Donray reclassified tiers as a verdict-changing user scenario.
+
+| Decision | Who | Why | Exact effect |
+| --- | --- | --- | --- |
+| Segmented control in the result provenance slot, between the price line and the headline | Designer/PM | The user just read what typical means; the scenario choice belongs next to that basis, not on the entry form and not buried in Assumptions | Label "Home price level", three equal segments Lower / Typical / Higher, 44px, radiogroup semantics, arrow keys, selected state not color alone |
+| Default Typical; switching recomputes in place | PM | Typical is the published answer; a tier is an explicit what-if | No scroll, no focus move, verdict/monthly/cash update, price line and preview name the tier |
+| Helper line under the control, reserved height | Designer/legal | Quartile meaning and the not-size warning must sit at point of use without shifting layout | One line: quartile meaning for the selected tier plus "Price level is not size or bedrooms." |
+| Your price replaces the control with a status line in the same slot | Designer | Mutual exclusion must never be silent | "Using your price. Clear it in Assumptions to compare price levels." |
+| No control when tiers are unavailable or sample data | PM/legal | Suppression is honest; an apology or disabled control invites distrust | Typical result renders exactly as before |
+| Nearby discloses typical basis when origin tier is non-typical | Legal | Rows must not inherit a scenario they did not use | Nearby subhead adds the disclosure sentence |
+| Share and print name the tier | Legal/PM | A shared Lower verdict must not pose as typical | Copy summary and printed price line carry the tier basis |
+
+Review: full-page desktop and 390px screenshots, light and
+dark, Hamburg typical/lower/higher, your-price status, and a
+suppressed-tier place before merge; designer pass required,
+fail reverts. Hamburg typical golden numbers must not move.

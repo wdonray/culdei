@@ -9,6 +9,7 @@ import type {
   CalculateRequest,
   CalculateResponse,
   PlaceSearchResponse,
+  PriceTierId,
 } from "#shared/contracts";
 import {
   formatMoney,
@@ -93,6 +94,7 @@ const rateInput = ref("7.21");
 const utilitiesInput = ref("");
 const hoaInput = ref("");
 const priceInput = ref("");
+const priceTier = ref<PriceTierId>("typical");
 const errors = reactive({ place: "", budget: "", cash: "" });
 const statusOverride = ref("");
 const pending = ref(false);
@@ -139,6 +141,7 @@ const currentRequest = computed<CalculateRequest | null>(() => {
     utilitiesCents,
     hoaCents,
     priceCents,
+    priceTier: priceCents ? "typical" : priceTier.value,
   };
 });
 function sameRequest(
@@ -334,6 +337,7 @@ function clearSaved(): void {
   placeInput.value = "";
   budgetInput.value = "";
   cashInput.value = "";
+  priceTier.value = "typical";
   resolvedPlace.value = null;
   errors.place = "";
   errors.budget = "";
@@ -348,8 +352,20 @@ function clearSaved(): void {
 }
 
 function onPlaceSelect(place: PlaceOption): void {
+  // A tier scenario belongs to the place it was picked for; a new
+  // place starts at Typical so its verdict is the published basis.
+  if (resolvedPlace.value?.id !== place.id) priceTier.value = "typical";
   resolvedPlace.value = place;
   errors.place = "";
+}
+
+function onTierChange(tier: PriceTierId): void {
+  if (tier === priceTier.value && result.value?.priceTier === tier) return;
+  priceTier.value = tier;
+  track("price_tier", { tier });
+  // Recompute in place: no scroll, no focus move, headline updates
+  // under the control the user just pressed.
+  void submit(false);
 }
 
 function placeMatchesResolved(input: string): boolean {
@@ -517,6 +533,7 @@ function validate(placeOutcome: PlaceOutcome): CalculateRequest | null {
     utilitiesCents,
     hoaCents,
     priceCents,
+    priceTier: priceCents ? "typical" : priceTier.value,
   };
 }
 
@@ -623,6 +640,9 @@ function applyAssumptions(values: {
   utilitiesInput.value = values.utilities;
   hoaInput.value = values.hoa;
   priceInput.value = values.price;
+  // Your price and a tier are mutually exclusive; entering a price
+  // returns the scenario to Typical and the result says so.
+  if (values.price.trim()) priceTier.value = "typical";
   void submit(false);
 }
 </script>
@@ -661,6 +681,11 @@ function applyAssumptions(values: {
             <p class="sample-preview-eyebrow">
               Your preview<template v-if="result.priceSource === 'yours'">
                 · your price {{ formatMoney(result.priceCents) }}</template
+              ><template
+                v-else-if="(result.priceTier ?? 'typical') !== 'typical'"
+              >
+                · {{ result.priceTier }}-priced homes
+                {{ formatMoney(result.priceCents) }}</template
               >
             </p>
             <dl>
@@ -814,6 +839,7 @@ function applyAssumptions(values: {
       :aria-busy="pending ? 'true' : undefined"
       @save="saveInputs"
       @clear="clearSaved"
+      @tier-change="onTierChange"
     >
       <template #assumptions>
         <AssumptionDrawer

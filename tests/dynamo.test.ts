@@ -37,6 +37,9 @@ function storedPlace(overrides: Partial<StoredPlace> = {}): StoredPlace {
     geography: "place",
     relativeMoeBps: null,
     monthlyUtilitiesCents: null,
+    tierLowerCents: null,
+    tierHigherCents: null,
+    tierBand: null,
     ...overrides,
   };
 }
@@ -390,9 +393,9 @@ describe("evidence seed items and item sizes", () => {
     expect(byType("geo-index")).toBe(728);
     expect(byType("launch-membership")).toBe(31);
     expect(byType("assumption")).toBeGreaterThanOrEqual(6);
-    // 7 launch + 15 pool origins (incl. transcribed R-CPI/trash/internet).
-    expect(byType("snapshot-manifest")).toBe(22);
-    expect(items).toHaveLength(52_402);
+    // 7 launch + 17 pool origins (incl. transcribed R-CPI/trash/internet).
+    expect(byType("snapshot-manifest")).toBe(24);
+    expect(items).toHaveLength(52_404);
     expect(items.every((item) => item.pk.includes(EVIDENCE_SNAPSHOT_ID))).toBe(
       true,
     );

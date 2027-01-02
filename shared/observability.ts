@@ -61,6 +61,7 @@ export const ANALYTICS_EVENTS = {
     cash_band: ["ready", "close", "a-ways-off"],
   },
   result_tab: { tab: ["breakdown", "cash-needed", "places", "sources"] },
+  price_tier: { tier: ["lower", "typical", "higher"] },
   share_action: {
     action: ["copy_summary", "save_device", "clear_saved"],
     outcome: ["success", "failure"],
