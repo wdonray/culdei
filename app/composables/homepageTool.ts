@@ -147,5 +147,5 @@ export function roundCoordinate(value: number): number {
 export function locationErrorMessage(code: number): string {
   if (code === 1) return "Location is off. Type your place instead.";
   if (code === 3) return "Location timed out. Type your place instead.";
-  return "Location is unavailable. Type your place instead.";
+  return "Location unavailable. Type a place instead.";
 }

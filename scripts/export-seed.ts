@@ -71,7 +71,35 @@ export function validateSeedItems(items: readonly DynamoItem[]): string[] {
   const manifests = items.filter(
     (item) => item.itemType === "snapshot-manifest",
   );
-  if (manifests.length === 0) issues.push("no snapshot manifests");
+  if (manifests.length !== 7)
+    issues.push(`expected 7 manifests, got ${manifests.length}`);
+  const launch = items.filter((item) => item.itemType === "launch-membership");
+  if (launch.length !== 31)
+    issues.push(`expected 31 launch memberships, got ${launch.length}`);
+  const assumptions = items.filter((item) => item.itemType === "assumption");
+  if (assumptions.length !== 6)
+    issues.push(`expected 6 assumptions, got ${assumptions.length}`);
+  const indexable = places.filter(
+    (item) => item.eligibilityStatus === "indexable",
+  );
+  if (indexable.length !== 31)
+    issues.push(`expected 31 indexable-band places, got ${indexable.length}`);
+  if (hamburg?.eligibilityStatus !== "tool-only")
+    issues.push("hamburg-nj must stay tool-only");
+  for (const place of places) {
+    if (typeof place.monthlyUtilitiesCents !== "number")
+      issues.push(`utilities missing for ${String(place.placeId)}`);
+    if (
+      typeof place.priceRangeLowCents !== "number" ||
+      typeof place.modeledPriceCents !== "number" ||
+      typeof place.priceRangeHighCents !== "number" ||
+      !(
+        place.priceRangeLowCents < place.modeledPriceCents &&
+        place.modeledPriceCents < place.priceRangeHighCents
+      )
+    )
+      issues.push(`price range invalid for ${String(place.placeId)}`);
+  }
   // Nearby expansion (#128): every origin ships a candidate pool
   // beyond the displayed top five, and Hamburg (radius 25) must
   // carry farther-annulus rows or the farther tier cannot render.

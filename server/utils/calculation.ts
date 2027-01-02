@@ -178,6 +178,7 @@ export function calculatePlace(
         request,
         utilities.cents,
         result.loanCents,
+        utilities.source,
       ),
     },
     nearby,
@@ -359,6 +360,7 @@ function assumptionRegistry(
   request: CalculateRequest,
   utilitiesCents: number,
   loanCents: number,
+  utilitiesSource: string,
 ): AssumptionEntry[] {
   const real = place.dataMode === "real";
   const seed = {
@@ -461,11 +463,22 @@ function assumptionRegistry(
       valueBps: null,
       sourceLabel: utilitiesEntered
         ? "Amount you entered"
-        : real
-          ? "ACS utilities basket estimate, editable"
-          : SAMPLE_SEED_SOURCE_LABEL,
-      sourceDate: real ? "2027-01-01" : SAMPLE_SEED_SOURCE_DATE,
-      confidence: utilitiesEntered ? "high" : real ? "medium" : "low",
+        : real && utilitiesSource === "built-in-default"
+          ? "Built-in planning default, editable. Not place data"
+          : real
+            ? "ACS utilities basket estimate, editable"
+            : SAMPLE_SEED_SOURCE_LABEL,
+      sourceDate:
+        real && utilitiesSource !== "built-in-default"
+          ? "2027-01-01"
+          : SAMPLE_SEED_SOURCE_DATE,
+      confidence: utilitiesEntered
+        ? "high"
+        : utilitiesSource === "built-in-default"
+          ? "low"
+          : real
+            ? "medium"
+            : "low",
       editable: true,
     },
     {

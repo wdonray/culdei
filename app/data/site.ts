@@ -162,6 +162,12 @@ export function placeShareText(input: {
   return [
     `${input.name}, ${input.state} example: ${input.monthlyLabel} a month before utilities. Minimum cash to buy: ${input.minimumCashLabel}.`,
     source,
+    ...(input.dataMode === "real"
+      ? [
+          "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
+          "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
+        ]
+      : []),
     `See if it fits your budget and cash: ${SITE_ORIGIN}/places/${input.slug}`,
     "Education only, not financial advice or loan approval.",
   ].join("\n");

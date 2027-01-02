@@ -141,6 +141,11 @@ export function buildSeedItems(
     snapshots.nearby.origins.map((origin) => [origin.geoid, origin.placeId]),
   );
 
+  const proposedIds = new Set(
+    snapshots.launchSet.ranking
+      .filter((entry) => entry.disposition === "proposed")
+      .map((entry) => entry.placeId),
+  );
   for (const origin of snapshots.nearby.origins) {
     const range = priceRange(
       origin.acsMedianCents,
@@ -170,8 +175,12 @@ export function buildSeedItems(
         priceRangeHighCents: range.highCents,
         dataMode: "real",
         snapshotId,
+        // MOE band alone is not launch indexation: Hamburg and
+        // reserves stay tool-only until every launch gate passes.
         eligibilityStatus:
-          origin.relativeMoeBps <= 1500 ? "indexable" : "tool-only",
+          proposedIds.has(origin.placeId) && origin.relativeMoeBps <= 1500
+            ? "indexable"
+            : "tool-only",
         geography: "place",
         relativeMoeBps: origin.relativeMoeBps,
         geoid: origin.geoid,

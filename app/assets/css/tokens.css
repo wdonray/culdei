@@ -165,8 +165,9 @@
   --cta-h-mobile: 78px;
   --cta-pad-y: 12px;
   --cta-pad-x: 22px;
-  --under-cta-mt: 12px;
-  --status-min-h: 42px;
+  --under-cta-mt: 8px;
+  --status-min-h: 21px;
+  --clear-slot-w: 152px;
   --axis-mt: 26px;
   --band-h: 46px;
   --band-gap: 5px;
@@ -355,5 +356,29 @@
     --shadow-tool: 0 12px 32px rgb(0 0 0 / 28%);
     --shadow-tabs-stuck: 0 12px 24px -16px rgb(0 0 0 / 55%);
     --shadow-drawer: 0 12px 32px rgb(0 0 0 / 28%);
+  }
+}
+
+@media print {
+  :root,
+  :root[data-appearance="dark"] {
+    color-scheme: light;
+    --color-paper: #ffffff;
+    --color-card: #ffffff;
+    --color-input-bg: #ffffff;
+    --color-nearby-bg: #ffffff;
+    --color-ink: #17201c;
+    --color-secondary: #33413a;
+    --color-body-copy: #33413a;
+    --color-muted: #52615a;
+    --color-muted-alt: #52615a;
+    --color-line: #c9d2cc;
+    --color-line-strong: #8a9a91;
+    --color-teal-dark: #14594c;
+    --color-clay-strong: #8a3b1e;
+    --color-error: #8a3b1e;
+    --color-teal-soft: #eef5f2;
+    --color-clay-soft: #fbf0ea;
+    --color-sand-soft: #f5f4ee;
   }
 }

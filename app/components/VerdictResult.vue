@@ -464,9 +464,15 @@ const taxShare = computed(() =>
 
 async function copySummary(): Promise<void> {
   const r = props.result;
+  // Share text excludes entered amounts: your price never rides
+  // along, and a dirty copy names itself as the previous result.
+  const sharePriceLine =
+    r.dataMode === "real"
+      ? `Median-priced owner home, all sizes and types: ${formatMoney(r.place.modeledPriceCents)} modeled, not a listing.`
+      : `Sample modeled price: ${formatMoney(r.place.modeledPriceCents)}, not a listing.`;
   const text = [
-    `${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
-    `Total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities. ${priceLine.value}`,
+    `${props.dirty ? "Previous result, numbers changed since. " : ""}${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
+    `Total cost: ${formatMoney(r.owningMonthlyCents)} a month before utilities. ${sharePriceLine}`,
     r.dataMode === "real"
       ? `Modeled estimate from ACS 2020-2024 and FHFA county HPI through 2025. ${r.attribution.join(" ")}`
       : `Sample data. Modeled estimate, ${r.assumptions.sourceDate}. ${r.assumptions.sourceLabel}.`,
@@ -1121,7 +1127,13 @@ function clearSaved(): void {
           type="button"
           class="ghost-button nearby-less"
           aria-expanded="true"
-          :aria-controls="showFarther ? 'farther-list' : 'nearby-list'"
+          :aria-controls="
+            showFarther && showAllNearby
+              ? 'nearby-list farther-list'
+              : showFarther
+                ? 'farther-list'
+                : 'nearby-list'
+          "
           @click="collapseNearby"
         >
           Show fewer places
