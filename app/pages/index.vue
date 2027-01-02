@@ -5,7 +5,11 @@ import {
   PhCheckCircle,
   PhHouse,
 } from "@phosphor-icons/vue";
-import type { CalculateRequest, CalculateResponse } from "#shared/contracts";
+import type {
+  CalculateRequest,
+  CalculateResponse,
+  PlaceSearchResponse,
+} from "#shared/contracts";
 import {
   formatMoney,
   parseMoneyInput,
@@ -25,7 +29,7 @@ import {
   normalizePlaceInput,
   parseSavedInputs,
   placeLabel,
-  resolvePlaceMatches,
+  resolutionFromSearch,
   roundCoordinate,
   type PlaceOption,
 } from "~/composables/homepageTool";
@@ -76,8 +80,9 @@ usePageSeo(
 const placeInput = ref("");
 const resolvedPlace = ref<PlaceOption | null>(null);
 const placeField = ref<{
-  openWith: (matches: PlaceOption[]) => void;
+  openWith: (matches: PlaceOption[], attribution?: string) => void;
   close: () => void;
+  setAttribution: (attribution: string) => void;
 } | null>(null);
 const locating = ref(false);
 const hasSaved = ref(false);
@@ -239,9 +244,23 @@ onMounted(() => {
   // Budget and cash stay empty; nothing submits or saves until
   // the user enters numbers and presses the button.
   const queryPlace = useRoute().query.place;
+  const queryPlaceId = useRoute().query.placeId;
   if (typeof queryPlace === "string" && queryPlace.trim()) {
     keepStatusOnNextInputChange = true;
     placeInput.value = queryPlace.slice(0, 80);
+    // County/state estimate handoff from Places carries the record
+    // id, since its label is not a city search string (#123).
+    if (
+      typeof queryPlaceId === "string" &&
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(queryPlaceId)
+    ) {
+      resolvedPlace.value = {
+        id: queryPlaceId,
+        name: placeInput.value,
+        state: "",
+        zip: "",
+      };
+    }
     statusOverride.value = `${placeInput.value} is ready. Enter your budget and cash.`;
     document.getElementById("budget")?.focus();
     return;
@@ -351,29 +370,37 @@ async function resolvePlaceInput(): Promise<PlaceOutcome> {
   try {
     const input = normalizePlaceInput(placeInput.value);
     // Search by full entry, then by name part: sample-mode search
-    // matches names/ZIPs, not "City, ST" strings.
-    const queries = [input, input.split(",")[0]?.trim() ?? ""].filter(
-      (q, i, all) => q && all.indexOf(q) === i,
-    );
-    let places: PlaceOption[] = [];
+    // matches names/ZIPs, not "City, ST" strings. A ZIP is one
+    // exact query returning every candidate (#123).
+    const queries = /^\d{5}$/.test(input)
+      ? [input]
+      : [input, input.split(",")[0]?.trim() ?? ""].filter(
+          (q, i, all) => q && all.indexOf(q) === i,
+        );
+    let response: PlaceSearchResponse | null = null;
     for (const q of queries) {
-      const response = await $fetch<{ places: PlaceOption[] }>("/api/places", {
+      response = await $fetch<PlaceSearchResponse>("/api/places", {
         query: { q },
       });
-      places = response.places;
-      if (places.length) break;
+      if (response.places.length) break;
     }
-    const resolution = resolvePlaceMatches(input, places);
+    if (!response) return "uncovered";
+    placeField.value?.setAttribution(response.attribution ?? "");
+    const resolution = resolutionFromSearch(input, response);
     if (resolution.kind === "resolved") {
       resolvedPlace.value = resolution.place;
       return "resolved";
     }
     if (resolution.kind === "ambiguous") {
-      // Same name, several states: let the user choose from the
-      // listbox instead of guessing or erroring generically.
-      placeField.value?.openWith(resolution.matches);
+      // ZIP spans places, or same name in several states: the user
+      // chooses from the alphabetical list; nothing is preselected.
+      placeField.value?.openWith(
+        resolution.matches,
+        response.attribution ?? "",
+      );
       return "ambiguous";
     }
+    if (resolution.kind === "failed") return "failed";
     return "uncovered";
   } catch {
     // A failed check is not "not covered": wording tells the user
@@ -451,15 +478,20 @@ function validate(placeOutcome: PlaceOutcome): CalculateRequest | null {
     ? parseMoneyInput(priceInput.value)
     : null;
 
+  const normalizedPlace = normalizePlaceInput(placeInput.value);
   errors.place = placeId
     ? ""
     : placeOutcome === "ambiguous"
-      ? `Choose which ${normalizePlaceInput(placeInput.value).split(",")[0]}.`
+      ? /^\d{5}$/.test(normalizedPlace)
+        ? `Choose a place in ${normalizedPlace}.`
+        : `Choose which ${normalizedPlace.split(",")[0]}.`
       : placeOutcome === "failed"
         ? "We could not check that place. Try again."
         : placeInput.value.trim()
-          ? "That place is not covered yet."
-          : "Enter a city and state, like Phoenix, AZ.";
+          ? /^\d{5}$/.test(normalizedPlace)
+            ? "That ZIP is not covered yet."
+            : "That place is not covered yet."
+          : "Enter a city and state, or ZIP.";
   errors.budget = budgetError(budgetInput.value);
   errors.cash = cashError(cashInput.value);
 

@@ -338,7 +338,7 @@ describe("evidence seed items and item sizes", () => {
   const read = (name: string) =>
     JSON.parse(readFileSync(join(process.cwd(), "data", name), "utf8"));
   const items = buildSeedItems({
-    nearby: read("nearby-evidence.json"),
+    pool: read("pool-evidence.json"),
     launchEvidence: read("launch-evidence-snapshot.json"),
     launchSet: read("launch-set-proposal.json"),
     assumptions: read("assumptions-evidence.json"),
@@ -347,11 +347,18 @@ describe("evidence seed items and item sizes", () => {
   it("builds places, nearby, launch, assumptions, manifests", () => {
     const byType = (type: string) =>
       items.filter((item) => item.itemType === type).length;
-    expect(byType("place")).toBe(45);
-    expect(byType("nearby")).toBe(45);
+    // Seed v3 (#123): pool + county/state fallback place records,
+    // one ZIP item per ZCTA, summary/name/geo index shards.
+    expect(byType("place")).toBe(10_019);
+    expect(byType("nearby")).toBe(7_579);
+    expect(byType("zip-index")).toBe(33_791);
+    expect(byType("coverage-summary")).toBe(1);
+    expect(byType("name-index")).toBe(225);
+    expect(byType("geo-index")).toBe(728);
     expect(byType("launch-membership")).toBe(31);
     expect(byType("assumption")).toBeGreaterThanOrEqual(6);
-    expect(byType("snapshot-manifest")).toBeGreaterThanOrEqual(7);
+    expect(byType("snapshot-manifest")).toBe(19);
+    expect(items).toHaveLength(52_399);
     expect(items.every((item) => item.pk.includes(EVIDENCE_SNAPSHOT_ID))).toBe(
       true,
     );
@@ -372,17 +379,21 @@ describe("evidence seed items and item sizes", () => {
     ).toBe(true);
   });
 
-  it("keeps every real item far under the 400 KB limit", () => {
-    const sizes = items.map(estimateItemBytes);
-    const max = Math.max(...sizes);
-    expect(max).toBeLessThan(MAX_ITEM_BYTES / 20);
-    const placeSizes = items
-      .filter((item) => item.itemType === "place")
-      .map(estimateItemBytes);
-    const avgPlace =
-      placeSizes.reduce((sum, n) => sum + n, 0) / placeSizes.length;
-    expect(avgPlace).toBeLessThan(1024);
-  });
+  it(
+    "keeps every real item far under the 400 KB limit",
+    { timeout: 60_000 },
+    () => {
+      const sizes = items.map(estimateItemBytes);
+      const max = Math.max(...sizes);
+      expect(max).toBeLessThan(MAX_ITEM_BYTES / 20);
+      const placeSizes = items
+        .filter((item) => item.itemType === "place")
+        .map(estimateItemBytes);
+      const avgPlace =
+        placeSizes.reduce((sum, n) => sum + n, 0) / placeSizes.length;
+      expect(avgPlace).toBeLessThan(1024);
+    },
+  );
 
   it("cost model stays under $5/month at launch and spike traffic", () => {
     const launch = estimateMonthlyCost({

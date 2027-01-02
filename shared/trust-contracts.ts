@@ -185,6 +185,21 @@ export const ATTRIBUTION_CONTRACTS: readonly AttributionContract[] = [
     reviewedAt: "2027-01-01",
   },
   {
+    sourceId: "census-zcta-relationship",
+    displayName: "U.S. Census Bureau, 2020 ZCTA relationship files",
+    allowsStorage: true,
+    allowsDisplay: true,
+    attributionRequired: true,
+    attributionText:
+      "ZIP matching uses Census 2020 ZCTA relationship files. " +
+      "ZCTAs approximate ZIP areas and are not USPS ZIPs. Derived " +
+      "matching is by Culdei and is not endorsed or certified by " +
+      "the Census Bureau.",
+    vintageLabel: "Census 2020 ZCTA relationship files",
+    rendering: "next-to-figure",
+    reviewedAt: "2027-01-01",
+  },
+  {
     sourceId: "bls-r-cpi-u-rs",
     displayName: "Bureau of Labor Statistics, R-CPI-U-RS",
     allowsStorage: true,

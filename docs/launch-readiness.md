@@ -19,9 +19,9 @@ only Donray can clear it.
 | Real ACS/FHFA data live on preview | Done | `/api/health` reported `dataMode: live` Jan 1; Hamburg modelled $336,153, owning $3,483.49, attribution present (#140/#141) |
 | Sample fallback labeled, never passed off as real | Done | Runtime fallback on unconfigured, unreachable, unpublished, or stale data; tests pin labels (#140, #131) |
 | Evidence refresh with hash/schema/license/staleness checks | Done | `npm run data:verify` / `data:refresh`; anomalies need human acceptance (#122) |
-| Data freeze for launch | Blocked | Freeze a named snapshot only after coverage and held-out gates below; current pointer is `evidence-2027-01-01-v2` |
+| Data freeze for launch | Blocked | Freeze a named snapshot only after coverage and held-out gates below; current pointer is `evidence-2027-01-01-v2`; v3 export built, reseed pending |
 | Held-out sale-price validation | Blocked | Backtest is against a later ACS estimate, a method check only; no accuracy claim until sale-price validation exists (#118/#123) |
-| Any-ZIP coverage | Blocked | Only 45 places searchable; ZIP 70506 returns no places on the live preview. Seed the qualifying pool and wire the Census ZCTA crosswalk (#123) |
+| Any-ZIP coverage | Blocked (reseed pending) | Code and seed v3 built (#123): 7,579 pool places; of 33,791 ZCTAs, 8,755 single, 4,063 choice, 17,671 county, 2,373 state, 929 uncovered; ZIP 70506 offers Lafayette + Scott. Live preview still serves v2 45-place coverage until the parent CloudShell reseed publishes v3 (runbook). Held-out validation above still blocks accuracy claims |
 | Automated R-CPI-U-RS retrieval | Blocked | Lawful automated route not found; transcribed constants with CPI-U cross-check, manual cadence to ratify (#122) |
 | Closing-cost state citations | Blocked | 250 bps all-in stands; state adders need decomposition and remaining citations (#118/#124) |
 | NAIC / Freddie Mac stored values | Done (excluded) | NAIC never stored or displayed; Freddie rate link-only, editable estimate shown (#124/#130) |

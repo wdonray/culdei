@@ -21,6 +21,7 @@ import {
   type DynamoItem,
   type DynamoTransport,
   type PutCondition,
+  type QueryOptions,
 } from "./dynamo";
 
 export interface DynamoHttpConfig {
@@ -233,19 +234,31 @@ export class DynamoHttpTransport implements DynamoTransport {
 
   private async queryAll(
     payload: Record<string, unknown>,
+    options: QueryOptions = {},
   ): Promise<DynamoItem[]> {
     const items: DynamoItem[] = [];
-    let startKey: unknown;
+    let startKey: unknown = options.startKey
+      ? Object.fromEntries(
+          Object.entries(options.startKey).map(([key, value]) => [
+            key,
+            { S: value },
+          ]),
+        )
+      : undefined;
     const seenKeys = new Set<string>();
     do {
       const result = await this.call("Query", {
         ...payload,
+        ...(options.limit ? { Limit: options.limit } : {}),
         ...(startKey ? { ExclusiveStartKey: startKey } : {}),
       });
       for (const raw of (result.Items as Record<string, AttributeValue>[]) ??
         []) {
         items.push(unmarshalItem(raw));
       }
+      // A capped query stops at the cap: pagination beyond it is
+      // the caller's explicit next page, never a silent full scan.
+      if (options.limit && items.length >= options.limit) break;
       startKey = result.LastEvaluatedKey;
       if (startKey) {
         const fingerprint = JSON.stringify(startKey);
@@ -258,38 +271,49 @@ export class DynamoHttpTransport implements DynamoTransport {
     return items;
   }
 
-  async query(pk: string, skPrefix = ""): Promise<DynamoItem[]> {
-    return this.queryAll({
-      TableName: this.tableName,
-      KeyConditionExpression: skPrefix
-        ? "pk = :pk AND begins_with(sk, :sk)"
-        : "pk = :pk",
-      ExpressionAttributeValues: {
-        ":pk": { S: pk },
-        ...(skPrefix ? { ":sk": { S: skPrefix } } : {}),
+  async query(
+    pk: string,
+    skPrefix = "",
+    options: QueryOptions = {},
+  ): Promise<DynamoItem[]> {
+    return this.queryAll(
+      {
+        TableName: this.tableName,
+        KeyConditionExpression: skPrefix
+          ? "pk = :pk AND begins_with(sk, :sk)"
+          : "pk = :pk",
+        ExpressionAttributeValues: {
+          ":pk": { S: pk },
+          ...(skPrefix ? { ":sk": { S: skPrefix } } : {}),
+        },
+        ConsistentRead: true,
       },
-      ConsistentRead: true,
-    });
+      options,
+    );
   }
 
   async queryIndex(
     indexName: string,
     indexPk: string,
     indexSkPrefix = "",
+    options: QueryOptions = {},
   ): Promise<DynamoItem[]> {
     const pkField = indexName === ZIP_INDEX_NAME ? "gsi1pk" : "gsi2pk";
     const skField = indexName === ZIP_INDEX_NAME ? "gsi1sk" : "gsi2sk";
-    return this.queryAll({
-      TableName: this.tableName,
-      IndexName: indexName,
-      KeyConditionExpression: indexSkPrefix
-        ? `${pkField} = :pk AND begins_with(${skField}, :sk)`
-        : `${pkField} = :pk`,
-      ExpressionAttributeValues: {
-        ":pk": { S: indexPk },
-        ...(indexSkPrefix ? { ":sk": { S: indexSkPrefix } } : {}),
+    return this.queryAll(
+      {
+        TableName: this.tableName,
+        IndexName: indexName,
+        KeyConditionExpression: indexSkPrefix
+          ? `${pkField} = :pk AND begins_with(${skField}, :sk)`
+          : `${pkField} = :pk`,
+        ExpressionAttributeValues: {
+          ":pk": { S: indexPk },
+          ...(indexSkPrefix ? { ":sk": { S: indexSkPrefix } } : {}),
+        },
       },
-    });
+      options,
+    );
   }
 
   /**

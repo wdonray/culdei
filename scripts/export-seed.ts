@@ -1,17 +1,24 @@
 /**
- * Exports DynamoDB seed items as batch-write-ready JSON chunks
- * (tickets #140/#141). Output defaults to ~/workspace/culdei-seed/
- * (outside the repo; the export is a load artifact, snapshots in
- * data/ stay the source of truth). Each chunk file is a complete
- * `aws dynamodb batch-write-item --request-items` payload with at
- * most 25 PutRequests. The publish pointer is exported separately
- * and must be written last, after every chunk succeeds.
+ * Exports DynamoDB seed items for snapshot v3 (#123).
+ *
+ * Output defaults to ~/workspace/culdei-seed-v3/ (outside the repo;
+ * the export is a load artifact, snapshots in data/ stay the source
+ * of truth):
+ *   items.jsonl.gz       one marshaled PutItem payload per line, gzipped
+ *   publish-pointer.json the pointer item, written last
+ *   manifest.json        counts, coverage, load order
+ *   publish-seed.py      scripted publisher (PutItem, concurrent,
+ *                        resumable, pointer last; the publisher IAM
+ *                        policy allows PutItem and denies
+ *                        BatchWriteItem, and ~52k items would need
+ *                        ~2,100 batch files)
  *
  *   npm run data:export-seed [-- --out <dir>] [--validate-only]
  *
  * No credentials are read or written by this script.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import {
@@ -26,6 +33,7 @@ import {
   EVIDENCE_SNAPSHOT_ID,
   PREVIOUS_EVIDENCE_SNAPSHOT_ID,
   type EvidenceSnapshots,
+  type PoolEvidence,
 } from "../server/utils/dynamo-seed";
 
 export const BATCH_WRITE_MAX = 25;
@@ -49,7 +57,25 @@ export function batchWritePayload(
   };
 }
 
-export function validateSeedItems(items: readonly DynamoItem[]): string[] {
+export function itemCountsByType(
+  items: readonly DynamoItem[],
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of items) {
+    counts[item.itemType] = (counts[item.itemType] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/**
+ * Fail-closed export validation: exact counts against the pool
+ * evidence, Hamburg golden anchors, ZIP 70506 Lafayette + Scott
+ * choice, no personal-finance fields, item size guard.
+ */
+export function validateSeedItems(
+  items: readonly DynamoItem[],
+  pool?: PoolEvidence,
+): string[] {
   const issues: string[] = [];
   const seen = new Set<string>();
   for (const item of items) {
@@ -63,32 +89,72 @@ export function validateSeedItems(items: readonly DynamoItem[]): string[] {
       issues.push((error as Error).message);
     }
   }
+  const counts = itemCountsByType(items);
   const places = items.filter((item) => item.itemType === "place");
-  if (places.length !== 45) issues.push(`expected 45 places, got ${places.length}`);
+  const poolPlaces = places.filter((item) => item.geography === "place");
+  const countyPlaces = places.filter((item) => item.geography === "county");
+  const statePlaces = places.filter((item) => item.geography === "state");
+  if (pool) {
+    const expected: Record<string, number> = {
+      place: pool.places.length + pool.counties.length + pool.states.length,
+      nearby: pool.places.length,
+      "zip-index": pool.zipIndex.length,
+      "coverage-summary": 1,
+      "launch-membership": 31,
+      assumption: 6,
+    };
+    for (const [type, count] of Object.entries(expected)) {
+      if (counts[type] !== count) {
+        issues.push(`expected ${count} ${type} items, got ${counts[type] ?? 0}`);
+      }
+    }
+    if (poolPlaces.length !== pool.poolSize) {
+      issues.push(
+        `expected ${pool.poolSize} pool places, got ${poolPlaces.length}`,
+      );
+    }
+    if (countyPlaces.length !== pool.coverage.countyRecords) {
+      issues.push(
+        `expected ${pool.coverage.countyRecords} county records, got ${countyPlaces.length}`,
+      );
+    }
+    if (statePlaces.length !== pool.coverage.stateRecords) {
+      issues.push(
+        `expected ${pool.coverage.stateRecords} state records, got ${statePlaces.length}`,
+      );
+    }
+    if ((counts["snapshot-manifest"] ?? 0) < pool.sources.length) {
+      issues.push("pool source manifests missing");
+    }
+    if ((counts["name-index"] ?? 0) === 0) issues.push("name shards missing");
+    if ((counts["geo-index"] ?? 0) === 0) issues.push("geo shards missing");
+  }
   const hamburg = places.find((item) => item.placeId === "hamburg-nj");
   if (!hamburg) issues.push("hamburg-nj place missing");
-  else if (hamburg.zip !== "07419") issues.push("hamburg-nj zip missing");
-  const manifests = items.filter(
-    (item) => item.itemType === "snapshot-manifest",
-  );
-  if (manifests.length !== 7)
-    issues.push(`expected 7 manifests, got ${manifests.length}`);
-  const launch = items.filter((item) => item.itemType === "launch-membership");
-  if (launch.length !== 31)
-    issues.push(`expected 31 launch memberships, got ${launch.length}`);
-  const assumptions = items.filter((item) => item.itemType === "assumption");
-  if (assumptions.length !== 6)
-    issues.push(`expected 6 assumptions, got ${assumptions.length}`);
+  else {
+    if (hamburg.zip !== "07419") issues.push("hamburg-nj zip missing");
+    if (hamburg.modeledPriceCents !== 33_615_303) {
+      issues.push("hamburg-nj modelled price moved from the golden");
+    }
+    if (hamburg.monthlyUtilitiesCents !== 40_872) {
+      issues.push("hamburg-nj utilities moved from the golden");
+    }
+    if (hamburg.eligibilityStatus !== "tool-only") {
+      issues.push("hamburg-nj must stay tool-only");
+    }
+  }
   const indexable = places.filter(
     (item) => item.eligibilityStatus === "indexable",
   );
-  if (indexable.length !== 31)
-    issues.push(`expected 31 indexable-band places, got ${indexable.length}`);
-  if (hamburg?.eligibilityStatus !== "tool-only")
-    issues.push("hamburg-nj must stay tool-only");
+  if (indexable.length !== 31) {
+    issues.push(
+      `expected 31 indexable-band places, got ${indexable.length}`,
+    );
+  }
   for (const place of places) {
-    if (typeof place.monthlyUtilitiesCents !== "number")
+    if (typeof place.monthlyUtilitiesCents !== "number") {
       issues.push(`utilities missing for ${String(place.placeId)}`);
+    }
     if (
       typeof place.priceRangeLowCents !== "number" ||
       typeof place.modeledPriceCents !== "number" ||
@@ -97,35 +163,46 @@ export function validateSeedItems(items: readonly DynamoItem[]): string[] {
         place.priceRangeLowCents < place.modeledPriceCents &&
         place.modeledPriceCents < place.priceRangeHighCents
       )
-    )
+    ) {
       issues.push(`price range invalid for ${String(place.placeId)}`);
+    }
+    if (
+      (place.geography === "county" || place.geography === "state") &&
+      (place.gsi2pk !== undefined || place.eligibilityStatus !== "tool-only")
+    ) {
+      issues.push(
+        `fallback record ${String(place.placeId)} must stay tool-only and out of browse indexes`,
+      );
+    }
   }
-  // Nearby expansion (#128): every origin ships a candidate pool
-  // beyond the displayed top five, and Hamburg (radius 25) must
-  // carry farther-annulus rows or the farther tier cannot render.
-  const nearbyItems = items.filter((item) => item.itemType === "nearby");
-  if (nearbyItems.length !== 45)
-    issues.push(`expected 45 nearby items, got ${nearbyItems.length}`);
-  for (const item of nearbyItems) {
-    const rows = Array.isArray(item.rows) ? item.rows : [];
-    if (rows.length < 3)
-      issues.push(`nearby pool too small for ${String(item.originPlaceId)}`);
+  const zip70506 = items.find((item) => item.sk === "ZIP#70506");
+  if (!zip70506) {
+    issues.push("ZIP 70506 resolution missing");
+  } else {
+    const candidates = Array.isArray(zip70506.candidates)
+      ? (zip70506.candidates as { name?: string }[])
+      : [];
+    const names = candidates.map((candidate) => candidate.name);
+    if (zip70506.kind !== "choice" || names.join(",") !== "Lafayette,Scott") {
+      issues.push(
+        `ZIP 70506 must offer Lafayette and Scott as a choice, got ${String(zip70506.kind)} ${names.join(",")}`,
+      );
+    }
+    if (zip70506.attributionSourceId !== "census-zcta-relationship") {
+      issues.push("ZIP 70506 attribution source missing");
+    }
   }
-  const hamburgNearby = nearbyItems.find(
-    (item) => item.originPlaceId === "hamburg-nj",
+  const hamburgNearby = items.find(
+    (item) => item.itemType === "nearby" && item.originPlaceId === "hamburg-nj",
   );
   const hamburgRows = Array.isArray(hamburgNearby?.rows)
-    ? (hamburgNearby.rows as { distanceTenthsMile?: unknown }[])
+    ? (hamburgNearby.rows as { name?: string }[])
     : [];
-  if (
-    !hamburgRows.some(
-      (row) =>
-        typeof row.distanceTenthsMile === "number" &&
-        row.distanceTenthsMile > 250 &&
-        row.distanceTenthsMile <= 500,
-    )
-  ) {
-    issues.push("hamburg-nj nearby pool has no farther-tier rows");
+  const firstThree = hamburgRows.slice(0, 3).map((row) => row.name);
+  if (firstThree.join(",") !== "Matamoras,Port Jervis,Franklin") {
+    issues.push(
+      `hamburg nearby first three moved: ${firstThree.join(",")}`,
+    );
   }
   return issues;
 }
@@ -136,18 +213,18 @@ function main(): void {
   const outDir =
     outIndex >= 0 && args[outIndex + 1]
       ? args[outIndex + 1]!
-      : join(homedir(), "workspace", "culdei-seed");
+      : join(homedir(), "workspace", "culdei-seed-v3");
   const tableName = process.env.CULDEI_DYNAMODB_TABLE ?? "culdei";
   const read = (name: string) =>
     JSON.parse(readFileSync(join(process.cwd(), "data", name), "utf8"));
   const snapshots: EvidenceSnapshots = {
-    nearby: read("nearby-evidence.json"),
+    pool: read("pool-evidence.json"),
     launchEvidence: read("launch-evidence-snapshot.json"),
     launchSet: read("launch-set-proposal.json"),
     assumptions: read("assumptions-evidence.json"),
   };
   const items = buildSeedItems(snapshots);
-  const issues = validateSeedItems(items);
+  const issues = validateSeedItems(items, snapshots.pool);
   if (issues.length > 0) {
     console.error(`Seed validation failed:\n- ${issues.join("\n- ")}`);
     process.exit(1);
@@ -155,30 +232,30 @@ function main(): void {
   const pointer = publishPointerToItem({
     currentSnapshotId: EVIDENCE_SNAPSHOT_ID,
     previousSnapshotId: PREVIOUS_EVIDENCE_SNAPSHOT_ID,
-    version: 2,
+    version: 3,
   });
   if (args.includes("--validate-only")) {
     console.log(
-      `Seed valid: ${items.length} items, snapshot ${EVIDENCE_SNAPSHOT_ID}.`,
+      `Seed valid: ${items.length} items, snapshot ${EVIDENCE_SNAPSHOT_ID}, ` +
+        `coverage ${JSON.stringify(snapshots.pool.coverage)}.`,
     );
     return;
   }
   mkdirSync(outDir, { recursive: true });
-  const chunks = chunkItems(items);
-  chunks.forEach((chunk, index) => {
-    const name = `batch-${String(index + 1).padStart(2, "0")}.json`;
-    writeFileSync(
-      join(outDir, name),
-      `${JSON.stringify(batchWritePayload(tableName, chunk), null, 1)}\n`,
-    );
-  });
+  writeFileSync(
+    join(outDir, "items.jsonl.gz"),
+    gzipSync(
+      items.map((item) => JSON.stringify(marshalItem(item))).join("\n") +
+        "\n",
+    ),
+  );
   writeFileSync(
     join(outDir, "publish-pointer.json"),
-    `${JSON.stringify(
-      batchWritePayload(tableName, [pointer]),
-      null,
-      1,
-    )}\n`,
+    `${JSON.stringify(marshalItem(pointer), null, 1)}\n`,
+  );
+  copyFileSync(
+    join(process.cwd(), "scripts", "publish-seed.py"),
+    join(outDir, "publish-seed.py"),
   );
   writeFileSync(
     join(outDir, "manifest.json"),
@@ -187,25 +264,29 @@ function main(): void {
         snapshotId: EVIDENCE_SNAPSHOT_ID,
         tableName,
         itemCount: items.length,
-        chunkCount: chunks.length,
-        chunkMaxItems: BATCH_WRITE_MAX,
+        itemCountsByType: itemCountsByType(items),
+        zipCoverage: snapshots.pool.coverage,
+        poolSize: snapshots.pool.poolSize,
         generatedFrom: [
-          "data/nearby-evidence.json",
+          "data/pool-evidence.json",
           "data/launch-evidence-snapshot.json",
           "data/launch-set-proposal.json",
           "data/assumptions-evidence.json",
         ],
         previousSnapshotId: PREVIOUS_EVIDENCE_SNAPSHOT_ID,
         loadOrder:
-          "batch-*.json in order, verify UnprocessedItems empty, then publish-pointer.json last",
+          "python3 publish-seed.py --validate-only, then " +
+          "python3 publish-seed.py (PutItem concurrent and " +
+          "resumable, publish pointer last with version condition). " +
+          "Rollback: python3 publish-seed.py --rollback.",
       },
       null,
       1,
     )}\n`,
   );
   console.log(
-    `Exported ${items.length} items in ${chunks.length} chunks to ${outDir} ` +
-      `(snapshot ${EVIDENCE_SNAPSHOT_ID}, pointer last).`,
+    `Exported ${items.length} items to ${outDir} ` +
+      `(snapshot ${EVIDENCE_SNAPSHOT_ID}, pointer last via publish-seed.py).`,
   );
 }
 

@@ -8,11 +8,19 @@ export type VerdictBand =
 
 export type DataMode = "real" | "sample";
 
+export type PlaceGeography = "place" | "county" | "state";
+
 export interface PlaceSummary {
   id: string;
   name: string;
   state: string;
   zip: string;
+  /**
+   * Geography behind the estimate (#123). County and state records
+   * are labeled estimates under their own name, never a city name.
+   * Absent means a place (sample seeds and pre-v3 snapshots).
+   */
+  geography?: PlaceGeography;
   modeledPriceCents: number;
   /** ACS margin of error propagated through the trend factor; null in sample mode. */
   priceRangeLowCents: number | null;
@@ -139,6 +147,25 @@ export interface CalculateResponse {
   fartherRadiusMiles: number | null;
   /** Minimum monthly saving for any listed row, integer cents. */
   nearbyMinSavingCents: number;
+}
+
+/**
+ * Shared place-resolution states (#123), one vocabulary on the
+ * homepage and Places: single (one covered place), ambiguous
+ * (user must choose, alphabetical, no preselect), partial (county
+ * or state estimate under its own name), uncovered (honest not
+ * covered), failed (the check itself failed, retry).
+ */
+export type PlaceResolutionState =
+  "single" | "ambiguous" | "partial" | "uncovered" | "failed";
+
+export interface PlaceSearchResponse {
+  places: PlaceSummary[];
+  /** Matches found; exact ZIP returns every match, prefixes cap. */
+  total: number;
+  resolution: PlaceResolutionState;
+  /** ZCTA attribution when a ZIP resolution is shown; else null. */
+  attribution: string | null;
 }
 
 export interface ApiError {

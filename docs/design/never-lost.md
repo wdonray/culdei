@@ -647,7 +647,6 @@ CTA label wrapping to two lines at 390px, pushing status and
 result down. Reserve two-line CTA height on mobile so every CTA
 state holds one geometry. No copy or hierarchy change.
 
-
 ## Homepage form spacing (Jan 1, 2027, Donray screenshot feedback)
 
 Designer justification, recorded before frontend changes. Donray
@@ -706,3 +705,50 @@ Check destinations carry place only (`/?place=Phoenix, AZ`);
 budget and cash stay empty. Scaling: past about 150 covered
 places, browse becomes a state list linking to a filtered view;
 do not pre-build pagination for 45 rows.
+
+## Any-ZIP coverage (Jan 1, 2027, #123)
+
+Designer + PM artifact, justified before frontend work. The place
+field keeps one plain text input; what changes is what a typed ZIP
+or city can honestly resolve to, and every resolution state answers
+where am I / what next in the same reserved message space:
+
+- Shared resolution states on homepage and Places, one vocabulary:
+  `single` (one covered place, named explicitly before submit),
+  `ambiguous` (two or more covered places intersect the ZIP, or a
+  bare city name matches several states: alphabetical choice list,
+  no preselect, no cost or popularity ordering, the user picks),
+  `partial` (no covered place intersects, so a county estimate, or
+  failing that a state estimate, is offered under its own name,
+  never wearing a city name), `uncovered` (no ZCTA geography or no
+  calculable fallback: plain not-covered copy, browse stays one
+  step away, never a nearest-place substitution), and `failed`
+  (the check itself failed: retry wording, never "not covered").
+- ZIP copy names the approximation at the point of resolution:
+  ZIP matching uses Census 2020 ZCTA relationship files; ZCTAs
+  approximate ZIP areas and are not USPS ZIPs. Attribution sits
+  under the choice list / status line, not buried in methodology
+  only, and methodology repeats it.
+- A single-place ZIP resolves to that place by name in the status
+  line ("70506 is in Lafayette, LA" only when it is the only
+  match); an ambiguous ZIP never auto-picks the largest land share
+  or cheapest place. Land share is matching evidence, not a vote.
+- Places browse scales past the #135 threshold: search first,
+  then a state index with derived counts (one row per state,
+  alphabetical), then a paginated state view at 50 places per page
+  with explicit previous/next and page position. Featured 31 stay
+  a separate section. No state view renders thousands of rows, and
+  counts always come from served data, so sample fallback still
+  says six places and hides featured links.
+- Tool-only fence: coverage adds no `/places/[slug]` pages, no
+  `/zip` pages, no sitemap entries, and no indexation change.
+  Eligibility "indexable" is a data band, never page indexability;
+  the 31 registered pages stay noindex until every launch gate
+  passes.
+- Layout: existing 880px column, token spacing, suggestion overlay
+  moves nothing, choice list is the same listbox pattern with
+  44px targets at 390px, one-line status strings, attribution in
+  the quiet source-line style. Design review: full-page desktop
+  and 390px screenshots of ZIP ambiguous (70506), ZIP single, ZIP
+  uncovered, Places state index, and a paginated state page,
+  compared element by element before merge.

@@ -128,6 +128,19 @@ prerendering place HTML). Do not revert to those instructions.
   snapshot `evidence-2027-01-01-v2`; live farther tier needs that
   reseed published (runbook), before which v1 rows serve with no
   farther button. Hamburg golden and nearby first three unchanged.
+- Any-ZIP coverage (#123, Jan 1, 2027): pool is FUNCSTAT A+B+F
+  (7,579 places; B Lafayette/Baton Rouge, F keeps featured
+  Indianapolis/Nashville), ZIP resolution from Census 2020 ZCTA
+  relationship files with land share as evidence only: choice is
+  alphabetical with no preselect, county/state fallbacks are
+  labeled estimates under their own names, uncovered stays honest,
+  never nearest-place substitution. Seed v3
+  `evidence-2027-01-01-v3` (52,399 items) loads with
+  `publish-seed.py` (PutItem, resumable, pointer last); live
+  coverage changes only after that reseed, v2 is rollback. Places
+  browse is search-first, state index with counts, 50/page state
+  view, featured 31 separate; no new place/ZIP pages, sitemap and
+  noindex unchanged. Favicon is the Logo 2C mark (#132).
 - Amplify lessons that must not regress: compute runtime pinned to
   Node 22, Phosphor inlined into the Nitro bundle (external tracing caused
   EMFILE 502s; transpile alone does not fix it), and no HTML prerender for

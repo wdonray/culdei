@@ -1,6 +1,6 @@
 /**
- * Runtime data path (#140/#141): published DynamoDB snapshot when
- * configured, labeled sample seeds otherwise.
+ * Runtime data path (#140/#141, #123): published DynamoDB snapshot
+ * when configured, labeled sample seeds otherwise.
  *
  * Configuration (no repo secrets; table/region names are not secret):
  *   CULDEI_DYNAMODB_TABLE   explicit table, or "off" to force sample
@@ -18,10 +18,26 @@
  * seeds. Stale real data is never silently served as current, and
  * sample data is never labeled real. Budget and cash are calculated
  * only; nothing here stores or logs them.
+ *
+ * Scaling guards (#123): no runtime path scans the 7,579-place
+ * pool. ZIP resolution is one GSI1 query returning the ZIP item
+ * with every candidate; city/state search is a capped GSI2 prefix
+ * query inside one state partition; bare-name search reads one
+ * name shard; covered counts and featured read the summary item;
+ * state browse pages 50 at a time through GSI2 with a cursor;
+ * nearest reads only the geo shards covering its radius. The one
+ * bounded exception is a pre-v3 snapshot (45 places, no summary or
+ * shards), where partition reads are capped at 501 items and a
+ * larger partition without a summary is treated as unavailable
+ * rather than scanned.
  */
 import {
   CuldeiRepository,
   itemToPlace,
+  searchNameKey,
+  STATE_INDEX_NAME,
+  ZIP_INDEX_NAME,
+  type DynamoItem,
   type StoredNearby,
   type StoredPlace,
 } from "./dynamo";
@@ -35,10 +51,16 @@ import {
 } from "./places";
 import {
   nearestPlace,
+  NEAREST_MAX_MILES,
   type NearestPlace,
   type PlaceCenter,
 } from "./nearest-place";
-import type { PlaceSummary } from "#shared/contracts";
+import type {
+  PlaceResolutionState,
+  PlaceSearchResponse,
+  PlaceSummary,
+} from "#shared/contracts";
+import { attributionContract } from "#shared/trust-contracts";
 
 export interface RuntimeDataConfig {
   tableName: string;
@@ -96,8 +118,12 @@ interface CacheEntry<T> {
 }
 
 const CACHE_TTL_MS = 60_000;
+/** Pre-v3 partition reads stop here; v3 never needs them. */
+const LEGACY_PARTITION_CAP = 501;
+export const STATE_PAGE_SIZE = 50;
 let repositoryOverride: CuldeiRepository | null = null;
 let snapshotCache: CacheEntry<string | null> | null = null;
+let summaryCache: CacheEntry<DynamoItem | null> | null = null;
 const placeCache = new Map<string, CacheEntry<ResolvedPlace | null>>();
 
 /** Test seam: inject an in-memory repository; null restores env config. */
@@ -106,6 +132,7 @@ export function setRepositoryForTests(
 ): void {
   repositoryOverride = repository;
   snapshotCache = null;
+  summaryCache = null;
   placeCache.clear();
 }
 
@@ -131,6 +158,21 @@ async function currentSnapshotId(
       ? current.state.currentSnapshotId
       : null;
   snapshotCache = { value, expiresAt: now.getTime() + CACHE_TTL_MS };
+  summaryCache = null;
+  return value;
+}
+
+/** Coverage summary item; null on a pre-v3 snapshot. Cached 60s. */
+async function coverageSummary(
+  repo: CuldeiRepository,
+  snapshotId: string,
+  now: Date,
+): Promise<DynamoItem | null> {
+  if (summaryCache && summaryCache.expiresAt > now.getTime()) {
+    return summaryCache.value;
+  }
+  const value = await repo.getSnapshotItem(snapshotId, "SUMMARY#coverage");
+  summaryCache = { value, expiresAt: now.getTime() + CACHE_TTL_MS };
   return value;
 }
 
@@ -143,6 +185,10 @@ export function storedToRecord(
     name: stored.name,
     state: stored.state,
     zip: stored.zip ?? "",
+    geography:
+      stored.geography === "county" || stored.geography === "state"
+        ? stored.geography
+        : "place",
     modeledPriceCents: stored.modeledPriceCents,
     priceRangeLowCents: stored.priceRangeLowCents ?? null,
     priceRangeHighCents: stored.priceRangeHighCents ?? null,
@@ -169,6 +215,7 @@ function nearbyPoolFrom(
     name: row.name,
     state: row.state,
     zip: row.zip ?? "",
+    geography: "place" as const,
     modeledPriceCents: row.modeledPriceCents,
     priceRangeLowCents: row.priceRangeLowCents ?? null,
     priceRangeHighCents: row.priceRangeHighCents ?? null,
@@ -192,6 +239,8 @@ function nearbyPoolFrom(
 /**
  * Resolve a place for calculation. Real snapshot first; sample seed
  * fallback for the six sample places; null when neither covers it.
+ * County/state fallback records carry no nearby list, honestly:
+ * nearby is a place-to-place comparison.
  */
 export async function resolvePlace(
   placeId: string,
@@ -210,15 +259,23 @@ export async function resolvePlace(
         liveSnapshot = true;
         const stored = await repo.getPlace(snapshotId, placeId);
         if (stored) {
-          const nearby = await repo.getNearby(snapshotId, placeId);
-          // A place without its nearby item is a partial snapshot,
-          // not a real result with a made-up radius.
-          if (nearby) {
+          if (stored.geography === "county" || stored.geography === "state") {
             resolved = {
               place: storedToRecord(stored),
-              nearbyPool: nearbyPoolFrom(stored, nearby),
-              nearbyRadiusMiles: nearby.radiusMiles,
+              nearbyPool: [],
+              nearbyRadiusMiles: 100,
             };
+          } else {
+            const nearby = await repo.getNearby(snapshotId, placeId);
+            // A place without its nearby item is a partial snapshot,
+            // not a real result with a made-up radius.
+            if (nearby) {
+              resolved = {
+                place: storedToRecord(stored),
+                nearbyPool: nearbyPoolFrom(stored, nearby),
+                nearbyRadiusMiles: nearby.radiusMiles,
+              };
+            }
           }
         }
       }
@@ -253,102 +310,272 @@ export async function resolvePlace(
   return resolved;
 }
 
+function summaryOf(stored: StoredPlace): PlaceSummary {
+  return toSummary(storedToRecord(stored));
+}
+
+function resolutionForCount(count: number): PlaceResolutionState {
+  if (count === 0) return "uncovered";
+  if (count === 1) return "single";
+  return "ambiguous";
+}
+
+function zipAttribution(): string | null {
+  return (
+    attributionContract("census-zcta-relationship")?.attributionText ?? null
+  );
+}
+
 /**
- * Search covered places. ZIP queries use the ZIP index, state
- * queries the state index, and name queries read the 45 evidence
- * places under the snapshot partition key. Sample search is the
- * fallback when real data is unavailable.
+ * Search covered places with shared resolution states (#123).
+ * Exact ZIP returns every candidate plus the total; typing
+ * prefixes cap at the limit. Real data is the coverage truth: no
+ * match means uncovered, never a silent sample-seed answer.
  */
 export async function searchRuntimePlaces(
   query: string,
   limit = 10,
   now = new Date(),
-): Promise<PlaceSummary[]> {
+): Promise<PlaceSearchResponse> {
+  const trimmed = query.trim();
   const repo = repository();
-  if (repo) {
+  if (repo && trimmed) {
     try {
       const snapshotId = await currentSnapshotId(repo, now);
       if (snapshotId) {
-        const trimmed = query.trim();
-        if (!trimmed) return [];
-        let stored: StoredPlace[] = [];
-        if (/^\d{5}$/.test(trimmed)) {
-          stored = await repo.searchPlacesByZip(snapshotId, trimmed);
-        } else {
-          const stateMatch = trimmed.match(/,\s*([A-Za-z]{2})$/);
-          const state = stateMatch?.[1]?.toUpperCase();
-          if (stateMatch && state) {
-            const namePart = normalizePlaceName(
-              trimmed.slice(0, stateMatch.index),
-            );
-            stored = (await repo.searchPlacesByState(snapshotId, state))
-              .filter(
-                (place) =>
-                  !namePart ||
-                  normalizePlaceName(place.name).includes(namePart),
-              )
-              .sort((a, b) => a.name.localeCompare(b.name));
-          } else if (!/^[A-Za-z]{2}$/.test(trimmed)) {
-            // The evidence set is 45 places under one partition key;
-            // one Query serves name search without a Scan.
-            const items = await repo.queryByPartition(
-              `SNAPSHOT#${snapshotId}`,
-              "PLACE#",
-            );
-            const needle = normalizePlaceName(trimmed);
-            stored = items
-              .map(itemToPlace)
-              .filter((place) =>
-                normalizePlaceName(`${place.name} ${place.state}`).includes(
-                  needle,
-                ),
-              )
-              .sort((a, b) => a.name.localeCompare(b.name));
-          } else if (/^[A-Za-z]{2}$/.test(trimmed)) {
-            stored = (
-              await repo.searchPlacesByState(snapshotId, trimmed.toUpperCase())
-            ).sort((a, b) => a.name.localeCompare(b.name));
-          }
-        }
-        // Real data is available: no match means not covered,
-        // never a silent sample-seed answer.
-        {
-          return stored.slice(0, Math.max(0, limit)).map((place) => {
-            const record = storedToRecord(place);
-            const {
-              annualTaxCents: _tax,
-              annualInsuranceCents: _insurance,
-              closingBps: _closing,
-              distanceMiles: _distance,
-              monthlyUtilitiesCents: _utilities,
-              relativeMoeBps: _moe,
-              ...summary
-            } = record;
-            return summary;
-          });
-        }
+        return await searchSnapshot(repo, snapshotId, trimmed, limit, now);
       }
     } catch {
-      // fall through to sample search
+      // fall through to labeled sample search
     }
   }
-  return searchPlaces(query, limit);
+  if (!trimmed) {
+    return { places: [], total: 0, resolution: "uncovered", attribution: null };
+  }
+  const matches = searchPlaces(trimmed, Number.MAX_SAFE_INTEGER);
+  return {
+    places: matches.slice(0, Math.max(0, limit)),
+    total: matches.length,
+    resolution: resolutionForCount(matches.length),
+    attribution: null,
+  };
+}
+
+async function searchSnapshot(
+  repo: CuldeiRepository,
+  snapshotId: string,
+  trimmed: string,
+  limit: number,
+  now: Date,
+): Promise<PlaceSearchResponse> {
+  const cap = Math.max(0, limit);
+  if (/^\d{5}$/.test(trimmed)) {
+    // Attribution is fail-closed: a ZIP resolution never renders
+    // without its ZCTA attribution contract.
+    const attribution = zipAttribution();
+    if (!attribution) {
+      return { places: [], total: 0, resolution: "failed", attribution: null };
+    }
+    const items = await repo.queryIndexItems(
+      ZIP_INDEX_NAME,
+      `ZIP#${trimmed}`,
+      `SNAP#${snapshotId}#`,
+    );
+    const zipItem = items.find((item) => item.itemType === "zip-index");
+    if (zipItem) {
+      const candidates = Array.isArray(zipItem.candidates)
+        ? (zipItem.candidates as PlaceSummary[])
+        : [];
+      const kind = String(zipItem.kind ?? "uncovered");
+      const resolution: PlaceResolutionState =
+        kind === "single"
+          ? "single"
+          : kind === "choice"
+            ? "ambiguous"
+            : kind === "county" || kind === "state"
+              ? "partial"
+              : "uncovered";
+      // Exact ZIP: every match, alphabetical as stored, no cap and
+      // no preselect. Land share stays in the item as evidence; it
+      // never orders or picks a candidate.
+      return {
+        places: candidates,
+        total: candidates.length,
+        resolution,
+        attribution,
+      };
+    }
+    // Pre-v3 snapshot: a place item carrying this ZIP (Hamburg).
+    const legacy = items
+      .filter((item) => item.itemType === "place")
+      .map(itemToPlace)
+      .map(summaryOf);
+    return {
+      places: legacy,
+      total: legacy.length,
+      resolution: resolutionForCount(legacy.length),
+      attribution,
+    };
+  }
+  if (/^\d+$/.test(trimmed)) {
+    // ZIP prefix while typing: suggestions wait for five digits
+    // rather than guessing from a partial ZIP.
+    return { places: [], total: 0, resolution: "uncovered", attribution: null };
+  }
+
+  const stateMatch = trimmed.match(/,\s*([A-Za-z]{2})$/);
+  if (stateMatch) {
+    const state = stateMatch[1]!.toUpperCase();
+    const namePart = trimmed.slice(0, stateMatch.index).trim();
+    const needle = normalizePlaceName(namePart);
+    let stored = await repo.searchPlacesByState(snapshotId, state, {
+      nameKeyPrefix: searchNameKey(namePart),
+      limit: 50,
+    });
+    if (
+      stored.length === 0 &&
+      !(await coverageSummary(repo, snapshotId, now))
+    ) {
+      // Pre-v3 GSI sort keys carry ZIP, not name: one bounded state
+      // partition read, filtered here. V3 never takes this path.
+      stored = await repo.searchPlacesByState(snapshotId, state, {
+        limit: LEGACY_PARTITION_CAP,
+      });
+    }
+    const matches = stored
+      .filter(
+        (place) => !needle || normalizePlaceName(place.name).includes(needle),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const exact = matches.filter(
+      (place) => normalizePlaceName(place.name) === needle,
+    );
+    return {
+      places: matches.slice(0, cap).map(summaryOf),
+      total: matches.length,
+      resolution: resolutionForCount(
+        exact.length > 0 ? exact.length : matches.length,
+      ),
+      attribution: null,
+    };
+  }
+
+  if (/^[A-Za-z]{2}$/.test(trimmed)) {
+    const state = trimmed.toUpperCase();
+    const stored = await repo.searchPlacesByState(snapshotId, state, {
+      limit: cap,
+    });
+    const summary = await coverageSummary(repo, snapshotId, now);
+    const states = Array.isArray(summary?.states)
+      ? (summary.states as { state: string; count: number }[])
+      : [];
+    const total =
+      states.find((entry) => entry.state === state)?.count ?? stored.length;
+    return {
+      places: stored.map(summaryOf),
+      total,
+      resolution: resolutionForCount(total),
+      attribution: null,
+    };
+  }
+
+  // Bare name: one name shard, exact matches first, then
+  // alphabetical. Prefix typing caps at the limit; the total is
+  // the shard match count.
+  const needle = normalizePlaceName(trimmed);
+  const letter = searchNameKey(trimmed).slice(0, 2);
+  const shard = letter
+    ? await repo.getSnapshotItem(snapshotId, `NAME#${letter}`)
+    : null;
+  if (shard && Array.isArray(shard.rows)) {
+    const rows = shard.rows as [
+      string,
+      string,
+      string,
+      number,
+      number,
+      number,
+      string,
+    ][];
+    const matches = rows
+      .filter((row) => normalizePlaceName(row[1]).startsWith(needle))
+      .sort((a, b) => {
+        const exactA = normalizePlaceName(a[1]) === needle ? 0 : 1;
+        const exactB = normalizePlaceName(b[1]) === needle ? 0 : 1;
+        return (
+          exactA - exactB ||
+          a[1].localeCompare(b[1]) ||
+          a[2].localeCompare(b[2])
+        );
+      });
+    const exactCount = matches.filter(
+      (row) => normalizePlaceName(row[1]) === needle,
+    ).length;
+    return {
+      places: matches.slice(0, cap).map((row) => ({
+        id: row[0],
+        name: row[1],
+        state: row[2],
+        zip: "",
+        geography: "place" as const,
+        modeledPriceCents: row[3],
+        priceRangeLowCents: row[4],
+        priceRangeHighCents: row[5],
+        dataMode: "real" as const,
+        sourceLabel: String(shard.sourceLabel ?? ""),
+        sourceDate: String(shard.sourceDate ?? ""),
+        qualityLabel: row[6],
+      })),
+      total: matches.length,
+      resolution: resolutionForCount(
+        exactCount > 0 ? exactCount : matches.length,
+      ),
+      attribution: null,
+    };
+  }
+  if (await coverageSummary(repo, snapshotId, now)) {
+    // V3 snapshot with no shard for this prefix: honestly uncovered.
+    return { places: [], total: 0, resolution: "uncovered", attribution: null };
+  }
+  // Pre-v3 snapshot: bounded partition read (45 places).
+  const items = await repo.queryByPartition(
+    `SNAPSHOT#${snapshotId}`,
+    "PLACE#",
+    { limit: LEGACY_PARTITION_CAP },
+  );
+  if (items.length >= LEGACY_PARTITION_CAP) {
+    return { places: [], total: 0, resolution: "failed", attribution: null };
+  }
+  const matches = items
+    .map(itemToPlace)
+    .filter((place) =>
+      normalizePlaceName(`${place.name} ${place.state}`).includes(needle),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    places: matches.slice(0, cap).map(summaryOf),
+    total: matches.length,
+    resolution: resolutionForCount(matches.length),
+    attribution: null,
+  };
 }
 
 export interface CoveredPlaces {
   dataMode: "real" | "sample";
-  places: PlaceSummary[];
-  /** Proposed launch-page place ids, alphabetical by place name. */
+  totalPlaces: number;
+  totalStates: number;
+  states: { state: string; count: number }[];
+  /** Featured place summaries, alphabetical; separate from coverage. */
+  featured: PlaceSummary[];
   featuredIds: string[];
 }
 
 /**
- * Full covered-place list for the Places index (#135). Browse,
- * counts, and search must agree, so this reads the same published
- * snapshot as search; sample fallback lists only the sample seeds
- * and no featured pages. Scales with #123 coverage: the snapshot
- * partition query is the architecture, pagination is a later
- * browse-view decision past about 150 places.
+ * Covered-place directory summary for the Places index (#135,
+ * #123). Counts and featured come from the summary item in one
+ * GetItem; sample fallback lists only the sample seeds and no
+ * featured pages. A pre-v3 snapshot derives the same shape from a
+ * bounded partition read.
  */
 export async function listCoveredPlaces(
   now = new Date(),
@@ -358,37 +585,177 @@ export async function listCoveredPlaces(
     try {
       const snapshotId = await currentSnapshotId(repo, now);
       if (snapshotId) {
+        const summary = await coverageSummary(repo, snapshotId, now);
+        if (summary) {
+          const featured = Array.isArray(summary.featured)
+            ? (summary.featured as PlaceSummary[])
+            : [];
+          const states = Array.isArray(summary.states)
+            ? (summary.states as { state: string; count: number }[])
+            : [];
+          return {
+            dataMode: "real",
+            totalPlaces: Number(summary.totalPlaces ?? 0),
+            totalStates: Number(summary.totalStates ?? states.length),
+            states,
+            featured,
+            featuredIds: featured.map((place) => place.id),
+          };
+        }
         const items = await repo.queryByPartition(
           `SNAPSHOT#${snapshotId}`,
           "PLACE#",
+          { limit: LEGACY_PARTITION_CAP },
         );
-        const places = items
-          .map(itemToPlace)
-          .map((place) => toSummary(storedToRecord(place)))
-          .sort(
-            (a, b) =>
-              a.state.localeCompare(b.state) || a.name.localeCompare(b.name),
-          );
-        const launch = await repo.listLaunchSet(snapshotId);
-        const byId = new Map(places.map((place) => [place.id, place]));
-        const featuredIds = launch
-          .map((entry) => entry.placeId)
-          .filter((id) => byId.has(id))
-          .sort((a, b) =>
-            (byId.get(a)?.name ?? a).localeCompare(byId.get(b)?.name ?? b),
-          );
-        return { dataMode: "real", places, featuredIds };
+        if (items.length < LEGACY_PARTITION_CAP) {
+          const places = items.map(itemToPlace).map(summaryOf);
+          const stateCounts = new Map<string, number>();
+          for (const place of places) {
+            stateCounts.set(
+              place.state,
+              (stateCounts.get(place.state) ?? 0) + 1,
+            );
+          }
+          const launch = await repo.listLaunchSet(snapshotId);
+          const byId = new Map(places.map((place) => [place.id, place]));
+          const featured = launch
+            .map((entry) => byId.get(entry.placeId))
+            .filter((place): place is PlaceSummary => Boolean(place))
+            .sort((a, b) => a.name.localeCompare(b.name));
+          return {
+            dataMode: "real",
+            totalPlaces: places.length,
+            totalStates: stateCounts.size,
+            states: [...stateCounts.entries()]
+              .map(([state, count]) => ({ state, count }))
+              .sort((a, b) => a.state.localeCompare(b.state)),
+            featured,
+            featuredIds: featured.map((place) => place.id),
+          };
+        }
       }
     } catch {
       // fall through to labeled sample seeds
     }
   }
+  const sampleStates = new Map<string, number>();
+  for (const place of PLACES) {
+    sampleStates.set(place.state, (sampleStates.get(place.state) ?? 0) + 1);
+  }
   return {
     dataMode: "sample",
-    places: PLACES.map(toSummary).sort(
-      (a, b) => a.state.localeCompare(b.state) || a.name.localeCompare(b.name),
-    ),
+    totalPlaces: PLACES.length,
+    totalStates: sampleStates.size,
+    states: [...sampleStates.entries()]
+      .map(([state, count]) => ({ state, count }))
+      .sort((a, b) => a.state.localeCompare(b.state)),
+    featured: [],
     featuredIds: [],
+  };
+}
+
+export interface StatePlacesPage {
+  dataMode: "real" | "sample";
+  state: string;
+  total: number;
+  pageSize: number;
+  places: PlaceSummary[];
+  nextCursor: string | null;
+}
+
+function encodeCursor(item: DynamoItem): string {
+  const key = {
+    pk: item.pk,
+    sk: item.sk,
+    gsi2pk: String(item.gsi2pk ?? ""),
+    gsi2sk: String(item.gsi2sk ?? ""),
+  };
+  return Buffer.from(JSON.stringify(key), "utf8").toString("base64url");
+}
+
+function decodeCursor(
+  cursor: string | null | undefined,
+): Record<string, string> | undefined {
+  if (!cursor) return undefined;
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(cursor, "base64url").toString("utf8"),
+    ) as Record<string, unknown>;
+    const key: Record<string, string> = {};
+    for (const field of ["pk", "sk", "gsi2pk", "gsi2sk"]) {
+      if (typeof parsed[field] !== "string" || !parsed[field]) {
+        return undefined;
+      }
+      key[field] = parsed[field] as string;
+    }
+    return key;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * One alphabetical page of a state's covered places (#123): 50 per
+ * page through the state GSI with an opaque cursor, never the
+ * whole pool. Sample fallback pages the sample seeds the same way.
+ */
+export async function listStatePlaces(
+  state: string,
+  cursor?: string | null,
+  now = new Date(),
+): Promise<StatePlacesPage> {
+  const normalizedState = state.trim().toUpperCase();
+  const repo = repository();
+  if (repo && /^[A-Z]{2}$/.test(normalizedState)) {
+    try {
+      const snapshotId = await currentSnapshotId(repo, now);
+      if (snapshotId) {
+        const startKey = decodeCursor(cursor);
+        const items = await repo.queryIndexItems(
+          STATE_INDEX_NAME,
+          `STATE#${normalizedState}`,
+          `SNAP#${snapshotId}#`,
+          { limit: STATE_PAGE_SIZE + 1, startKey },
+        );
+        const pageItems = items.slice(0, STATE_PAGE_SIZE);
+        const summary = await coverageSummary(repo, snapshotId, now);
+        const states = Array.isArray(summary?.states)
+          ? (summary.states as { state: string; count: number }[])
+          : [];
+        const total =
+          states.find((entry) => entry.state === normalizedState)?.count ??
+          pageItems.length;
+        const places = pageItems
+          .filter((item) => item.itemType === "place")
+          .map(itemToPlace)
+          .map(summaryOf)
+          .sort((a, b) => a.name.localeCompare(b.name));
+        return {
+          dataMode: "real",
+          state: normalizedState,
+          total,
+          pageSize: STATE_PAGE_SIZE,
+          places,
+          nextCursor:
+            items.length > STATE_PAGE_SIZE && pageItems.length > 0
+              ? encodeCursor(pageItems[pageItems.length - 1]!)
+              : null,
+        };
+      }
+    } catch {
+      // fall through to labeled sample seeds
+    }
+  }
+  const sample = PLACES.filter((place) => place.state === normalizedState)
+    .map(toSummary)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return {
+    dataMode: "sample",
+    state: normalizedState,
+    total: sample.length,
+    pageSize: STATE_PAGE_SIZE,
+    places: sample.slice(0, STATE_PAGE_SIZE),
+    nextCursor: null,
   };
 }
 
@@ -416,9 +783,10 @@ export async function runtimeDataMode(
 }
 
 /**
- * Nearest covered place to rounded coordinates (#133). Real snapshot
- * centers when live, sample centers otherwise. Coordinates are used
- * for this comparison only: never stored, logged, or cached.
+ * Nearest covered place to rounded coordinates (#133, #123). Real
+ * mode reads only the geo shards covering the 75-mile radius;
+ * a pre-v3 snapshot uses a bounded partition read. Coordinates are
+ * used for this comparison only: never stored, logged, or cached.
  */
 export async function nearestRuntimePlace(
   lat: number,
@@ -430,10 +798,56 @@ export async function nearestRuntimePlace(
     try {
       const snapshotId = await currentSnapshotId(repo, now);
       if (snapshotId) {
+        const summary = await coverageSummary(repo, snapshotId, now);
+        if (summary) {
+          const latSpan = NEAREST_MAX_MILES / 69;
+          const lonSpan =
+            NEAREST_MAX_MILES /
+            Math.max(20, 69 * Math.cos((lat * Math.PI) / 180));
+          const centers: PlaceCenter[] = [];
+          const reads: Promise<DynamoItem | null>[] = [];
+          for (
+            let cellLat = Math.floor(lat - latSpan);
+            cellLat <= Math.floor(lat + latSpan);
+            cellLat += 1
+          ) {
+            for (
+              let cellLon = Math.floor(lng - lonSpan);
+              cellLon <= Math.floor(lng + lonSpan);
+              cellLon += 1
+            ) {
+              reads.push(
+                repo.getSnapshotItem(snapshotId, `GEO#${cellLat}_${cellLon}`),
+              );
+            }
+          }
+          for (const shard of await Promise.all(reads)) {
+            if (!shard || !Array.isArray(shard.rows)) continue;
+            for (const row of shard.rows as [
+              string,
+              string,
+              string,
+              number,
+              number,
+            ][]) {
+              centers.push({
+                id: row[0],
+                name: row[1],
+                state: row[2],
+                zip: "",
+                lat: row[3] / 1e6,
+                lon: row[4] / 1e6,
+              });
+            }
+          }
+          return nearestPlace(lat, lng, centers);
+        }
         const items = await repo.queryByPartition(
           `SNAPSHOT#${snapshotId}`,
           "PLACE#",
+          { limit: LEGACY_PARTITION_CAP },
         );
+        if (items.length >= LEGACY_PARTITION_CAP) return null;
         const centers: PlaceCenter[] = items
           .map(itemToPlace)
           .filter(
@@ -449,8 +863,6 @@ export async function nearestRuntimePlace(
             lat: place.latMicrodegrees! / 1e6,
             lon: place.lonMicrodegrees! / 1e6,
           }));
-        // Real data is available: no nearby center means not
-        // covered, never a silent sample-seed answer.
         return nearestPlace(lat, lng, centers);
       }
     } catch {

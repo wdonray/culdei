@@ -48,6 +48,10 @@ export const MAX_ITEM_BYTES = 400 * 1024;
  *   POINTER#current       PUBLISH               publish pointer + version
  *   SNAPSHOT#<id>         MANIFEST#<sourceId>   source manifest + license
  *   SNAPSHOT#<id>         PLACE#<placeId>       place record (pool + launch)
+ *   SNAPSHOT#<id>         ZIP#<zip>             ZCTA resolution (#123, GSI1)
+ *   SNAPSHOT#<id>         SUMMARY#coverage      counts + featured (#123)
+ *   SNAPSHOT#<id>         NAME#<two letters>         name-search shard (#123)
+ *   SNAPSHOT#<id>         GEO#<lat>_<lon>       nearest-place shard (#123)
  *   SNAPSHOT#<id>         NEARBY#<originId>     nearby rows for one origin
  *   SNAPSHOT#<id>         LAUNCH#<placeId>      launch-set membership + rank
  *   SNAPSHOT#<id>         ASSUMPTION#<key>      assumption registry entry
@@ -58,8 +62,16 @@ export const MAX_ITEM_BYTES = 400 * 1024;
  * Access patterns and how each is served (Query/GetItem, never Scan):
  *   current snapshot        GetItem pointer, then manifest query
  *   place by slug           GetItem SNAPSHOT#<id>/PLACE#<slug>
- *   place by ZIP            GSI1 ZIP#<zip> -> SNAP#<id>#<placeId>
- *   places by state         GSI2 STATE#<st> -> SNAP#<id>#ZIP#<zip>#<id>
+ *   ZIP resolution          GSI1 ZIP#<zip> -> SNAP#<id>#<zip> (one item
+ *                           carrying every candidate; exact ZIP is one
+ *                           Query, never a scan of the pool)
+ *   places by state/name    GSI2 STATE#<st> -> SNAP#<id>#<name-key>#<id>
+ *                           (alphabetical state pages and city prefix
+ *                           search inside one state partition, capped)
+ *   covered counts/featured GetItem SUMMARY#coverage (no pool scan)
+ *   bare-name search        GetItem NAME#<two letters> shard (capped)
+ *   nearest place           GetItem GEO#<cell> shards around the point
+ *                           (guarded; never all 7,579 centers)
  *   nearby for origin       GetItem SNAPSHOT#<id>/NEARBY#<originId>
  *   launch set              Query SNAPSHOT#<id>, SK begins LAUNCH#
  *   assumptions             Query SNAPSHOT#<id>, SK begins ASSUMPTION#
@@ -108,16 +120,38 @@ export const keys = {
   stateIndex: (
     state: string,
     snapshotId: string,
-    zip: string,
+    nameKey: string,
     placeId: string,
   ) => ({
     gsi2pk: `STATE#${state}`,
-    gsi2sk: `SNAP#${snapshotId}#ZIP#${zip}#${placeId}`,
+    gsi2sk: `SNAP#${snapshotId}#${nameKey}#${placeId}`,
+  }),
+  zipResolution: (snapshotId: string, zip: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `ZIP#${zip}`,
+    gsi1pk: `ZIP#${zip}`,
+    gsi1sk: `SNAP#${snapshotId}#${zip}`,
+  }),
+  coverageSummary: (snapshotId: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: "SUMMARY#coverage",
+  }),
+  nameShard: (snapshotId: string, letter: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `NAME#${letter}`,
+  }),
+  geoShard: (snapshotId: string, cell: string) => ({
+    pk: `SNAPSHOT#${snapshotId}`,
+    sk: `GEO#${cell}`,
   }),
 } as const;
 
 export type ItemType =
   | "place"
+  | "zip-index"
+  | "coverage-summary"
+  | "name-index"
+  | "geo-index"
   | "nearby"
   | "launch-membership"
   | "snapshot-manifest"
@@ -192,6 +226,15 @@ export function assertItemSize(item: DynamoItem): void {
   }
 }
 
+/** Normalized name key for the state GSI sort key (#123). */
+export function searchNameKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\bsaint\b/g, "st")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export interface StoredPlace {
   id: string;
   name: string;
@@ -226,12 +269,17 @@ export function placeToItem(place: StoredPlace): DynamoItem {
   const item: DynamoItem = {
     ...keys.place(place.snapshotId, place.id),
     ...(place.zip ? keys.zipIndex(place.zip, place.snapshotId, place.id) : {}),
-    ...keys.stateIndex(
-      place.state,
-      place.snapshotId,
-      place.zip ?? "00000",
-      place.id,
-    ),
+    // County/state fallback records stay out of browse and search
+    // indexes: they are reachable only through ZIP resolution,
+    // under their own labeled name.
+    ...(place.geography === "place"
+      ? keys.stateIndex(
+          place.state,
+          place.snapshotId,
+          searchNameKey(place.name),
+          place.id,
+        )
+      : {}),
     itemType: "place",
     placeId: place.id,
     name: place.name,
@@ -592,14 +640,26 @@ export interface PutCondition {
   equals: string | number | null;
 }
 
+export interface QueryOptions {
+  /** Hard cap on items returned; the scaling guard (#123). */
+  limit?: number;
+  /** Exclusive start key (key fields of the last item seen). */
+  startKey?: Record<string, string>;
+}
+
 export interface DynamoTransport {
   put(item: DynamoItem, condition?: PutCondition): Promise<boolean>;
   get(pk: string, sk: string): Promise<DynamoItem | null>;
-  query(pk: string, skPrefix?: string): Promise<DynamoItem[]>;
+  query(
+    pk: string,
+    skPrefix?: string,
+    options?: QueryOptions,
+  ): Promise<DynamoItem[]>;
   queryIndex(
     indexName: string,
     indexPk: string,
     indexSkPrefix?: string,
+    options?: QueryOptions,
   ): Promise<DynamoItem[]>;
 }
 
@@ -628,33 +688,50 @@ export class InMemoryTransport implements DynamoTransport {
     return item ? structuredClone(item) : null;
   }
 
-  async query(pk: string, skPrefix = ""): Promise<DynamoItem[]> {
-    return [...this.items.values()]
-      .filter((item) => item.pk === pk && item.sk.startsWith(skPrefix))
-      .sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0))
-      .map((item) => structuredClone(item));
+  async query(
+    pk: string,
+    skPrefix = "",
+    options: QueryOptions = {},
+  ): Promise<DynamoItem[]> {
+    const afterSk = options.startKey?.sk;
+    const rows = [...this.items.values()]
+      .filter(
+        (item) =>
+          item.pk === pk &&
+          item.sk.startsWith(skPrefix) &&
+          (afterSk === undefined || item.sk > afterSk),
+      )
+      .sort((a, b) => (a.sk < b.sk ? -1 : a.sk > b.sk ? 1 : 0));
+    return (options.limit ? rows.slice(0, options.limit) : rows).map((item) =>
+      structuredClone(item),
+    );
   }
 
   async queryIndex(
     indexName: string,
     indexPk: string,
     indexSkPrefix = "",
+    options: QueryOptions = {},
   ): Promise<DynamoItem[]> {
     const pkField = indexName === ZIP_INDEX_NAME ? "gsi1pk" : "gsi2pk";
     const skField = indexName === ZIP_INDEX_NAME ? "gsi1sk" : "gsi2sk";
-    return [...this.items.values()]
+    const afterSk = options.startKey?.[skField];
+    const rows = [...this.items.values()]
       .filter(
         (item) =>
           item[pkField] === indexPk &&
           typeof item[skField] === "string" &&
-          (item[skField] as string).startsWith(indexSkPrefix),
+          (item[skField] as string).startsWith(indexSkPrefix) &&
+          (afterSk === undefined || (item[skField] as string) > afterSk),
       )
       .sort((a, b) => {
         const av = a[skField] as string;
         const bv = b[skField] as string;
         return av < bv ? -1 : av > bv ? 1 : 0;
-      })
-      .map((item) => structuredClone(item));
+      });
+    return (options.limit ? rows.slice(0, options.limit) : rows).map((item) =>
+      structuredClone(item),
+    );
   }
 }
 
@@ -733,8 +810,34 @@ export class CuldeiRepository {
     await this.transport.put(item);
   }
 
-  async queryByPartition(pk: string, skPrefix = ""): Promise<DynamoItem[]> {
-    return this.transport.query(pk, skPrefix);
+  async queryByPartition(
+    pk: string,
+    skPrefix = "",
+    options: QueryOptions = {},
+  ): Promise<DynamoItem[]> {
+    return this.transport.query(pk, skPrefix, options);
+  }
+
+  async getSnapshotItem(
+    snapshotId: string,
+    sk: string,
+  ): Promise<DynamoItem | null> {
+    return this.transport.get(`SNAPSHOT#${snapshotId}`, sk);
+  }
+
+  /** Raw GSI query for ZIP resolution and state pages (#123). */
+  async queryIndexItems(
+    indexName: string,
+    indexPk: string,
+    indexSkPrefix = "",
+    options: QueryOptions = {},
+  ): Promise<DynamoItem[]> {
+    return this.transport.queryIndex(
+      indexName,
+      indexPk,
+      indexSkPrefix,
+      options,
+    );
   }
 
   async getPlace(
@@ -759,19 +862,21 @@ export class CuldeiRepository {
       `ZIP#${zip}`,
       `SNAP#${snapshotId}#`,
     );
-    return items.map(itemToPlace);
+    return items.filter((item) => item.itemType === "place").map(itemToPlace);
   }
 
   async searchPlacesByState(
     snapshotId: string,
     state: string,
+    options: QueryOptions & { nameKeyPrefix?: string } = {},
   ): Promise<StoredPlace[]> {
     const items = await this.transport.queryIndex(
       STATE_INDEX_NAME,
       `STATE#${state}`,
-      `SNAP#${snapshotId}#`,
+      `SNAP#${snapshotId}#${options.nameKeyPrefix ?? ""}`,
+      options,
     );
-    return items.map(itemToPlace);
+    return items.filter((item) => item.itemType === "place").map(itemToPlace);
   }
 
   async getNearby(

@@ -2,6 +2,8 @@ import {
   BUDGET_MAX_CENTS,
   BUDGET_MIN_CENTS,
   CASH_MAX_CENTS,
+  type PlaceGeography,
+  type PlaceSearchResponse,
 } from "#shared/contracts";
 import { parseMoneyInput } from "~/composables/format";
 
@@ -18,6 +20,7 @@ export interface PlaceOption {
   name: string;
   state: string;
   zip: string;
+  geography?: PlaceGeography;
 }
 
 export interface SavedInputs {
@@ -68,6 +71,13 @@ export function normalizePlaceInput(value: string): string {
 }
 
 export function placeLabel(place: PlaceOption): string {
+  if (!place.state) return place.name;
+  if (place.geography === "county") {
+    return `${place.name}, ${place.state} (county estimate)`;
+  }
+  if (place.geography === "state") {
+    return `${place.name} (state estimate)`;
+  }
   return `${place.name}, ${place.state}`;
 }
 
@@ -89,7 +99,37 @@ export function exactPlaceMatches(
 export type PlaceResolution =
   | { kind: "resolved"; place: PlaceOption }
   | { kind: "ambiguous"; matches: PlaceOption[] }
-  | { kind: "uncovered" };
+  | { kind: "uncovered" }
+  | { kind: "failed" };
+
+/**
+ * Decide what a search response means for typed text (#123), one
+ * shared vocabulary on homepage and Places. A ZIP uses the server
+ * resolution: single and partial resolve the one named candidate,
+ * ambiguous offers every match with no preselect, uncovered is
+ * honest, failed means retry. City text keeps exact-match logic:
+ * a single partial suggestion never silently resolves typed text.
+ */
+export function resolutionFromSearch(
+  input: string,
+  response: PlaceSearchResponse,
+): PlaceResolution {
+  const normalized = normalizePlaceInput(input);
+  if (/^\d{5}$/.test(normalized)) {
+    if (
+      (response.resolution === "single" || response.resolution === "partial") &&
+      response.places.length === 1
+    ) {
+      return { kind: "resolved", place: response.places[0]! };
+    }
+    if (response.resolution === "ambiguous" && response.places.length > 1) {
+      return { kind: "ambiguous", matches: response.places };
+    }
+    if (response.resolution === "failed") return { kind: "failed" };
+    return { kind: "uncovered" };
+  }
+  return resolvePlaceMatches(input, response.places);
+}
 
 /**
  * Decide what a place search result means for typed text. One exact

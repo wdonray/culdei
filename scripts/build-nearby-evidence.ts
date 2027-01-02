@@ -8,7 +8,7 @@
  * labeled sample seeds. The Hamburg nearby first three are unchanged.
  *
  * Method (docs/evidence/nearby.md): the candidate pool is every
- * active incorporated place (Census Gazetteer FUNCSTAT A) with a
+ * active incorporated place (Census Gazetteer FUNCSTAT A+B+F) with a
  * valid ACS 2020-2024 median value at relative MOE at most 30%,
  * at least 500 owner-occupied units, a computable ratified hybrid
  * modelled price (ACS median trended by owner-unit-weighted county
@@ -295,6 +295,10 @@ function parseGazetteer(text: string): GazetteerPlace[] {
       name: gazetteerName
         .replace(/\s*\(balance\)$/, "")
         .replace(
+          /\s+(metropolitan government|unified government|consolidated government|metro government)$/,
+          "",
+        )
+        .replace(
           /\s+(city|borough|village|town|CDP|municipality|corporation)$/,
           "",
         ),
@@ -512,7 +516,9 @@ async function main(): Promise<void> {
   // pool is a filter over these, never a separate computation.
   const costs = new Map<string, PlaceCost>();
   for (const place of gazetteer) {
-    const isActive = place.funcstat === "A";
+    const isActive = place.funcstat === "A" ||
+      place.funcstat === "B" ||
+      place.funcstat === "F";
     if (isActive) funnel.activeIncorporated += 1;
     if (!Number.isFinite(place.lat) || !Number.isFinite(place.lon)) continue;
     const value = valueRows.get(`1600000US${place.geoid}`);
@@ -622,7 +628,7 @@ async function main(): Promise<void> {
       .sort((a, b) => (a.place.geoid < b.place.geoid ? -1 : 1));
 
   const ratifiedPool = poolFor({
-    funcstats: ["A"],
+    funcstats: ["A", "B", "F"],
     minOwnerUnits: NEARBY_POOL_MIN_OWNER_OCCUPIED_UNITS,
   });
 
@@ -925,7 +931,7 @@ async function main(): Promise<void> {
     status: "non-displayed-evidence",
     runtimeDisplay:
       "Candidate pool reaches runtime only through the published " +
-      "DynamoDB seed (snapshot evidence-2027-01-01-v2); until that " +
+      "DynamoDB seed (snapshot evidence-2027-01-01-v3); until that " +
       "reseed publishes, runtime serves the prior nearby rows or " +
       "labeled sample seeds. Hamburg nearby first three unchanged.",
     issue: 128,
@@ -933,7 +939,9 @@ async function main(): Promise<void> {
     generatedBy: "scripts/build-nearby-evidence.ts",
     method: {
       pool:
-        "Active incorporated places (Gazetteer FUNCSTAT A) with a " +
+        "Active incorporated places (Gazetteer FUNCSTAT A plus B " +
+        "partially consolidated and F consolidated-government " +
+        "balance entities) with a " +
         "valid ACS 2020-2024 B25077 median, relative MOE at most " +
         "30%, at least 500 owner-occupied units (B25003), a " +
         "computable hybrid modelled price, and resolved tax and " +
@@ -1043,7 +1051,7 @@ async function main(): Promise<void> {
     },
     sensitivity: {
       ownerUnitThresholds: [250, 500, 1_000, 2_500].map((minOwnerUnits) => {
-        const pool = poolFor({ funcstats: ["A"], minOwnerUnits });
+        const pool = poolFor({ funcstats: ["A", "B", "F"], minOwnerUnits });
         return {
           minOwnerUnits,
           poolSize: pool.length,
@@ -1056,7 +1064,7 @@ async function main(): Promise<void> {
       }),
       censusDesignatedPlacesIncluded: (() => {
         const pool = poolFor({
-          funcstats: ["A", "S"],
+          funcstats: ["A", "B", "F", "S"],
           minOwnerUnits: NEARBY_POOL_MIN_OWNER_OCCUPIED_UNITS,
         });
         return {
@@ -1083,7 +1091,7 @@ async function main(): Promise<void> {
     },
     origins: originRecords,
     blockers: [
-      "Farther-tier display needs the v2 seed reseed published; " +
+      "Farther-tier display needs the v3 seed reseed published; " +
         "before it, runtime has no farther candidates and shows no " +
         "farther button. Held-out sale-price validation and " +
         "dollar-year trending for tax and insurance anchors remain " +

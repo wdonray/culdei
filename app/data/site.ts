@@ -350,6 +350,13 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         ],
       },
       {
+        heading: "ZIP codes and coverage",
+        paragraphs: [
+          "ZIP matching uses Census 2020 ZCTA relationship files. ZCTAs approximate ZIP areas and are not USPS ZIPs. Derived matching is by Culdei and is not endorsed or certified by the Census Bureau.",
+          "When a ZIP area intersects covered places, Culdei names them and lets you choose. It never picks by land share, cost, or popularity. When no covered place intersects, the estimate falls back to the county, then the state, each labeled under its own name. PO-box, military, and new ZIPs may have no ZCTA area and stay uncovered rather than matched to a nearby place.",
+        ],
+      },
+      {
         heading: "Nearby places",
         paragraphs: [
           "Nearby places cost at least $50 less a month within a stated straight-line radius, lowest monthly cost first. Show more reveals same-radius places first, then one farther tier under its own heading. Rows never re-sort and context never changes the order.",

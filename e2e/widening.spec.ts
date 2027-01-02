@@ -368,17 +368,20 @@ test("places index searches and browses coverage, not Hamburg only", async ({
   await expect(
     page.getByRole("heading", { name: "Browse by state" }),
   ).toBeVisible();
+  await page.getByRole("link", { name: /New Jersey.*Browse/ }).click();
+  await expect(page).toHaveURL(/\/places\?state=NJ/);
   await expect(page.getByRole("heading", { name: /New Jersey/ })).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Hamburg.*Check/ }),
   ).toBeVisible();
+  await page.goto("/places");
   await expect(
     page.getByRole("heading", { name: "Featured place pages" }),
   ).toHaveCount(0);
 
   await page.getByLabel("Place", { exact: true }).fill("70506");
   await page.getByRole("button", { name: "Check this place" }).click();
-  await expect(page.getByText("That place is not covered yet.")).toBeVisible();
+  await expect(page.getByText("That ZIP is not covered yet.")).toBeVisible();
   await expect(page.getByText("Browse covered places below.")).toBeVisible();
 
   await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
