@@ -228,7 +228,7 @@ test("assumptions drawer is a fixed modal fully inside the viewport", async ({
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Assumptions", exact: true }),
+    page.getByRole("heading", { name: "Adjust estimate", exact: true }),
   ).toBeVisible();
   await expect(page.getByLabel("Mortgage rate estimate")).toBeVisible();
   await expect(
@@ -257,7 +257,7 @@ test("assumptions drawer is a fixed modal fully inside the viewport", async ({
   await page.getByRole("button", { name: "Done" }).focus();
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("button", { name: "Cancel and close assumptions" }),
+    page.getByRole("button", { name: "Cancel and close adjust estimate" }),
   ).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(page.getByRole("button", { name: "Done" })).toBeFocused();
@@ -379,10 +379,8 @@ test("result spans the full page container on desktop", async ({ page }) => {
   // Band marker amount must clear the card below by a spacing step,
   // and the selected tab is a filled pill with no underline.
   const clearance = await page.evaluate(() => {
-    const marker = document.querySelector<HTMLElement>(
-      "#panel-breakdown .band-marker",
-    )!;
-    const card = document.querySelector<HTMLElement>("#breakdown")!;
+    const marker = document.querySelector<HTMLElement>(".summary-tiles")!;
+    const card = document.querySelector<HTMLElement>(".result-tabs")!;
     const selected = document.querySelector<HTMLElement>(
       ".result-tabs button.is-selected",
     )!;

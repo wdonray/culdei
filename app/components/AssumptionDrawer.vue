@@ -199,7 +199,7 @@ function onKeydown(event: KeyboardEvent): void {
               <button
                 type="button"
                 class="icon-button"
-                aria-label="Cancel and close assumptions"
+                aria-label="Cancel and close adjust estimate"
                 @click="cancel"
               >
                 <PhX :size="24" aria-hidden="true" />

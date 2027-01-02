@@ -96,8 +96,8 @@ onMounted(() => {
           :aria-current="route.path === '/methodology' ? 'page' : undefined"
           >How it works</a
         >
-        <AppearanceSegmented v-model="appearance" />
       </nav>
+      <AppearanceSegmented v-model="appearance" />
     </header>
 
     <main id="main" :class="{ 'page-main': padded }" tabindex="-1">
