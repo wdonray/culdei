@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretDown, PhX } from "@phosphor-icons/vue";
+import { PhCaretDown, PhX } from "~/components/icons";
 import { parseMoneyInput, parseRateInput } from "~/composables/format";
 
 const props = defineProps<{

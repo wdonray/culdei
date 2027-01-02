@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowRight } from "@phosphor-icons/vue";
+import { PhArrowRight } from "~/components/icons";
 import type { PlaceSearchResponse } from "#shared/contracts";
 import {
   normalizePlaceInput,
@@ -8,7 +8,7 @@ import {
   type PlaceOption,
 } from "~/composables/homepageTool";
 import { usePageSeo } from "~/composables/usePageSeo";
-import { buildSeo, FEATURED_PLACE_SLUGS } from "~/data/site";
+import { buildSeo, FEATURED_PLACE_SLUGS } from "~/data/seo";
 
 /**
  * Places index (#135, #123): search and browse are coverage,

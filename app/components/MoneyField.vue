@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCheckCircle, PhInfo, PhWarningCircle } from "@phosphor-icons/vue";
+import { PhCheckCircle, PhInfo, PhWarningCircle } from "~/components/icons";
 withDefaults(
   defineProps<{
     id: string;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowRight, PhCopy } from "@phosphor-icons/vue";
+import { PhArrowRight, PhCopy } from "~/components/icons";
 import { DEFAULT_REQUEST, type CalculateResponse } from "#shared/contracts";
 import {
   OUTBOUND_LINK_REL,

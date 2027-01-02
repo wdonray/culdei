@@ -7,7 +7,7 @@ import {
   PhCopy,
   PhReceipt,
   PhShieldCheck,
-} from "@phosphor-icons/vue";
+} from "~/components/icons";
 import type { CalculateResponse } from "#shared/contracts";
 import {
   OUTBOUND_LINK_REL,

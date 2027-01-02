@@ -1,4 +1,4 @@
-import type { SeoFields } from "~/data/site";
+import type { SeoFields } from "~/data/seo";
 
 /** Apply the one metadata pattern: canonical, robots, and Open Graph. */
 export function usePageSeo(seo: SeoFields): void {

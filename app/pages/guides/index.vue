@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhMapPin, PhReceipt, PhWallet } from "@phosphor-icons/vue";
+import { PhMapPin, PhReceipt, PhWallet } from "~/components/icons";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { buildSeo, GUIDES } from "~/data/site";
 

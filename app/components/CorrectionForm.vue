@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCheckCircle, PhWarningCircle } from "@phosphor-icons/vue";
+import { PhCheckCircle, PhWarningCircle } from "~/components/icons";
 import {
   MAX_CORRECTION_MESSAGE_LENGTH,
   parseCorrectionReport,

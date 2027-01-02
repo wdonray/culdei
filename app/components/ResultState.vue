@@ -5,7 +5,7 @@ import {
   PhInfo,
   PhMapPin,
   PhWarningCircle,
-} from "@phosphor-icons/vue";
+} from "~/components/icons";
 
 /**
  * Reserved-geometry states. Empty, loading, error, and stale occupy
