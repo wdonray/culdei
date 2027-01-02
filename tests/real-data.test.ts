@@ -288,6 +288,22 @@ describe("real-data display wiring (#140/#141)", () => {
     });
     expect(config?.endpoint).toBe("https://dynamodb.us-east-1.amazonaws.com");
     expect(config?.sessionToken).toBe("token");
+    // Mis-set region or endpoint never receives signed requests.
+    expect(
+      runtimeDataConfig({ ...creds, CULDEI_DYNAMODB_REGION: "evil.com/x" }),
+    ).toBeNull();
+    expect(
+      runtimeDataConfig({
+        ...creds,
+        CULDEI_DYNAMODB_ENDPOINT: "https://example.com",
+      }),
+    ).toBeNull();
+    expect(
+      runtimeDataConfig({
+        ...creds,
+        CULDEI_DYNAMODB_ENDPOINT: "http://localhost:8000",
+      })?.endpoint,
+    ).toBe("http://localhost:8000");
   });
 
   it(

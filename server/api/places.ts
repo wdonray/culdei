@@ -43,7 +43,15 @@ export default defineEventHandler(async (event) => {
   // MAX_SEARCH_RESULTS inside searchRuntimePlaces.
   const body = await searchRuntimePlaces(parsed.query, MAX_SEARCH_RESULTS);
   const etag = etagFor(JSON.stringify(body));
-  applyApiHeaders(event, PLACES_CACHE_CONTROL);
+  // Sample-fallback and empty results are never public-cached: an
+  // outage must not pin sample coverage in shared caches.
+  const allReal =
+    body.places.length > 0 &&
+    body.places.every((place) => place.dataMode === "real");
+  applyApiHeaders(
+    event,
+    allReal ? PLACES_CACHE_CONTROL : CALCULATE_CACHE_CONTROL,
+  );
   setResponseHeader(event, "etag", etag);
 
   if (ifNoneMatchMatches(getRequestHeader(event, "if-none-match"), etag)) {
