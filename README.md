@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/wdonray/culdei/actions/workflows/ci.yml/badge.svg)](https://github.com/wdonray/culdei/actions/workflows/ci.yml)
 
+**Version: v0.1.0** — release history at `/version` on the site.
+
 **Culdei (kul-DAY) — can you actually afford to live there?**
 A free housing-cost readiness tool. Enter a place, your monthly budget, and your cash to see if owning fits — before you tour.
 
@@ -78,3 +80,21 @@ e2e/      Playwright tests
 External pull requests are currently restricted to collaborators. Found a wrong number? Use [Corrections](https://culdei.com/corrections).
 
 Wiki: https://github.com/wdonray/culdei/wiki
+
+## Releases
+
+`package.json` `version` is the single version source of truth. It bakes
+into the client (the refresh-prompt comparison), `/api/version`, and the
+Sentry release tag. To release:
+
+1. Bump `version` in `package.json` (and `package-lock.json` via
+   `npm install --package-lock-only`).
+2. Add the release, newest first, to `shared/releases.ts` in plain
+   English; it feeds the `/version` page.
+3. Update the **Version:** tag above to match. A drift test
+   (`tests/parity.test.ts`) fails if package, registry, and README
+   disagree.
+4. Land through a PR with green CI, then tag the merge commit
+   `vX.Y.Z` and push the tag. Amplify deploys `main`; open pages offer
+   a refresh when they see the newer version, and never reload on
+   their own.

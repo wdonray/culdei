@@ -2,8 +2,8 @@
 
 Enabled Jan 2, 2027 with Donray approval (#129): same-origin
 analytics and client error reporting are **on**, with the privacy
-copy updated in the same change. No third-party tracker, no Sentry
-account or DSN, no new spending, no visual change, Hamburg golden
+copy updated in the same change. No third-party tracker, no new
+spending, Hamburg golden
 and empty start unchanged. Kill switch:
 `NUXT_PUBLIC_ANALYTICS_ENABLED=false` stops client analytics;
 error reporting honors DNT/GPC only.
@@ -26,14 +26,14 @@ non-enum values are dropped, partial events are dropped. Budget,
 cash, amounts, and free-text place entry have no field to travel
 in, which is stronger than scrubbing them out afterwards.
 
-| Event | Properties (enums only) | Fired from |
-| --- | --- | --- |
-| `page_view` | route class: home/place/guides/guide/trust/other | `app/app.vue` route watch |
-| `result_view` | monthly band, cash band | submit success in `app/pages/index.vue` |
-| `result_tab` | tab id | tab change in `VerdictResult.vue` |
-| `share_action` | action, outcome | copy/save/clear in `VerdictResult.vue` |
-| `calculation_error` | code class | submit failure |
-| `outbound_click` | destination class | taxonomy only; wire with outbound links |
+| Event               | Properties (enums only)                          | Fired from                              |
+| ------------------- | ------------------------------------------------ | --------------------------------------- |
+| `page_view`         | route class: home/place/guides/guide/trust/other | `app/app.vue` route watch               |
+| `result_view`       | monthly band, cash band                          | submit success in `app/pages/index.vue` |
+| `result_tab`        | tab id                                           | tab change in `VerdictResult.vue`       |
+| `share_action`      | action, outcome                                  | copy/save/clear in `VerdictResult.vue`  |
+| `calculation_error` | code class                                       | submit failure                          |
+| `outbound_click`    | destination class                                | taxonomy only; wire with outbound links |
 
 Payload: event, enum props, calendar date. No user or session id,
 no cookie, no user agent, no referrer, no screen size, no slug,
@@ -66,13 +66,21 @@ is counted, that bands are aggregate-only, and the DNT/GPC
 opt-out; result bands derive from the user's numbers, so that
 disclosure is not optional.
 
+Public totals (#233): `/analytics` reads `GET
+/api/analytics-summary`, counted from the day-partition event
+items (7/30/all-time, cached five minutes). It needs the runtime
+IAM Query grant on `ANALYTICS#*`; until that policy is applied in
+AWS the page honestly shows totals unavailable, never fake zeros.
+Unique visitors are not counted: that would need an identifier.
+
 ## Error reporting
 
-Sentry stays off: no account, no DSN (`NUXT_SENTRY_DSN` empty), no
-SDK dependency. The official SDK would spend a large share of the
-150 KB gzip client budget (#139) to send errors from a site with
-no account. The Sentry-shaped builder and injected-sender reporter
-remain in `shared/observability.ts` for a future account decision.
+Sentry (#236): project `culdei` exists in Donray's existing org,
+but reporting to it stays off until a DSN arrives via Amplify env
+(`NUXT_SENTRY_DSN` + `NUXT_PUBLIC_SENTRY_DSN`); no SDK dependency,
+a lean envelope transport in `shared/sentry.ts` instead. Runbook:
+`docs/backend/sentry.md`. The webhook endpoint creates deduped
+GitHub tickets once its secret and token are configured.
 
 What runs instead, enabled Jan 2, 2027: a client plugin
 (`app/plugins/error-reporting.client.ts`) wraps the Vue error
@@ -90,11 +98,9 @@ stores nothing else. No IP or user agent is logged. Intake is
 POST-only JSON, 2 KB body cap, rate limited (30 burst, 30/min
 refill per client), and DNT/GPC headers drop the report with 204.
 
-If a Sentry account is ever approved: upload source maps from CI
-with the release tag, keep maps out of the public bundle, verify
-one test error symbolicates without exposing source publicly, and
-set the provider monthly event cap and sample rate before the DSN
-goes in, not after the first bill.
+Before the DSN goes in: set the provider monthly event cap and
+sample rate, and plan source-map upload from CI with the release
+tag, maps kept out of the public bundle.
 
 ## Server logs and health
 
@@ -131,12 +137,12 @@ identifiers live in the repo.
 
 ## Decision table
 
-| Decision | Who | Why | Implementation effect | Blockers |
-| --- | --- | --- | --- | --- |
-| Allowlist taxonomy, enum props, date-only payload | Backend + Legal + Marketing | Counts marketing needs (funnel, tabs, share) without finance or identity leakage | `buildAnalyticsEvent` drops everything else; sentinel tests | Done Jan 2, 2027: privacy copy updated, Donray approved |
-| No cookies/ids/fingerprinting; honor DNT/GPC; no banner | Legal + PM | Nothing to consent to, opt-outs still respected | `analyticsAllowed` gate; DNT/GPC honored client and server | Revisit if any identifier is ever proposed |
-| Same-origin event items over third-party tracker | Backend + Marketing | No new vendor or account; runtime IAM denies UpdateItem, so no atomic counters | `POST /api/analytics` stores `ANALYTICS#<date>` / `EVENT#...` items, counted by Query | Deployed runtime policy must carry the `ANALYTICS#*` PutItem grant |
-| No Sentry SDK or account; same-origin error log | Backend + PM | SDK payload vs #139 budget; no account exists | Client plugin posts scrubbed type/message/route class to `/api/errors`; one CloudWatch log line, nothing stored | Sentry only on a future account decision: DSN, source-map upload, event cap |
-| Logs allowlisted; only `/api/errors` logs | Backend + Legal | Budget/cash must never appear in logs | JSON builder + scrubber; one `client.error` line per report | Log retention follows the platform default |
-| Health reports data mode truthfully | Backend + PM | Liveness must not disguise sample data as live | `/api/health` contract + e2e | None |
-| Cost alerts as definitions only | Backend + PM | $5 target with no spend cap needs early warning | Budgets applied; alarms JSON + apply runbook, thresholds test-pinned | SNS topic creation at apply time |
+| Decision                                                      | Who                         | Why                                                                              | Implementation effect                                                                                                                                                     | Blockers                                                                       |
+| ------------------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Allowlist taxonomy, enum props, date-only payload             | Backend + Legal + Marketing | Counts marketing needs (funnel, tabs, share) without finance or identity leakage | `buildAnalyticsEvent` drops everything else; sentinel tests                                                                                                               | Done Jan 2, 2027: privacy copy updated, Donray approved                        |
+| No cookies/ids/fingerprinting; honor DNT/GPC; no banner       | Legal + PM                  | Nothing to consent to, opt-outs still respected                                  | `analyticsAllowed` gate; DNT/GPC honored client and server                                                                                                                | Revisit if any identifier is ever proposed                                     |
+| Same-origin event items over third-party tracker              | Backend + Marketing         | No new vendor or account; runtime IAM denies UpdateItem, so no atomic counters   | `POST /api/analytics` stores `ANALYTICS#<date>` / `EVENT#...` items, counted by Query                                                                                     | Deployed runtime policy must carry the `ANALYTICS#*` PutItem grant             |
+| No Sentry SDK; same-origin log plus env-gated Sentry envelope | Backend + PM                | SDK payload vs #139 budget                                                       | Client plugin posts scrubbed type/message/route class to `/api/errors`; Sentry reporter sends only with a DSN in env; project `culdei` created Jan 2, test event verified | Amplify env DSN/secret/token, IAM analytics read, source-map upload, event cap |
+| Logs allowlisted; only `/api/errors` logs                     | Backend + Legal             | Budget/cash must never appear in logs                                            | JSON builder + scrubber; one `client.error` line per report                                                                                                               | Log retention follows the platform default                                     |
+| Health reports data mode truthfully                           | Backend + PM                | Liveness must not disguise sample data as live                                   | `/api/health` contract + e2e                                                                                                                                              | None                                                                           |
+| Cost alerts as definitions only                               | Backend + PM                | $5 target with no spend cap needs early warning                                  | Budgets applied; alarms JSON + apply runbook, thresholds test-pinned                                                                                                      | SNS topic creation at apply time                                               |

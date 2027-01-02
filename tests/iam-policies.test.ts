@@ -79,14 +79,17 @@ describe("IAM policy documents", () => {
     ]);
   });
 
-  it("runtime reads are pointer, snapshot, and index keys only", () => {
+  it("runtime reads are pointer, snapshot, index, and analytics keys only", () => {
     const reads = load("runtime-policy.json").filter(
       (s) =>
         s.Effect === "Allow" &&
         (s.Action?.includes("dynamodb:GetItem") ||
           s.Action?.includes("dynamodb:Query")),
     );
+    // Analytics totals (#233) read the day partitions the intake
+    // writes; applying this policy in AWS is the enablement step.
     expect(reads.flatMap(leadingKeys).sort()).toEqual([
+      "ANALYTICS#*",
       "POINTER#current",
       "SNAPSHOT#*",
       "STATE#*",
