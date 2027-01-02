@@ -632,7 +632,7 @@ golden unchanged ($3,727 a month, $35,108 minimum cash).
 ## Trust pages audit (#136, Jan 1, 2027)
 
 Designer/PM/legal justification: trust copy must match live behavior.
-Privacy names the location button, appearance saving, analytics off,
+Privacy names the location button, appearance saving, aggregate analytics and error reports (enabled Jan 2, 2027, #129),
 and hosting/rate-limit processing. Methodology explains verdict
 bands, cash composition, your price, and nearby rules in plain
 English next to the existing source sections. Corrections records

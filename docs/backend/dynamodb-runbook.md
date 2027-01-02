@@ -44,7 +44,7 @@ overwrote prior place items, making rollback restore nothing.
 | `SNAPSHOT#<id>`        | `ASSUMPTION#<key>`    | Assumption registry entry      |
 | `CONFIG#<key>`         | `META`                | Site configuration             |
 | `CORRECTION#<placeId>` | `<isoTimestamp>`      | Correction report (180d TTL)   |
-| `ANALYTICS#<date>`     | `AGGREGATE#<name>`    | Daily aggregates (400d TTL)    |
+| `ANALYTICS#<date>`     | `EVENT#<iso>#<rand>`  | Analytics event (400d TTL)     |
 
 Access patterns (GetItem/Query only, never Scan): current snapshot
 (pointer + manifest query), place by slug (GetItem), ZIP resolution
@@ -66,7 +66,9 @@ Rules in every transport:
 
 - Budget and cash are calculated, never stored or logged.
   `assertNoPersonalFinanceFields` rejects budget/cash fields at any
-  depth before write, including analytics and corrections.
+  depth before write, including analytics and corrections. The one
+  exact exception is the analytics `cash_band` enum property
+  (ready/close/a-ways-off), which is a band, never an amount.
 - Pure numbers only: integer cents, basis points, tenths of a mile,
   microdegrees. Frontend formats by locale.
 - Publish/rollback are conditional writes on pointer `version`
@@ -76,7 +78,7 @@ Rules in every transport:
   over 400 days ago and pointers naming missing snapshots. Runtime
   must surface the date truthfully or fall back, never silently
   serve stale data as current.
-- TTL only on corrections (180 days) and analytics aggregates
+- TTL only on corrections (180 days) and analytics events
   (400 days). Snapshot items never expire; pruning retained
   snapshots is a deliberate publisher-side decision, not TTL.
 - Item size guard at write time against the 400 KB limit.
@@ -139,9 +141,12 @@ provisioning; no long-lived access keys, roles only):
 - `runtime-policy.json`: every Allow is leading-key scoped.
   GetItem on `POINTER#current`; GetItem/Query on `SNAPSHOT#*`;
   Query on the ZIP/state GSIs under `ZIP#*`/`STATE#*`; PutItem
-  only under `CORRECTION#*` (analytics held, no grant until
-  enabled), ReturnValues NONE; deny ceiling on everything except
-  GetItem/Query/PutItem.
+  only under `CORRECTION#*` and `ANALYTICS#*` (analytics enabled
+  Jan 2, 2027, #129; the deployed runtime policy must carry the
+  `ANALYTICS#*` grant or event writes are denied and dropped),
+  ReturnValues NONE; deny ceiling on everything except
+  GetItem/Query/PutItem. UpdateItem stays denied, so analytics
+  counts are event items counted by Query, never atomic counters.
 - `publisher-policy.json`: PutItem only under `SNAPSHOT#*` and
   `POINTER#current`; verification reads scoped to the same keys;
   same deny ceiling. Rollback needs no DeleteItem and does not

@@ -4,11 +4,11 @@ import {
 } from "#shared/observability";
 
 /**
- * Client analytics (#129). Disabled by default: no endpoint is
- * configured in the repo, and DNT/GPC opt-outs are honored even
- * when one is. Enabling requires the privacy-copy update and
- * Donray approval in docs/backend/observability.md. Events carry
- * enum props only; see shared/observability.ts for the taxonomy.
+ * Client analytics (#129). Enabled Jan 2, 2027 with Donray
+ * approval: same-origin `/api/analytics`, no third-party tracker,
+ * DNT/GPC opt-outs honored client-side and again on the server.
+ * Events carry enum props only; see shared/observability.ts for
+ * the taxonomy and docs/backend/observability.md for the design.
  */
 let transport: ((input: unknown) => boolean) | null = null;
 

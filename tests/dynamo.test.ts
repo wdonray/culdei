@@ -3,6 +3,7 @@ import { join } from "node:path";
 import dynalite from "dynalite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  analyticsEventItem,
   analyticsItem,
   assertNoPersonalFinanceFields,
   CuldeiRepository,
@@ -134,6 +135,38 @@ describe("personal finance fields are never stored", () => {
       }),
     ).rejects.toThrow(/never stored/);
     expect(await repo.queryByPartition("ANALYTICS#2026-12-31")).toEqual([]);
+  });
+
+  it("analytics event item: day partition, enum props, 400-day TTL", () => {
+    const now = new Date("2027-01-02T12:00:00Z");
+    const item = analyticsEventItem(
+      {
+        event: "result_view",
+        props: { monthly_band: "stretch", cash_band: "ready" },
+      },
+      "2027-01-02",
+      now.toISOString(),
+      "abc123",
+      now,
+    );
+    expect(item.pk).toBe("ANALYTICS#2027-01-02");
+    expect(item.sk).toBe("EVENT#2027-01-02T12:00:00.000Z#abc123");
+    expect(item.itemType).toBe("analytics-event");
+    expect(item.event).toBe("result_view");
+    expect(item.props).toEqual({
+      monthly_band: "stretch",
+      cash_band: "ready",
+    });
+    expect(item.expiresAt).toBe(
+      Math.floor(now.getTime() / 1000) + 400 * 24 * 3600,
+    );
+    // cash_band the enum is allowed; amount-shaped fields still throw.
+    expect(() =>
+      assertNoPersonalFinanceFields({ props: { cash_band_cents: 1 } }),
+    ).toThrow(/never stored/);
+    expect(() =>
+      assertNoPersonalFinanceFields({ props: { cash_band: "ready" } }),
+    ).not.toThrow();
   });
 
   it("gives analytics and corrections a TTL, snapshots none", () => {

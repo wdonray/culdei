@@ -2,11 +2,13 @@ export default defineNuxtConfig({
   compatibilityDate: "2026-12-31",
   devtools: { enabled: false },
   css: ["~/assets/css/main.css"],
-  // Observability (#129): everything off by default. No DSN or
-  // endpoint lives in the repo; enabling analytics also requires
-  // the privacy-copy update and Donray approval. Env names:
-  // NUXT_SENTRY_DSN, NUXT_RELEASE, NUXT_PUBLIC_ANALYTICS_ENDPOINT,
-  // NUXT_PUBLIC_ANALYTICS_ENABLED.
+  // Observability (#129): same-origin analytics and client error
+  // reporting enabled Jan 2, 2027 with Donray approval and the
+  // privacy-copy update in the same change. No third-party tracker,
+  // no Sentry account or DSN; error reports log server-side only.
+  // Kill switch env: NUXT_PUBLIC_ANALYTICS_ENABLED=false. Other env
+  // names: NUXT_SENTRY_DSN, NUXT_RELEASE,
+  // NUXT_PUBLIC_ANALYTICS_ENDPOINT.
   runtimeConfig: {
     // Corrections intake (#130) open since DynamoDB provisioning
     // (#141); the route also refuses when storage is unconfigured.
@@ -15,8 +17,8 @@ export default defineNuxtConfig({
     sentryDsn: "",
     release: "",
     public: {
-      analyticsEndpoint: "",
-      analyticsEnabled: false,
+      analyticsEndpoint: "/api/analytics",
+      analyticsEnabled: true,
     },
   },
   typescript: { strict: true, typeCheck: false },
@@ -131,6 +133,12 @@ export default defineNuxtConfig({
         headers: { "cache-control": "private, no-store" },
       },
       "/api/health": {
+        headers: { "cache-control": "private, no-store" },
+      },
+      "/api/analytics": {
+        headers: { "cache-control": "private, no-store" },
+      },
+      "/api/errors": {
         headers: { "cache-control": "private, no-store" },
       },
       "/api/places": {

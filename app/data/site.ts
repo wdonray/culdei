@@ -397,7 +397,11 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Appearance and analytics",
         paragraphs: [
-          "Your light or dark appearance choice is saved in this browser only. Analytics and error reporting are off by default; no tracking runs unless this page is updated first.",
+          "Your light or dark appearance choice is saved in this browser only.",
+          "Culdei counts a few things in aggregate to see what works: the type of page viewed, the broad result bands (comfortable, a stretch, or out of reach for the month; ready, close, or a ways off for cash), which result tab was opened, share and save actions, and calculation error types.",
+          "These counts use no cookies, no visitor ID, and no fingerprinting. Your budget, your cash amount, and the place you typed are never part of a count. Only the broad band is counted, never the numbers behind it. Counts expire after 400 days.",
+          "If your browser sends Do Not Track or Global Privacy Control, Culdei does not count your visit and does not send error reports.",
+          "If the page hits an error, Culdei may send a short error report with the error type, a cleaned message, and the type of page. The report holds no page address, place name, budget, cash, or technical trace, and it is kept only in the server log.",
         ],
       },
       {
@@ -421,7 +425,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Accounts and tracking",
         paragraphs: [
-          "No accounts. No name or email for a result. No personal-data sale.",
+          "No accounts. No name or email for a result. No personal-data sale. Counts and error reports stay with Culdei; no third-party tracker receives them.",
         ],
       },
     ],

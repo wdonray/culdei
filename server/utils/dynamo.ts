@@ -29,6 +29,7 @@ import {
   CORRECTION_TTL_DAYS,
   type CorrectionReport,
 } from "#shared/trust-contracts";
+import type { AnalyticsEvent } from "#shared/observability";
 import type { PublishState, SnapshotManifest } from "./ingestion";
 import type { AssumptionEntry } from "./assumptions";
 import type { EligibilityStatus, GeographyLevel } from "./eligibility";
@@ -57,6 +58,7 @@ export const MAX_ITEM_BYTES = 400 * 1024;
  *   SNAPSHOT#<id>         ASSUMPTION#<key>      assumption registry entry
  *   CONFIG#<key>          META                  site configuration
  *   CORRECTION#<placeId>  <isoTimestamp>        correction report (TTL)
+ *   ANALYTICS#<yyyy-mm-dd> EVENT#<iso>#<rand>   analytics event (TTL)
  *   ANALYTICS#<yyyy-mm-dd> AGGREGATE#<name>     daily aggregates (TTL)
  *
  * Access patterns and how each is served (Query/GetItem, never Scan):
@@ -113,6 +115,10 @@ export const keys = {
     pk: `ANALYTICS#${date}`,
     sk: `AGGREGATE#${name}`,
   }),
+  analyticsEvent: (date: string, isoTimestamp: string, suffix: string) => ({
+    pk: `ANALYTICS#${date}`,
+    sk: `EVENT#${isoTimestamp}#${suffix}`,
+  }),
   zipIndex: (zip: string, snapshotId: string, placeId: string) => ({
     gsi1pk: `ZIP#${zip}`,
     gsi1sk: `SNAP#${snapshotId}#${placeId}`,
@@ -159,7 +165,8 @@ export type ItemType =
   | "config"
   | "assumption"
   | "correction"
-  | "analytics-aggregate";
+  | "analytics-aggregate"
+  | "analytics-event";
 
 export interface DynamoItem {
   pk: string;
@@ -175,6 +182,13 @@ export interface DynamoItem {
 }
 
 const FORBIDDEN_FIELD = /budget|cash/i;
+/**
+ * The one exact exception: the analytics taxonomy's `cash_band`
+ * property is an enum (ready/close/a-ways-off) derived from a
+ * result, never an amount. Every other budget/cash field name,
+ * including `cashCents` and `cash_band_cents`, still throws.
+ */
+const ALLOWED_BAND_FIELD = "cash_band";
 
 export function assertNoPersonalFinanceFields(item: unknown): void {
   if (Array.isArray(item)) {
@@ -183,7 +197,7 @@ export function assertNoPersonalFinanceFields(item: unknown): void {
   }
   if (item === null || typeof item !== "object") return;
   for (const [field, value] of Object.entries(item)) {
-    if (FORBIDDEN_FIELD.test(field)) {
+    if (field !== ALLOWED_BAND_FIELD && FORBIDDEN_FIELD.test(field)) {
       throw new Error(
         `Refusing to store personal finance field "${field}": budget and cash are never stored.`,
       );
@@ -604,6 +618,32 @@ export function analyticsItem(
     ...keys.analytics(date, name),
     itemType: "analytics-aggregate",
     counters,
+    expiresAt: Math.floor(now.getTime() / 1000) + 400 * 24 * 3600,
+  };
+  assertNoPersonalFinanceFields(item);
+  return item;
+}
+
+/**
+ * One analytics event item (#129, enabled Jan 2, 2027). The runtime
+ * IAM policy denies UpdateItem, so there are no atomic counters:
+ * each allowlisted event is its own item under the day partition
+ * and counts are a Query over that partition later. Event name and
+ * enum props only, 400-day TTL, unique sort key so same-millisecond
+ * events never overwrite each other.
+ */
+export function analyticsEventItem(
+  event: AnalyticsEvent,
+  date: string,
+  isoTimestamp: string,
+  suffix: string,
+  now: Date,
+): DynamoItem {
+  const item: DynamoItem = {
+    ...keys.analyticsEvent(date, isoTimestamp, suffix),
+    itemType: "analytics-event",
+    event: event.event,
+    props: { ...event.props },
     expiresAt: Math.floor(now.getTime() / 1000) + 400 * 24 * 3600,
   };
   assertNoPersonalFinanceFields(item);

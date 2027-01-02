@@ -185,3 +185,53 @@ test("health is liveness only, uncached, with request id (#129)", async ({
   expect(wrong.status()).toBe(405);
   expect(wrong.headers()["allow"]).toBe("GET, HEAD");
 });
+
+test("analytics intake counts allowlisted events, drops opt-outs (#129)", async ({
+  request,
+}) => {
+  const ok = await request.post("/api/analytics", {
+    data: { event: "page_view", props: { route: "home" } },
+  });
+  expect(ok.status()).toBe(204);
+  expect(ok.headers()["cache-control"]).toBe("private, no-store");
+  const optOut = await request.post("/api/analytics", {
+    data: { event: "page_view", props: { route: "home" } },
+    headers: { "sec-gpc": "1" },
+  });
+  expect(optOut.status()).toBe(204);
+  const invalid = await request.post("/api/analytics", {
+    data: { event: "free_form", props: { route: "home" } },
+  });
+  expect(invalid.status()).toBe(400);
+  const oversized = await request.post("/api/analytics", {
+    data: {
+      event: "page_view",
+      props: { route: "home" },
+      pad: "x".repeat(2_000),
+    },
+  });
+  expect(oversized.status()).toBe(413);
+  const wrong = await request.get("/api/analytics");
+  expect(wrong.status()).toBe(405);
+  expect(wrong.headers()["allow"]).toBe("POST");
+});
+
+test("error intake accepts scrubbed reports, drops opt-outs (#129)", async ({
+  request,
+}) => {
+  const ok = await request.post("/api/errors", {
+    data: { type: "TypeError", message: "boom", route: "home" },
+  });
+  expect(ok.status()).toBe(204);
+  expect(ok.headers()["cache-control"]).toBe("private, no-store");
+  const optOut = await request.post("/api/errors", {
+    data: { type: "TypeError", message: "boom", route: "home" },
+    headers: { dnt: "1" },
+  });
+  expect(optOut.status()).toBe(204);
+  const invalid = await request.post("/api/errors", { data: { type: "x" } });
+  expect(invalid.status()).toBe(400);
+  const wrong = await request.get("/api/errors");
+  expect(wrong.status()).toBe(405);
+  expect(wrong.headers()["allow"]).toBe("POST");
+});

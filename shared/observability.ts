@@ -8,10 +8,10 @@
  * Generic scrubbing is defense in depth for free-form values (error
  * messages, log fields), never the primary control.
  *
- * Nothing here sends anything. Transports are disabled unless an
- * endpoint/DSN is configured, and enabling one in production also
- * requires the privacy-copy update and Donray approval recorded in
- * docs/backend/observability.md.
+ * Enabled Jan 2, 2027 with Donray approval (#129): analytics and
+ * client error reports go to same-origin endpoints only, with the
+ * privacy copy updated in the same change. No third-party tracker
+ * and no Sentry account or DSN. See docs/backend/observability.md.
  */
 
 export const ROUTE_CLASSES = [
@@ -118,19 +118,37 @@ export interface AnalyticsConsent {
 
 /**
  * Consent posture: no cookies, no identifiers, no fingerprinting, so
- * no banner; DNT and GPC are honored as opt-outs, and transport
- * stays off until explicitly enabled with an HTTPS endpoint.
+ * no banner; DNT and GPC are honored as opt-outs. Transport requires
+ * the explicit enabled flag plus either a same-origin `/api/...`
+ * path (the enabled Jan 2, 2027 shape) or an HTTPS endpoint.
+ * Protocol-relative (`//host/...`), plain HTTP, backslash, query, and
+ * fragment endpoints are rejected so config cannot quietly point
+ * counts at another origin or smuggle data in a query string.
  */
 export function analyticsAllowed(consent: AnalyticsConsent): boolean {
   if (!consent.enabled || consent.doNotTrack || consent.globalPrivacyControl) {
     return false;
   }
   if (!consent.endpoint) return false;
+  if (/^\/api\/[A-Za-z0-9/_-]+$/.test(consent.endpoint)) return true;
   try {
     return new URL(consent.endpoint).protocol === "https:";
   } catch {
     return false;
   }
+}
+
+/**
+ * Server-side DNT/GPC opt-out from request headers (`dnt: 1`,
+ * `sec-gpc: 1`). The client already refuses to send; honoring the
+ * headers again means a stale or buggy client cannot count a
+ * visitor who opted out.
+ */
+export function privacyOptOut(headers: {
+  dnt?: string | undefined;
+  secGpc?: string | undefined;
+}): boolean {
+  return headers.dnt?.trim() === "1" || headers.secGpc?.trim() === "1";
 }
 
 export type AnalyticsSender = (endpoint: string, body: string) => void;
@@ -280,6 +298,73 @@ export function buildErrorReport(input: ErrorReportInput) {
       : {}),
     tags: { route: input.url ? routeClass(input.url) : "other" },
     ...(input.extra ? { extra: scrubValue(input.extra) } : {}),
+  };
+}
+
+export interface ClientErrorReport {
+  type: string;
+  message: string;
+  route: RouteClass;
+}
+
+const ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_.-]{0,99}$/;
+
+/**
+ * The exact client error payload (#129): error type, scrubbed
+ * message, and route class only. Derived from buildErrorReport so
+ * the scrubbing contract is the same one the Sentry-shaped builder
+ * pins. No stack, URL slug or query, user agent, or identifier has
+ * a field to travel in.
+ */
+export function buildClientErrorReport(
+  error: unknown,
+  url?: string,
+): ClientErrorReport {
+  const report = buildErrorReport({ error, url });
+  const value = report.exception.values[0] as {
+    type: string;
+    value: string;
+  };
+  return { type: value.type, message: value.value, route: report.tags.route };
+}
+
+/**
+ * Re-validate and re-scrub an untrusted client error payload on the
+ * server. Unknown fields are dropped; a malformed type becomes
+ * "Error"; an unknown route class becomes "other"; the message is
+ * scrubbed again and capped by scrubString. Returns null only when
+ * there is no usable message string.
+ */
+export function parseClientErrorReport(
+  input: unknown,
+): ClientErrorReport | null {
+  if (typeof input !== "object" || input === null) return null;
+  const { type, message, route } = input as {
+    type?: unknown;
+    message?: unknown;
+    route?: unknown;
+  };
+  if (typeof message !== "string" || message.trim() === "") return null;
+  return {
+    type: typeof type === "string" && ERROR_TYPE.test(type) ? type : "Error",
+    message: scrubString(message),
+    route: (ROUTE_CLASSES as readonly string[]).includes(route as string)
+      ? (route as RouteClass)
+      : "other",
+  };
+}
+
+/**
+ * Per-session cap for client error reports: a render loop must not
+ * turn into a report flood. Returns a gate that admits the first
+ * `limit` calls and refuses the rest.
+ */
+export function createReportCap(limit: number): () => boolean {
+  let sent = 0;
+  return () => {
+    if (sent >= limit) return false;
+    sent += 1;
+    return true;
   };
 }
 

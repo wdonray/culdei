@@ -61,7 +61,8 @@
       "Condition": {
         "ForAllValues:StringLike": {
           "dynamodb:LeadingKeys": [
-            "CORRECTION#*"
+            "CORRECTION#*",
+            "ANALYTICS#*"
           ]
         },
         "StringEquals": {
