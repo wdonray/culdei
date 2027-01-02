@@ -1,45 +1,80 @@
+<p align="center"><img src="public/favicon.svg" alt="Culdei logo" width="96" /></p>
+
 # Culdei
 
-Culdei (kul-DAY) is a free housing-cost readiness tool. See if a place fits
-your monthly budget and cash, before you tour.
+[![CI](https://github.com/wdonray/culdei/actions/workflows/ci.yml/badge.svg)](https://github.com/wdonray/culdei/actions/workflows/ci.yml)
 
-## Local development
+**Culdei (kul-DAY) — can you actually afford to live there?**
+A free housing-cost readiness tool. Enter a place, your monthly budget, and your cash to see if owning fits — before you tour.
+
+Preview at [culdei.com](https://culdei.com).
+
+> **Status: preview, not launched.** Every route is `noindex, nofollow`. No indexation or sitemap submission until the gates in [docs/launch-readiness.md](docs/launch-readiness.md) clear.
+
+## What Culdei does
+
+- **Monthly:** estimated owning cost against your budget.
+- **Cash:** cash needed to buy against the cash you have.
+- Lower-cost nearby places, editable assumptions, and a source + data date next to every figure.
+
+## What Culdei never does
+
+- No place scores, grades, rankings, or safety/school/demographic filters.
+- No accounts. Budget and cash are not stored or logged; saved only in your browser.
+- No listings or lender quotes. Modeled price is the median value of owner-occupied homes, not a listing or sale price.
+- No silent guesses: ambiguous ZIPs ask you to choose; sample data is labeled.
+
+## How the numbers work
+
+ACS 2020–2024 median home values trended with FHFA county HPI. Tax, insurance, and utilities use ACS estimates with labeled fallbacks. Held-out checks are published with limits; no accuracy claim. See [methodology](https://culdei.com/methodology) and [docs/evidence/](docs/evidence/).
+
+## Tech stack
+
+Nuxt 4 / Vue / TypeScript, Nitro API, DynamoDB snapshot (7,579 places, any-ZIP), AWS Amplify SSR Node 22, Phosphor icons, Public Sans + Newsreader.
+
+## Getting started
+
+Node 22+.
 
 ```bash
+git clone https://github.com/wdonray/culdei.git
+cd culdei
 npm install
 npm run dev
 ```
 
-## Local quality gates
+Without AWS credentials, labeled sample data serves locally by design.
+
+## Testing
 
 ```bash
 npm run check
 ```
 
-This runs formatting, lint, strict TypeScript with zero type errors, unit
-tests, production build, and Playwright desktop plus 390px mobile tests with
-axe accessibility checks.
+Format, lint, strict typecheck, unit tests with coverage floors, build, performance budget, Playwright desktop + 390px with axe. CI gates every PR; main is protected.
 
-CI is manual in the repo workflow (`workflow_dispatch` only), pending a
-verified green manual run after the Jan 1, 2027 Actions reset. Do not
-claim CI is green or enable pull request triggers until that run is
-verified; local gates above are the current proof.
+## Project structure
 
-## Preview status (Jan 1, 2027)
+```
+app/      Pages and components
+server/   Nitro API and calculation
+shared/   Shared contracts and logic
+data/     Evidence snapshots
+docs/     Evidence, backend, design, deployment, launch readiness
+tests/    Unit tests
+e2e/      Playwright tests
+.agents/  Agent roles
+```
 
-The site serves on culdei.com and www (connected Jan 1, 2027) and the
-Amplify preview URL, with `noindex, nofollow` on every route. That is
-not a launch: no indexation, no sitemap submission, no Realtor notice,
-and no launch place publication. DynamoDB is provisioned and real
-ACS/FHFA data is live with labeled sample fallback. See
-`docs/launch-readiness.md` for what remains and
-`docs/deployment/amplify-preview.md` for Amplify lessons (Node 22
-runtime, inline Phosphor, no HTML prerender for SSR) that must not
-regress. Result-flow guardrails live in `docs/design/never-lost.md`.
+## Design decisions
 
-## Hamburg vertical slice
+- **Never lost:** one clear next action, empty start. See `docs/design/never-lost.md`.
+- **Honesty:** source, vintage, and sample labels next to figures.
+- **Accessibility:** axe zero, 390px/320px reflow.
+- **Privacy:** no cookies, visitor ID, or fingerprinting; DNT/GPC honored.
 
-The first slice proves one real path end to end: Hamburg, NJ seed data,
-backend calculation in pure cents, Nitro API, and the verdict screen. Budget
-and cash are calculated on the backend, never stored there, and saved only in
-browser localStorage.
+## Contributing
+
+External pull requests are currently restricted to collaborators. Found a wrong number? Use [Corrections](https://culdei.com/corrections).
+
+Wiki: https://github.com/wdonray/culdei/wiki
