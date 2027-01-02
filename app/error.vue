@@ -15,11 +15,11 @@ useHead({
       kind="error"
       :heading-level="1"
       :title="error.statusMessage || 'We could not load that page'"
-      message="This preview covers Hamburg, NJ (07419)."
+      message="Check a place by city and state, or ZIP."
     />
     <p class="content-cta">
-      <a class="primary-link" href="/">Check Hamburg</a>
-      <a href="/places/hamburg-nj">Hamburg place page</a>
+      <a class="primary-link" href="/">Check a place</a>
+      <a href="/places">Browse places</a>
       <a href="/guides">Read the guides</a>
     </p>
   </PageShell>

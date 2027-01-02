@@ -92,9 +92,7 @@ test("unknown place and guide return a helpful 404", async ({ page }) => {
   const placeResponse = await page.goto("/places/nowhere-zz");
   expect(placeResponse?.status()).toBe(404);
   await expect(page.getByText("We do not recognize that place")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Hamburg place page" }),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Browse places" })).toBeVisible();
 
   const guideResponse = await page.goto("/guides/nope");
   expect(guideResponse?.status()).toBe(404);

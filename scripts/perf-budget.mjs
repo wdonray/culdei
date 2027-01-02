@@ -15,7 +15,7 @@ const BUDGETS = {
   // Every emitted font subset, raw woff2. Browsers download only
   // the subsets their unicode ranges match.
   totalFonts: 170_000,
-  ogImage: 4_000,
+  ogImage: 26_000,
 };
 
 const assetsDir = join(process.cwd(), ".output", "public", "_nuxt");
@@ -42,7 +42,7 @@ const measured = {
     (sum, f) => sum + statSync(join(assetsDir, f)).size,
     0,
   ),
-  ogImage: statSync(join(process.cwd(), "public", "og-default.svg")).size,
+  ogImage: statSync(join(process.cwd(), "public", "og-default.png")).size,
 };
 
 let failed = false;

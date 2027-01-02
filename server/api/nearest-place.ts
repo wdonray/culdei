@@ -1,4 +1,9 @@
-import { apiError, CALCULATE_CACHE_CONTROL } from "../utils/api-contract";
+import {
+  apiError,
+  CALCULATE_CACHE_CONTROL,
+  isJsonContentType,
+  MAX_CALCULATE_BODY_BYTES,
+} from "../utils/api-contract";
 import { applyApiHeaders, consumeRateLimit } from "../utils/api-guard";
 import { isValidCoordinates } from "../utils/nearest-place";
 import { nearestRuntimePlace } from "../utils/runtime-data";
@@ -26,6 +31,23 @@ export default defineEventHandler(async (event) => {
   if (!consumeRateLimit(event, "places").allowed) {
     setResponseStatus(event, 429, "Too many searches. Wait and retry.");
     return apiError(429, "rate-limited", "Too many searches. Wait and retry.");
+  }
+
+  if (!isJsonContentType(getRequestHeader(event, "content-type"))) {
+    setResponseStatus(event, 415, "Send the location as JSON.");
+    return apiError(
+      415,
+      "unsupported-media-type",
+      "Send the location as JSON.",
+    );
+  }
+  const contentLength = Number(getRequestHeader(event, "content-length"));
+  if (
+    Number.isFinite(contentLength) &&
+    contentLength > MAX_CALCULATE_BODY_BYTES
+  ) {
+    setResponseStatus(event, 413, "That request is too large.");
+    return apiError(413, "payload-too-large", "That request is too large.");
   }
 
   const body: unknown = await readBody(event).catch(() => null);
