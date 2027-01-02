@@ -119,3 +119,37 @@ bedrooms, quality, or condition.
 This slice ships the gate code, harness core, tests, and this
 record. It wires nothing into the result and changes no verdict,
 label, or launch state.
+
+## First deed dataset (Jan 2, 2027)
+
+`data/validation-evidence.json`, built by
+`scripts/build-validation-evidence.ts`. Aggregates only, allowlisted
+fields, raw rows never persisted, n>=30, tuning places excluded
+from the primary summary.
+
+- Connecticut OPM (public domain), list year 2024 residential,
+  no non-use code: 21 matched pool places. Signed median offset
+  -3.43%, median absolute difference 7.12%, p90 13.15%,
+  81.0% within 10%, 100% within 20%.
+- Allegheny County via WPRDC (CC0), 2025 VALID SALE, Pittsburgh
+  wards aggregated, ambiguous Indiana township excluded: 31
+  matched places (30 primary). Signed median -4.86%, median
+  absolute 5.33%, p90 19.97%, 73.3% within 10%, 90.0% within
+  20%. Limitation: no property-type field, so non-residential
+  valid sales are included; never describe as home sales only.
+- Combined primary: 51 places, signed median -4.58%, median
+  absolute 6.76%, p90 17.56%, 76.5% within 10%, 94.1% within
+  20%. Tool-only MOE band has only 2 places; no band claim.
+- Reading: modelled prices sit a few percent below recorded sale
+  medians in this sample, consistent with the estimand gap
+  (owner stock vs transacted homes) plus nowcast timing. This is
+  a label/range finding. No correction factor is fitted, and no
+  national accuracy percentage is claimed. Sample is two
+  jurisdictions, not a national probability sample.
+- HMDA county track blocked this pull: FFIEC snapshot LAR CSV
+  served "File not found" for 2024/2025 on Jan 2, 2027, and the
+  Data Browser aggregations API returns loan-amount sums, not
+  property-value medians. Next: Data Browser CSV export per state
+  with allowlist streaming, or static file restoration. Cook
+  County stays excluded pending licence clarification; Maryland
+  stays a labelled last-transfer sample only.
