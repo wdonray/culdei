@@ -44,7 +44,7 @@ only Donray can clear it.
 | 31 proposed launch places           | Done (proposal) | 31 proposed, 13 reserves, diversity caps, internal evidence ranking never rendered (#119)                                                                         |
 | Per-place unique intros             | Done            | 31 intros written from pool evidence, gate-passing pairwise, PM/designer/legal/marketing reviewed Jan 1, 2027; render only on tool-only noindex pages (#119/#135) |
 | Per-place SERP review               | Done            | All 31 proposed places observed Jan 1, 2027 (12-candidate sample plus remaining 22; 9 overlap); no rank or volume claims (#119)                                   |
-| Place gates in data                 | Blocked         | 31 proposed: intro, SERP, nearby, and source/date gates passed (source/date scoped to snapshot v3); dataQuality unsigned pending validation decision; legalCopy unsigned pending contact mailbox activation (Terms published Jan 2, 2027); 13 reserves; all `launchReady: false`. Evidence pack: `docs/evidence/launch-gate-signoff.md`; registries pinned by test |
+| Place gates in data                 | Blocked         | 31 proposed: intro, SERP, nearby, and source/date gates passed (source/date scoped to snapshot v3); dataQuality unsigned pending validation decision; legalCopy signed Jan 2, 2027 (Terms published, contact mailbox active); 13 reserves; all `launchReady: false`. Evidence pack: `docs/evidence/launch-gate-signoff.md`; registries pinned by test |
 | Domain culdei.com connected         | Done            | Connected Jan 1, 2027 at Donray's request: apex and www to branch main, Amplify SSL, Route 53 DNS. Still noindex; verify X-Robots-Tag on the custom domain after deploy changes |
 | Sitemap submission / indexation     | Donray decision | Only after domain, gates, intros, SERP, and legal copy clear                                                                                                      |
 
@@ -56,7 +56,7 @@ only Donray can clear it.
 | Realtor.com link                                  | Done            | Prior notice sent Jan 2, 2027, 10:45 AM EST from contact@culdei.com to Webmaster@move.com, verified in Sent; homepage plain-text link enabled with approved Move Network attribution, no affiliation/payment; monitor inbox, remove immediately on revocation (#130, docs/legal/realtor-notice-draft.md) |
 | Census/FHFA attribution next to figures           | Done            | Non-endorsement copy renders with real figures; rendering check fails closed (#130/#140)                                                                           |
 | Privacy / methodology / corrections copy truthful | Done            | Updated for live data, location button, aggregate analytics and error reports on (#136, #129)                                                                                              |
-| Terms operator and liability wording              | Blocked         | Terms published Jan 2, 2027: Donray Williams named individual operator in New Jersey (no home address), $100 liability cap with lawful carveouts, New Jersey law, no arbitration; same operator/contact line on Privacy. Pre-launch blocker: contact@culdei.com mailbox not yet active (Spacemail Pro $18.88/2 yr recommended, WorkMail closed to new customers, awaiting Donray spend approval); published placeholder states the address is not active and routes number/method errors to Corrections only. Activate mailbox, swap the one-line placeholder in app/data/site.ts, test send/reply before launch; one-hour NJ lawyer review still recommended (#136, docs/legal/dedicated-email-research.md) |
+| Terms operator and liability wording              | Done            | Terms published Jan 2, 2027: Donray Williams named individual operator in New Jersey (no home address), $100 liability cap with lawful carveouts, New Jersey law, no arbitration; same operator/contact line on Privacy. contact@culdei.com activated Jan 2, 2027 (Spaceship Spacemail Pro trial) with legal@, privacy@, copyright@ aliases verified, send tested, placeholder swapped to the active address; legalCopy gate signed. Payment method due before Feb 1, 2027 renewal or mailbox lapses; one-hour NJ lawyer review still recommended (#136, docs/legal/dedicated-email-research.md) |
 | Corrections intake open                           | Done            | Four-field form live, Dynamo status `new` with 180-day TTL, rate limited, no contact fields; weekly moderation runbook in `docs/backend/trust-contracts.md` (#130) |
 | Fair-housing guardrails                           | Done            | No scores, grades, rankings, or demographic/crime/school fields; nearby orders by cost and distance only, banned-field tests (#128)                                |
 
@@ -89,25 +89,18 @@ Nothing below is agent-decidable. Each needs Donray's explicit word.
 3. **Data freeze acceptance** (#142): freeze the named snapshot
    (prep: `node scripts/data-freeze-manifest.mjs`), including
    accepting any gate still unsigned at freeze time.
-4. **Terms operator, contact, liability** (#142): operator, dedicated
-   email, and $100 cap approved Jan 2, 2027 and Terms published the
-   same day with a truthful not-yet-active placeholder for
-   contact@culdei.com. Remaining Donray decision: $18.88/2-year
-   Spacemail Pro spend approval (`docs/legal/dedicated-email-research.md`),
-   then mailbox activation and the one-line placeholder swap.
-   Blocks the legalCopy gate until the mailbox is active and tested.
-5. **Spacemail payment method**: add before Feb 1, 2027
+4. **Spacemail payment method**: add before Feb 1, 2027
    renewal ($18.88/2 years) or contact@culdei.com lapses.
    Realtor notice itself is done: sent Jan 2, 2027, 10:45 AM
    EST from contact@culdei.com, verified in Sent (#130).
-6. **SNS confirmation** (#129/#141): CloudWatch alarms are
+5. **SNS confirmation** (#129/#141): CloudWatch alarms are
    applied; confirm the SNS subscription from the owner inbox
    so alarm email actually arrives. Seed v3 is live and verified.
-7. **Manual screen-reader pass** (#137): human tester on real
+6. **Manual screen-reader pass** (#137): human tester on real
    VoiceOver/NVDA using the script in docs/design.
-8. **Price-tier classification** (#187): user scenario that may
+7. **Price-tier classification** (#187): user scenario that may
    affect the verdict, or context that never does. Blocks wiring.
-9. **Future versions** (#143-#145): V1.x compare, V2 accounts and
+8. **Future versions** (#143-#145): V1.x compare, V2 accounts and
     email, V3 monetization. Money and identity gates, not MVP.
     Decision table and measurable gates: `docs/evidence/future-gates.md`.
 

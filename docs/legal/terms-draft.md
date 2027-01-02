@@ -4,10 +4,12 @@ Status: PUBLISHED Jan 2, 2027. Donray approved operator naming
 (Donray Williams, individual, New Jersey, no home address),
 dedicated email, and the $100 cap. Final text lives in
 `app/data/site.ts` (Terms trust page, effective January 2, 2027)
-with a truthful placeholder for contact@culdei.com, which is
-planned but not active yet. Mailbox activation plus the one-line
-placeholder swap remains a pre-launch blocker; legalCopy gate
-stays unsigned until then (docs/evidence/launch-gate-signoff.md).
+contact@culdei.com mailbox was activated later on Jan 2, 2027
+(Spaceship Spacemail Pro trial, aliases legal@, privacy@, and
+copyright@ verified, send tested), the placeholder was swapped
+for the active address, and the legalCopy gate was signed
+(docs/evidence/launch-gate-signoff.md). Payment method is due
+before the Feb 1, 2027 renewal or the mailbox lapses.
 This file is kept as the decision record.
 
 Research: legal, PM, and designer agents. This is general research,

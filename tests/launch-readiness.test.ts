@@ -61,7 +61,6 @@ describe("overnight final sweep hardening", () => {
       "Launch and indexation",
       "Held-out validation standard",
       "Data freeze acceptance",
-      "Terms operator, contact, liability",
       "Spacemail payment method",
       "Realtor notice itself is done",
       "Analytics / error reporting",
@@ -94,7 +93,7 @@ describe("overnight final sweep hardening", () => {
 });
 
 describe("launch gate sign-off evidence (Jan 1, 2027 overnight)", () => {
-  it("signs nearby and source/date for exactly the 31, holds two gates", async () => {
+  it("signs nearby, source/date, legalCopy for the 31, holds dataQuality", async () => {
     const { FEATURED_PLACE_SLUGS, GATED_PLACES } = await import("~/data/site");
     const places = (
       launchPlaces as unknown as {
@@ -112,14 +111,15 @@ describe("launch gate sign-off evidence (Jan 1, 2027 overnight)", () => {
     for (const place of proposed) {
       expect(place.gates.nearbyCoverage).toBe("passed");
       expect(place.gates.sourceAndDate).toBe("passed");
-      // Donray decisions: validation standard, terms wording.
+      // Validation standard still pending; legalCopy signed
+      // Jan 2, 2027 after mailbox activation.
       expect(place.gates.dataQuality).toBe("pending");
-      expect(place.gates.legalCopy).toBe("pending");
+      expect(place.gates.legalCopy).toBe("passed");
       const gated = GATED_PLACES.find((g) => g.slug === place.id)!;
       expect(gated.gates.nearbyCoverage).toBe(true);
       expect(gated.gates.sourceAndDate).toBe(true);
       expect(gated.gates.dataQuality).toBe(false);
-      expect(gated.gates.legalCopy).toBe(false);
+      expect(gated.gates.legalCopy).toBe(true);
       expect(gated.launchReady).toBe(false);
       expect(gated.status).toBe("tool-only");
     }

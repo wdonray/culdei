@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "asOf": "2027-01-01",
+  "asOf": "2027-01-02",
   "status": "proposed-launch-set-not-launched",
   "notes": [
     "No candidate is launch-ready. Every gate must pass and Donray must approve launch before status may change.",
-    "31 proposed launch places: unique intros written and panel-reviewed, SERP review done Jan 1, 2027 (PRs #206/#207). nearbyCoverage and sourceAndDate signed Jan 1, 2027 overnight against snapshot evidence-2027-01-01-v3; dataQuality and legalCopy remain unsigned pending Donray decisions. See docs/evidence/launch-gate-signoff.md.",
+    "31 proposed launch places: unique intros written and panel-reviewed, SERP review done Jan 1, 2027 (PRs #206/#207). nearbyCoverage and sourceAndDate signed Jan 1, 2027 overnight against snapshot evidence-2027-01-01-v3; legalCopy signed Jan 2, 2027 after Terms publication and contact mailbox activation; dataQuality remains unsigned pending the validation decision. See docs/evidence/launch-gate-signoff.md.",
     "13 reserves keep not-written/not-run intro and SERP gates until promoted.",
     "GEOID, source vintage, and source date are filled by the data pipeline gate, never guessed.",
     "Hamburg, NJ is tool-only. Coverage is any-ZIP (#123); this file is Google page quality only, never product coverage."
@@ -37,7 +37,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -56,7 +56,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -113,7 +113,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -132,7 +132,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -151,7 +151,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -170,7 +170,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -208,7 +208,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -227,7 +227,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -246,7 +246,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -265,7 +265,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -284,7 +284,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -303,7 +303,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -322,7 +322,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -341,7 +341,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -360,7 +360,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -417,7 +417,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -436,7 +436,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -474,7 +474,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -531,7 +531,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -550,7 +550,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -607,7 +607,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -626,7 +626,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -645,7 +645,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -683,7 +683,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -702,7 +702,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -721,7 +721,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -740,7 +740,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -778,7 +778,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -797,7 +797,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -816,7 +816,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {
@@ -854,7 +854,7 @@
         "sourceAndDate": "passed",
         "uniqueIntro": "passed",
         "serpReview": "passed",
-        "legalCopy": "pending"
+        "legalCopy": "passed"
       }
     },
     {

@@ -85,12 +85,12 @@ function featuredPlace(
     ],
     launchReady: false,
     gates: {
-      // dataQuality waits on the validation-standard decision.
-      // Terms published Jan 2, 2027 with Donray's operator and
-      // $100 cap decisions, but legalCopy stays unsigned until
-      // the contact mailbox is active and the address swap lands
-      // (docs/evidence/launch-gate-signoff.md), so no featured
-      // page can index from the signed gates alone.
+      // dataQuality waits on the validation-standard decision,
+      // so no featured page can index from the signed gates alone.
+      // legalCopy signed Jan 2, 2027: Terms published with
+      // Donray's operator and $100 cap decisions, contact mailbox
+      // active with aliases verified and send tested
+      // (docs/evidence/launch-gate-signoff.md).
       dataQuality: false,
       // Signed Jan 1, 2027 overnight: per-place row check of all
       // 31 origins against the v3 pool, and source/date manifest
@@ -103,7 +103,7 @@ function featuredPlace(
       // completed for all 31 the same day.
       uniqueIntro: true,
       serpReview: true,
-      legalCopy: false,
+      legalCopy: true,
     },
     intro: PLACE_INTROS[slug] ?? "",
   };
@@ -253,15 +253,15 @@ export interface ContentPage {
 
 /**
  * Operator contact line shared by Terms and Privacy (#136).
- * contact@culdei.com is planned but not active yet, so the copy
- * says so plainly instead of presenting a dead address as
- * monitored. When the mailbox is live and tested, replace this
- * one string with the active-address wording; nothing else on
- * either page needs to change. Mailbox activation is a
- * pre-launch blocker in docs/launch-readiness.md.
+ * Mailbox activated Jan 2, 2027 (Spaceship Spacemail Pro trial;
+ * payment method still due before the Feb 1, 2027 renewal, see
+ * docs/launch-readiness.md). Aliases legal@, privacy@, and
+ * copyright@culdei.com deliver to the same mailbox and were
+ * verified with it; sending from contact@culdei.com was tested
+ * the same day (Realtor notice, verified in Sent).
  */
 const OPERATOR_CONTACT =
-  "contact@culdei.com is planned but is not active yet, so mail sent there will not reach Culdei. Until this page names an active address, use Corrections to report a number or method error. That form takes no contact details and cannot reply, so do not use it for legal or privacy notices.";
+  "Email contact@culdei.com for questions. Legal, privacy, and copyright notices may also go to legal@culdei.com, privacy@culdei.com, or copyright@culdei.com. Use Corrections to report a number or method error; that form takes no contact details and cannot reply.";
 
 export const TRUST_PAGES: readonly ContentPage[] = [
   {
@@ -505,7 +505,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Changes to these terms",
         paragraphs: [
           "Changes are dated and apply going forward, never retroactively to earlier disputes. Material changes to the operator, contact, permitted use, responsibility, or data practices get a plain English summary and a notice on this page for 30 days. Minor clarifications update the date and change list. Continued use after the effective date counts as acceptance. Number and method changes are logged in Corrections, not here. If Culdei transfers to a company Donray Williams forms later, these terms will name it.",
-          "Change list: January 2, 2027, first published version: operator named, $100 cap with lawful carveouts, New Jersey law, no arbitration, planned contact address not yet active.",
+          "Change list: January 2, 2027, first published version: operator named, $100 cap with lawful carveouts, New Jersey law, no arbitration. Later the same day the contact mailbox was activated, so this page now names the active contact@culdei.com address and its legal, privacy, and copyright aliases.",
         ],
       },
     ],

@@ -63,18 +63,19 @@ describe("published Terms (#136, Jan 2, 2027 decisions)", () => {
     }
   });
 
-  it("is truthful that contact@culdei.com is not active yet", () => {
+  it("names the active contact mailbox and aliases", () => {
     for (const text of [terms, privacy]) {
+      expect(text).toContain("Email contact@culdei.com for questions");
+      expect(text).toContain("legal@culdei.com");
+      expect(text).toContain("privacy@culdei.com");
+      expect(text).toContain("copyright@culdei.com");
       expect(text).toContain(
-        "contact@culdei.com is planned but is not active yet",
+        "Use Corrections to report a number or method error",
       );
-      expect(text).toContain("mail sent there will not reach Culdei");
-      expect(text).toContain(
-        "use Corrections to report a number or method error",
-      );
-      expect(text).toContain("do not use it for legal or privacy notices");
+      expect(text).not.toContain("is not active yet");
+      expect(text).not.toContain("will not reach Culdei");
     }
-    expect(terms.toLowerCase()).not.toContain("email us at contact@culdei.com");
+    expect(terms).toContain("contact mailbox was activated");
   });
 
   it("keeps product copy free of em dashes", () => {
@@ -82,10 +83,13 @@ describe("published Terms (#136, Jan 2, 2027 decisions)", () => {
     expect(privacy).not.toContain("—");
   });
 
-  it("publishing Terms flips no launch gate or sitemap place", () => {
+  it("signing legalCopy alone launches and indexes nothing", () => {
     for (const place of GATED_PLACES) {
       expect(place.launchReady).toBe(false);
-      expect(place.gates.legalCopy).toBe(false);
+      // Featured 31 signed Jan 2, 2027; Hamburg stays tool-only.
+      // dataQuality is still unsigned, so nothing can index.
+      expect(place.gates.legalCopy).toBe(place.slug !== "hamburg-nj");
+      expect(place.gates.dataQuality).toBe(false);
       expect(isIndexable(place)).toBe(false);
     }
     expect(sitemapPaths()).toContain("/terms");

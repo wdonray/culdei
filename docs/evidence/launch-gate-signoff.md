@@ -15,7 +15,7 @@ Donray's launch decision (#142).
 | dataQuality    | Unsigned | Evidence snapshot backtest: median absolute error 3.91%, p90 9.85% (method check, #123/#174)      | Held-out sale-price validation (#131) or Donray accepts triangulation   |
 | nearbyCoverage | Passed   | Per-place row check below against the v3 pool (7,579 places), reseeded and verified live Jan 1, 2027 (#128, #123) | Signed Jan 1, 2027 overnight |
 | sourceAndDate  | Passed   | Source/date manifest below scoped to snapshot `evidence-2027-01-01-v3`; attribution renders next to real figures (#122/#130) | Signed Jan 1, 2027 overnight for v3 only; pointer change reopens |
-| legalCopy      | Unsigned (condition named) | Terms published Jan 2, 2027 with Donray's decisions: Donray Williams named individual operator in New Jersey, $100 liability cap with lawful carveouts, New Jersey law, no arbitration; same operator/contact line on Privacy; outbound matrix enforced, fair-housing guardrails tested (#130, #136) | Activate contact@culdei.com mailbox (Spaceship Spacemail Pro $18.88/2 yr, awaiting Donray spend approval), swap the one-line placeholder wording in app/data/site.ts to the active address, test send/reply, then final read. One-hour New Jersey lawyer review of Terms/Privacy still recommended before launch; gate signs only after mailbox swap and final read |
+| legalCopy      | Passed   | Terms published Jan 2, 2027 with Donray's decisions: Donray Williams named individual operator in New Jersey, $100 liability cap with lawful carveouts, New Jersey law, no arbitration; same operator/contact line on Privacy; outbound matrix enforced, fair-housing guardrails tested (#130, #136). Mailbox contact@culdei.com activated Jan 2, 2027 on Spaceship Spacemail Pro trial with legal@, privacy@, and copyright@ aliases verified, DNS verified, send tested (Realtor notice from contact@culdei.com verified in Sent), placeholder swapped to the active address, final read done | Signed Jan 2, 2027. Reopens if the mailbox lapses: payment method due before the Feb 1, 2027 renewal ($18.88/2 years). One-hour New Jersey lawyer review of Terms/Privacy still recommended before launch |
 
 ## Nearby per-place row check (Jan 1, 2027 overnight)
 
@@ -62,20 +62,17 @@ Donray decision (#142), sequenced after the held-out gate.
 - `dataQuality`: no held-out sale-price validation. Next sources
   NJ SR1A license and Florida records request, or Donray accepts
   the triangulated harness / approves paid data (#131).
-- `legalCopy`: Terms are published (Jan 2, 2027) naming Donray
-  Williams as individual operator in New Jersey with a $100
-  liability cap, New Jersey law, and no arbitration. The gate
-  stays unsigned for one exact reason: contact@culdei.com is
-  planned but not active, and the published placeholder says so
-  plainly rather than presenting a dead address as monitored.
-  Signing needs mailbox activation (Donray spend approval for
-  Spaceship Spacemail Pro, $18.88/2 years), the one-line
-  placeholder swap in `app/data/site.ts`, a tested send/reply,
-  and a final read. A one-hour New Jersey lawyer review of
-  Terms and Privacy is still recommended before launch. Until
-  then there is no route for legal or privacy notices, and the
-  Corrections form must not be used for them (no contact fields,
-  no reply).
+- `legalCopy`: signed Jan 2, 2027. Terms name Donray Williams
+  as individual operator in New Jersey with a $100 liability
+  cap, New Jersey law, and no arbitration; contact@culdei.com
+  is active with legal@, privacy@, and copyright@ aliases
+  verified, sending tested, and the placeholder swapped for
+  the active address. The gate reopens if the mailbox lapses
+  (payment method due before the Feb 1, 2027 Spacemail
+  renewal). A one-hour New Jersey lawyer review of Terms and
+  Privacy is still recommended before launch. The Corrections
+  form remains for number and method errors only (no contact
+  fields, no reply), never legal or privacy notices.
 
 ## Reserves and tool-only
 
