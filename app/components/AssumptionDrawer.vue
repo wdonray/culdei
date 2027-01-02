@@ -23,6 +23,12 @@ const draftHoa = ref(props.hoa);
 const draftPrice = ref(props.price);
 const errors = reactive({ rate: "", utilities: "", hoa: "", price: "" });
 const opener = ref<HTMLButtonElement | null>(null);
+// Fixing a field clears its error immediately, matching the main
+// form; a stale error must not accuse a corrected value.
+watch(draftRate, () => (errors.rate = ""));
+watch(draftUtilities, () => (errors.utilities = ""));
+watch(draftHoa, () => (errors.hoa = ""));
+watch(draftPrice, () => (errors.price = ""));
 const panel = ref<HTMLElement | null>(null);
 let previousBodyOverflow = "";
 

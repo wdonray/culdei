@@ -455,6 +455,9 @@ a {
      wrapping is only the 320px fallback. */
   .primary-button {
     padding-inline: var(--space-12);
+    /* Reserve two label lines: the dirty-state label wraps at
+       390px and must not push the status line or result, issue 138. */
+    min-height: var(--cta-h-mobile);
   }
 }
 

@@ -639,3 +639,10 @@ English next to the existing source sections. Corrections records
 the Jan 1 real-data release instead of stale none-yet wording.
 Homes.com link says Browse homes, with earns-nothing and no
 partnership at point of use. No layout change; text sections only.
+
+## Frontend tests CLS defect (#138, Jan 1, 2027)
+
+Designer justification: measured layout shift showed the dirty
+CTA label wrapping to two lines at 390px, pushing status and
+result down. Reserve two-line CTA height on mobile so every CTA
+state holds one geometry. No copy or hierarchy change.
