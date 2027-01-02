@@ -330,9 +330,23 @@ describe("cost alerts as code", () => {
     expect(raw).not.toMatch(/\b\d{12}\b/);
   });
 
-  it("same-origin analytics on, no DSN or SDK dependency in config", () => {
+  it("Sentry env bakes at build time, secrets never public (#236)", () => {
     const config = readFileSync(join(process.cwd(), "nuxt.config.ts"), "utf8");
-    expect(config).toContain('sentryDsn: ""');
+    // Amplify SSR never sees env at runtime, so nuxt.config reads
+    // it during the build; unset = empty = off. No literal DSN or
+    // secret is committed.
+    expect(config).toContain("process.env.NUXT_SENTRY_DSN");
+    expect(config).toContain("process.env.NUXT_SENTRY_WEBHOOK_SECRET");
+    expect(config).toContain("process.env.NUXT_GITHUB_TOKEN");
+    expect(config).toContain("process.env.NUXT_PUBLIC_SENTRY_DSN");
+    expect(config).not.toMatch(/https:\/\/[0-9a-f]{16,}@/);
+    // Private keys stay above the public block.
+    const publicAt = config.indexOf("public: {");
+    expect(config.indexOf("sentryWebhookSecret")).toBeLessThan(publicAt);
+    expect(config.indexOf("githubToken")).toBeLessThan(publicAt);
+    const amplify = readFileSync(join(process.cwd(), "amplify.yml"), "utf8");
+    expect(amplify).toContain("NUXT_SENTRY_WEBHOOK_SECRET");
+    expect(amplify).toContain("present");
     expect(config).toContain('analyticsEndpoint: "/api/analytics"');
     expect(config).toContain("analyticsEnabled: true");
     const pkg = JSON.parse(

@@ -25,7 +25,19 @@ step below, which needs AWS console access.
 ## Enable live (Amplify env, then redeploy)
 
 Amplify env vars are build-time only and never reach SSR at
-runtime, so these bake in at build. In the Amplify console for the
+runtime (verified Jan 2, 2027: vars set + redeploy 93, webhook
+still 503 `not-configured`). `nuxt.config.ts` therefore reads
+them with `process.env` during the build into runtimeConfig
+defaults; private keys land only in the server compute bundle,
+never client assets/HTML (only the DSN is public, by design),
+and nothing is committed. `amplify.yml` logs presence only.
+Risk, per AWS guidance: anyone with deployment-artifact access
+could read baked values, so the GitHub PAT stays least-privilege
+(one repo, Issues only) and rotation = update env + redeploy.
+Hardening path when console time allows: move webhook secret +
+PAT to SSM SecureString, grant the compute role
+`ssm:GetParameter` on those two parameters only, fetch+cache at
+runtime, then remove them from Amplify env. In the Amplify console for the
 culdei app, branch `main`, set:
 
 | Variable                         | Value                                                      |
@@ -76,12 +88,10 @@ dedupe makes the retry safe. Oversized body -> 413.
 
 ## Status Jan 2, 2027
 
-Done in code + Sentry project created + one scrubbed test event
-verified in the project (then resolved). Blocked on AWS console
-access: the Amplify env vars above, the internal-integration
-secret pairing, and applying the runtime IAM Query grant on
-`ANALYTICS#*` (docs/backend/iam/runtime-policy.json) so
-`/analytics` totals can be read. Until the env vars are set and
-`main` redeploys, the live site sends no Sentry events and the
-webhook answers 503; same-origin analytics counting and error
-logging (#129) run regardless.
+Jan 2, 2027: env vars set in Amplify (all branches + main),
+internal integration + alert created, fine-grained PAT created,
+redeploy 93 deployed, but webhook still 503 because SSR never
+sees Amplify env at runtime. Fix: build-time bake above.
+Verify after merge deploy: bad-signature POST = 401 (not 503),
+homepage payload carries the public DSN, one real test error
+creates exactly one `[Sentry]` ticket, resend dedupes.
