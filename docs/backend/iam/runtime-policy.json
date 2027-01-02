@@ -4,91 +4,71 @@
     {
       "Sid": "ReadPublishPointer",
       "Effect": "Allow",
-      "Action": [
-        "dynamodb:GetItem"
-      ],
+      "Action": ["dynamodb:GetItem"],
       "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
       "Condition": {
         "ForAllValues:StringEquals": {
-          "dynamodb:LeadingKeys": [
-            "POINTER#current"
-          ]
+          "dynamodb:LeadingKeys": ["POINTER#current"]
         }
       }
     },
     {
       "Sid": "ReadPublishedSnapshot",
       "Effect": "Allow",
-      "Action": [
-        "dynamodb:GetItem",
-        "dynamodb:Query"
-      ],
+      "Action": ["dynamodb:GetItem", "dynamodb:Query"],
       "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
       "Condition": {
         "ForAllValues:StringLike": {
-          "dynamodb:LeadingKeys": [
-            "SNAPSHOT#*"
-          ]
+          "dynamodb:LeadingKeys": ["SNAPSHOT#*"]
         }
       }
     },
     {
       "Sid": "ReadZipAndStateIndexes",
       "Effect": "Allow",
-      "Action": [
-        "dynamodb:Query"
-      ],
+      "Action": ["dynamodb:Query"],
       "Resource": [
         "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei/index/gsi1-zip",
         "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei/index/gsi2-state"
       ],
       "Condition": {
         "ForAllValues:StringLike": {
-          "dynamodb:LeadingKeys": [
-            "ZIP#*",
-            "STATE#*"
-          ]
+          "dynamodb:LeadingKeys": ["ZIP#*", "STATE#*"]
+        }
+      }
+    },
+    {
+      "Sid": "ReadAnalyticsAggregates",
+      "Effect": "Allow",
+      "Action": ["dynamodb:Query"],
+      "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
+      "Condition": {
+        "ForAllValues:StringLike": {
+          "dynamodb:LeadingKeys": ["ANALYTICS#*"]
         }
       }
     },
     {
       "Sid": "WriteCorrectionsAndAggregatesOnly",
       "Effect": "Allow",
-      "Action": [
-        "dynamodb:PutItem"
-      ],
+      "Action": ["dynamodb:PutItem"],
       "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
       "Condition": {
         "ForAllValues:StringLike": {
-          "dynamodb:LeadingKeys": [
-            "CORRECTION#*",
-            "ANALYTICS#*"
-          ]
+          "dynamodb:LeadingKeys": ["CORRECTION#*", "ANALYTICS#*"]
         },
         "StringEquals": {
-          "dynamodb:ReturnValues": [
-            "NONE"
-          ]
+          "dynamodb:ReturnValues": ["NONE"]
         },
         "Null": {
-          "dynamodb:LeadingKeys": [
-            "f",
-            "a",
-            "l",
-            "s",
-            "e"
-          ]
+          "dynamodb:LeadingKeys": ["f", "a", "l", "s", "e"]
         }
       }
     },
     {
       "Sid": "DenyEverythingExceptReadAndPut",
       "Effect": "Deny",
-      "NotAction": [
-        "dynamodb:GetItem",
-        "dynamodb:Query",
-        "dynamodb:PutItem"
-      ],
+      "NotAction": ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem"],
       "Resource": [
         "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
         "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei/index/*"

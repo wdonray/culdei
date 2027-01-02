@@ -414,9 +414,9 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         paragraphs: [
           "Your light or dark appearance choice is saved in this browser only.",
           "Culdei counts a few things in aggregate to see what works: the type of page viewed, the broad result bands (comfortable, a stretch, or out of reach for the month; ready, close, or a ways off for cash), which result tab was opened, share and save actions, and calculation error types.",
-          "These counts use no cookies, no visitor ID, and no fingerprinting. Your budget, your cash amount, and the place you typed are never part of a count. Only the broad band is counted, never the numbers behind it. Counts expire after 400 days.",
+          "These counts use no cookies, no visitor ID, and no fingerprinting. Unique visitors are not counted, because counting them would need an identifier. Your budget, your cash amount, and the place you typed are never part of a count. Only the broad band is counted, never the numbers behind it. Counts expire after 400 days, and totals are public on the Analytics page.",
           "If your browser sends Do Not Track or Global Privacy Control, Culdei does not count your visit and does not send error reports.",
-          "If the page hits an error, Culdei may send a short error report with the error type, a cleaned message, and the type of page. The report holds no page address, place name, budget, cash, or technical trace, and it is kept only in the server log.",
+          "If the page hits an error, Culdei may send a short error report with the error type, a cleaned message, and the type of page. The report holds no page address, place name, budget, cash, or technical trace, and it is kept only in the server log. If Sentry error reporting is switched on for the deployed site, the same scrubbed report also goes to Sentry; until then, no third party receives it.",
         ],
       },
       {
@@ -440,7 +440,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Accounts and tracking",
         paragraphs: [
-          "No accounts. No name or email for a result. No personal-data sale. Counts and error reports stay with Culdei; no third-party tracker receives them.",
+          "No accounts. No name or email for a result. No personal-data sale. Counts stay with Culdei; no third-party tracker receives them.",
         ],
       },
       {

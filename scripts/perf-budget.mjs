@@ -13,7 +13,12 @@ const BUDGETS = {
   // Raised 140,000 to 141,000 Jan 2, 2027 (#136): measured
   // 140,564 after same-origin analytics (#239) plus published
   // Terms legal copy landed together; copy trimmed first.
-  totalJsGzip: 141_000,
+  // Raised to 145,500 Jan 2, 2027 (#232-#236): measured 145,016;
+  // the increase is two new lazy trust routes not loaded on the
+  // home page (/version and /analytics chunks) plus the refresh
+  // prompt and env-gated Sentry reporter in the main chunk.
+  // Largest chunk (initial route) stays under its 82,000 budget.
+  totalJsGzip: 145_500,
   largestJsGzip: 82_000,
   totalCssGzip: 22_000,
   // Every emitted font subset, raw woff2. Browsers download only

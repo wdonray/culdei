@@ -30,6 +30,8 @@ const TRUST_PATHS = new Set([
   "/terms",
   "/disclaimer",
   "/corrections",
+  "/version",
+  "/analytics",
 ]);
 
 /**

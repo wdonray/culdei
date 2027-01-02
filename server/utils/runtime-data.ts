@@ -73,6 +73,11 @@ import {
   type CorrectionReport,
 } from "#shared/trust-contracts";
 import type { AnalyticsEvent } from "#shared/observability";
+import {
+  buildAnalyticsSummary,
+  countAnalyticsEvents,
+  type AnalyticsSummary,
+} from "#shared/analytics-summary";
 
 export interface RuntimeDataConfig {
   tableName: string;
@@ -174,6 +179,7 @@ export function setRepositoryForTests(
   repositoryOverride = repository;
   snapshotCache = null;
   summaryCache = null;
+  analyticsSummaryCache = null;
   placeCache.clear();
 }
 
@@ -1094,4 +1100,72 @@ export async function storeAnalyticsEvent(
     ),
   );
   return true;
+}
+
+/**
+ * Public aggregate analytics summary (#233). Counting is on
+ * (#129): events are day-partition items, so totals are a Query
+ * per day partition, counted here and cached five minutes. All
+ * time starts when counting began (Jan 2, 2027) and never reads
+ * past the 400-day TTL. Requires the runtime IAM Query grant on
+ * ANALYTICS#* (docs/backend/iam/runtime-policy.json); until that
+ * policy is applied in AWS the query fails and the summary is
+ * honestly unavailable, never fake zeros.
+ */
+let analyticsSummaryCache: CacheEntry<AnalyticsSummary> | null = null;
+const ANALYTICS_START = Date.UTC(2027, 0, 2);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export async function readAnalyticsSummary(
+  now = new Date(),
+): Promise<AnalyticsSummary> {
+  if (
+    analyticsSummaryCache &&
+    analyticsSummaryCache.expiresAt > now.getTime()
+  ) {
+    return analyticsSummaryCache.value;
+  }
+  const repo = repository();
+  if (!repo) return buildAnalyticsSummary(null, now);
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  const days = Math.min(
+    400,
+    Math.max(1, Math.floor((today - ANALYTICS_START) / DAY_MS) + 1),
+  );
+  const dates = Array.from({ length: days }, (_, index) =>
+    new Date(today - index * DAY_MS).toISOString().slice(0, 10),
+  );
+  const namesByDay: string[][] = [];
+  for (let index = 0; index < dates.length; index += 20) {
+    const batch = await Promise.all(
+      dates
+        .slice(index, index + 20)
+        .map((date) => repo.queryByPartition(`ANALYTICS#${date}`, "EVENT#")),
+    );
+    for (const items of batch) {
+      namesByDay.push(
+        items
+          .filter((item) => item.itemType === "analytics-event")
+          .map((item) => String(item.event ?? "")),
+      );
+    }
+  }
+  const range = (dayCount: number) =>
+    countAnalyticsEvents(namesByDay.slice(0, dayCount).flat());
+  const summary = buildAnalyticsSummary(
+    {
+      status: "collecting",
+      ranges: { "7d": range(7), "30d": range(30), all: range(days) },
+    },
+    now,
+  );
+  analyticsSummaryCache = {
+    value: summary,
+    expiresAt: now.getTime() + 5 * 60_000,
+  };
+  return summary;
 }

@@ -27,6 +27,8 @@ const ROUTES = [
   "/privacy",
   "/terms",
   "/disclaimer",
+  "/version",
+  "/analytics",
 ] as const;
 
 test("every route is axe clean with one h1, a title, and lang", async ({

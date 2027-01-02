@@ -1,22 +1,42 @@
+import { readFileSync } from "node:fs";
+
+// package.json `version` is the single version source (#235): it
+// bakes into the client (refresh-prompt comparison), /api/version,
+// and the Sentry release. shared/releases.ts and the README tag
+// are drift-tested against it.
+const appVersion = (
+  JSON.parse(
+    readFileSync(new URL("./package.json", import.meta.url), "utf8"),
+  ) as { version?: string }
+).version;
+
 export default defineNuxtConfig({
   compatibilityDate: "2026-12-31",
   devtools: { enabled: false },
   css: ["~/assets/css/main.css"],
-  // Observability (#129): same-origin analytics and client error
-  // reporting enabled Jan 2, 2027 with Donray approval and the
-  // privacy-copy update in the same change. No third-party tracker,
-  // no Sentry account or DSN; error reports log server-side only.
-  // Kill switch env: NUXT_PUBLIC_ANALYTICS_ENABLED=false. Other env
-  // names: NUXT_SENTRY_DSN, NUXT_RELEASE,
-  // NUXT_PUBLIC_ANALYTICS_ENDPOINT.
+  // Observability (#129/#236): same-origin analytics and client
+  // error reporting enabled Jan 2, 2027 with Donray approval.
+  // Sentry project `culdei` exists; reporting to it stays off until
+  // a DSN arrives via Amplify env at build time (SSR never sees
+  // runtime env there). Env: NUXT_SENTRY_DSN +
+  // NUXT_PUBLIC_SENTRY_DSN (same DSN), NUXT_SENTRY_WEBHOOK_SECRET,
+  // NUXT_GITHUB_TOKEN. Analytics kill switch:
+  // NUXT_PUBLIC_ANALYTICS_ENABLED=false. Runbook:
+  // docs/backend/sentry.md.
   runtimeConfig: {
     // Corrections intake (#130) open since DynamoDB provisioning
     // (#141); the route also refuses when storage is unconfigured.
     // Kill switch env: NUXT_CORRECTIONS_INTAKE_ENABLED=false.
     correctionsIntakeEnabled: true,
     sentryDsn: "",
-    release: "",
+    sentryWebhookSecret: "",
+    githubToken: "",
+    githubRepo: "wdonray/culdei",
+    release: appVersion,
     public: {
+      version: appVersion,
+      sentryDsn: "",
+      sentrySampleRate: "1",
       analyticsEndpoint: "/api/analytics",
       analyticsEnabled: true,
     },
@@ -139,6 +159,28 @@ export default defineNuxtConfig({
         headers: { "cache-control": "private, no-store" },
       },
       "/api/errors": {
+        headers: { "cache-control": "private, no-store" },
+      },
+      "/version": {
+        headers: {
+          "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+        },
+      },
+      "/analytics": {
+        headers: {
+          "cache-control": "public, max-age=300, stale-while-revalidate=3600",
+        },
+      },
+      // The refresh check must never read a cached version.
+      "/api/version": {
+        headers: { "cache-control": "private, no-store" },
+      },
+      "/api/analytics-summary": {
+        headers: {
+          "cache-control": "public, max-age=300, stale-while-revalidate=3600",
+        },
+      },
+      "/api/sentry-webhook": {
         headers: { "cache-control": "private, no-store" },
       },
       "/api/places": {
