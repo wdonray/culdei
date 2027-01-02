@@ -32,13 +32,11 @@ Spending, accounts, public launch or posting, product identity, monetization, le
 
 Plain decision table: decision, who decided, why, exact implementation effect, blockers. Name unresolved conflicts instead of hiding them.
 
-## Dec 31, 2026 preview boundary
+## Jan 1, 2027 boundary
 
-The Amplify preview is public but `noindex, nofollow` on every route.
-It is not a launch and not an SEO surface: do not submit sitemaps,
-promote the preview URL, or treat canonical culdei.com strings as a
-live domain. No launch place is launch-ready (44 provisional
-candidates, gates pending in #118/#119), Hamburg stays tool-only, and
-place pages must not be described as published launch pages. Realtor
-notice has not been sent. Launch copy and indexing wait for #142 and
-Donray approval.
+culdei.com/www and the preview are public but `noindex, nofollow` on
+every route. Not a launch, not an SEO surface: do not submit sitemaps
+or promote the URL. No place is launch-ready: 31 proposed launch
+places with intros and SERP review done, four gates unsigned, 13
+reserves, Hamburg tool-only. Place pages are not published launch
+pages. Realtor notice not sent. Indexing waits for #142 and Donray.

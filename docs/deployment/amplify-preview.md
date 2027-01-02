@@ -1,21 +1,18 @@
-# Amplify preview: status and lessons (Dec 31, 2026)
+# Amplify deployment: status and lessons (Jan 1, 2027)
 
 ## Status: preview, not launch
 
-- The Amplify preview is live at
-  https://main.d21auo8rk01p2m.amplifyapp.com. Donray removed the preview
-  password, so it is public to anyone with the link.
-- It is still a preview, not a public launch. `customHttp.yml` sends
-  `X-Robots-Tag: noindex, nofollow` on every route, which overrides the
-  indexable meta some pages carry for the future launch.
-- Not done and not authorized by the preview existing: connecting the
-  culdei.com domain, provisioning DynamoDB or any other AWS resource,
-  sending the Realtor notice, publishing launch place pages, submitting a
-  sitemap, or announcing a launch. Each stays behind its ticket and
-  Donray approval (#141, #142).
-- Canonical and sitemap URLs already name `https://culdei.com` as the
-  future origin. Those strings do not mean the domain is connected or
-  live, and the preview must not be indexed under either origin.
+- culdei.com and www were connected Jan 1, 2027 evening at Donray's
+  request: Route 53 hosted zone in the same account, Amplify-managed
+  SSL, apex and www both map to branch main with no redirect between
+  them. The preview URL serves the same branch.
+- Domain connected is not a public launch. `customHttp.yml` sends
+  `X-Robots-Tag: noindex, nofollow` on every route. Verify that header
+  on the custom domain after every deployment change; losing it would
+  start indexation ahead of Donray's launch decision.
+- Still not done: indexation, sitemap submission, Realtor notice,
+  launch place publication, launch announcement. Each stays behind
+  its ticket and Donray approval (#142).
 
 ## Lessons from PRs #153-#156 (do not regress)
 
@@ -45,8 +42,8 @@
 
 ## Verification note
 
-Preview liveness and the removed password are Donray-confirmed Dec 31,
-2026 state recorded here so agents do not re-add a password, re-enable
-indexing, or mistake the preview for launch readiness. Re-verify against
-the live preview and Amplify console before any launch step; this file
-does not authorize spending, provisioning, or domain changes.
+Domain connection is Donray-confirmed Jan 1, 2027 state recorded here
+so agents do not re-enable indexing or mistake the live domain for
+launch readiness. Re-verify against the live site and Amplify console
+before any launch step; this file does not authorize spending or
+further domain changes.

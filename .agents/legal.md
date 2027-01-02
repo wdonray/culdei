@@ -32,13 +32,13 @@ Spending, accounts, public launch or posting, product identity, monetization, le
 
 Plain decision table: decision, who decided, why, exact implementation effect, blockers. Name unresolved conflicts instead of hiding them.
 
-## Dec 31, 2026 boundaries
+## Jan 1, 2027 boundaries
 
-Preview public does not change legal gates: Realtor notice still not
+Domain connected does not change legal gates: Realtor notice still not
 sent (homepage link only after notice and attribution), no launch, no
-culdei.com domain connection, no DynamoDB provisioning. The ACS/FHFA
-snapshot is non-displayed; before any derived value is shown, Census
-and FHFA attribution including the FHFA non-endorsement notice must be
-placed, and the blockers in `docs/backend/source-snapshot.md` must
-clear. Preview routes stay noindex; do not treat preview visibility as
-publication approval for claims, place pages, or outbound links.
+indexation. Real ACS/FHFA values display with Census and FHFA
+attribution including the FHFA non-endorsement notice; accuracy claims
+stay method-check only until held-out validation. Terms operator,
+contact, and liability wording is a Donray decision (#142), never
+invented. Every route stays noindex; visibility is not publication
+approval for claims, place pages, or outbound links.

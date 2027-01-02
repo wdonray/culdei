@@ -32,17 +32,15 @@ Spending, accounts, public launch or posting, product identity, monetization, le
 
 Plain decision table: decision, who decided, why, exact implementation effect, blockers. Name unresolved conflicts instead of hiding them.
 
-## Dec 31, 2026 snapshot and preview state
+## Jan 1, 2027 state
 
-The ACS/FHFA snapshot (PR #158) is non-displayed: manifest, license,
-vintage, and golden backtest in `data/source-snapshot.json`, runtime
-still serving labeled sample seeds. Do not wire it into displayed
-values until every blocker in `docs/backend/source-snapshot.md` clears
-(CV vs relative-MOE, dollar-year treatment, multi-county and crosswalks,
-held-out sale-price backtest, automated refresh/storage, assumption
-inputs, attribution). DynamoDB remains design plus local adapter only;
-provisioning is gated on Donray approval in #141. The Amplify preview
-being live and public changes none of this: it is noindex, not a
-launch, and authorizes no DynamoDB, domain, or Realtor step. Amplify
-SSR lessons (Node 22, inline Phosphor, no HTML prerender) are in
-`docs/deployment/amplify-preview.md`.
+DynamoDB is provisioned (table culdei, us-east-1, on-demand) and real
+ACS/FHFA data displays from the published snapshot with Census/FHFA
+attribution; labeled sample seeds are fallback only. Seed v3
+(any-ZIP, 52,399 items) is built; live coverage changes only when
+the reseed publishes it, v2 is rollback. Accuracy claims stay
+method-check only until held-out sale-price validation (#131).
+culdei.com/www serve branch main, still noindex, not a launch.
+Amplify SSR lessons (Node 22, inline Phosphor, no HTML prerender)
+are in `docs/deployment/amplify-preview.md`; remaining gates in
+`docs/launch-readiness.md`.

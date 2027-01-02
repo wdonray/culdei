@@ -72,12 +72,14 @@ prerendering place HTML). Do not revert to those instructions.
 - Preview, not launch: the Amplify preview is live and public at
   https://main.d21auo8rk01p2m.amplifyapp.com after Donray removed its
   password. It stays `noindex, nofollow` (`customHttp.yml`). That is not a
-  public launch: no culdei.com domain connection, no Realtor notice, and
-  no launch-place publication has happened. DynamoDB was provisioned
-  Jan 1, 2027 with Donray approval and real ACS/FHFA data is live on
-  the preview; sample data is labeled fallback only. Canonical
-  `culdei.com` strings in code/sitemap are the future origin only; do not
-  submit the sitemap or treat the domain as live. Details and Amplify
+  public launch: no Realtor notice and no launch-place publication
+  has happened. DynamoDB was provisioned Jan 1, 2027 with Donray
+  approval and real ACS/FHFA data is live; sample data is labeled
+  fallback only. Donray connected culdei.com and www to Amplify on
+  Jan 1, 2027 evening (apex and www both serve branch main over
+  HTTPS, no redirect between them). Domain connected is not launch:
+  every route stays `noindex, nofollow`, the sitemap is not
+  submitted, and indexation waits for Donray's launch decision. Details and Amplify
   lessons: `docs/deployment/amplify-preview.md`.
 - Never-lost flow and artifact-first loop are hard rules for visual work:
   designer updates and justifies the artifact first, frontend builds to it,

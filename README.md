@@ -25,17 +25,17 @@ verified green manual run after the Jan 1, 2027 Actions reset. Do not
 claim CI is green or enable pull request triggers until that run is
 verified; local gates above are the current proof.
 
-## Preview status (Dec 31, 2026)
+## Preview status (Jan 1, 2027)
 
-The Amplify preview is live and public (password removed by Donray) at
-https://main.d21auo8rk01p2m.amplifyapp.com, with `noindex, nofollow` on
-every route. It is a preview, not a launch: no culdei.com domain
-connection, no DynamoDB provisioning, no Realtor notice, and no launch
-place publication. See `docs/deployment/amplify-preview.md` for status
-and the Amplify lessons (Node 22 runtime, inline Phosphor, no HTML
-prerender for SSR) that must not regress. Result-flow guardrails live in
-`docs/design/never-lost.md`; the ACS/FHFA snapshot is non-displayed, see
-`docs/backend/source-snapshot.md`.
+The site serves on culdei.com and www (connected Jan 1, 2027) and the
+Amplify preview URL, with `noindex, nofollow` on every route. That is
+not a launch: no indexation, no sitemap submission, no Realtor notice,
+and no launch place publication. DynamoDB is provisioned and real
+ACS/FHFA data is live with labeled sample fallback. See
+`docs/launch-readiness.md` for what remains and
+`docs/deployment/amplify-preview.md` for Amplify lessons (Node 22
+runtime, inline Phosphor, no HTML prerender for SSR) that must not
+regress. Result-flow guardrails live in `docs/design/never-lost.md`.
 
 ## Hamburg vertical slice
 
