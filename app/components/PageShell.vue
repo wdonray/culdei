@@ -25,12 +25,21 @@ watch(
 
 watch(appearance, (value) => {
   applyAppearance(value);
-  if (import.meta.client) localStorage.setItem("culdei-appearance", value);
+  if (!import.meta.client) return;
+  try {
+    localStorage.setItem("culdei-appearance", value);
+  } catch {
+    // Blocked storage: appearance still applies for this visit.
+  }
 });
 
 onMounted(() => {
-  const saved = localStorage.getItem("culdei-appearance");
-  if (isAppearance(saved)) appearance.value = saved;
+  try {
+    const saved = localStorage.getItem("culdei-appearance");
+    if (isAppearance(saved)) appearance.value = saved;
+  } catch {
+    // Blocked storage: keep automatic.
+  }
 });
 </script>
 

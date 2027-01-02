@@ -95,6 +95,7 @@ const priceInput = ref("");
 const errors = reactive({ place: "", budget: "", cash: "" });
 const statusOverride = ref("");
 const pending = ref(false);
+let submitting = false;
 const resultUpdated = ref(false);
 const lastSubmitted = ref<CalculateRequest | null>(null);
 const hasSubmitted = ref(false);
@@ -522,7 +523,19 @@ async function submit(
   scrollToResult = true,
   focusErrors = true,
 ): Promise<void> {
-  if (pending.value) return;
+  if (pending.value || submitting) return;
+  submitting = true;
+  try {
+    await submitInner(scrollToResult, focusErrors);
+  } finally {
+    submitting = false;
+  }
+}
+
+async function submitInner(
+  scrollToResult: boolean,
+  focusErrors: boolean,
+): Promise<void> {
   const placeOutcome = await resolvePlaceInput();
   const request = validate(placeOutcome);
   if (!request) {

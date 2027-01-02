@@ -153,6 +153,7 @@ const nextCursor = ref<string | null>(null);
 const cursorStack = ref<(string | null)[]>([null]);
 const pageIndex = ref(0);
 const stateLoading = ref(false);
+const statePageError = ref("");
 watch(
   statePageData,
   (page) => {
@@ -169,8 +170,9 @@ watch(
 const pageCount = computed(() =>
   Math.max(1, Math.ceil(stateTotal.value / statePageSize.value)),
 );
-async function loadStatePage(cursor: string | null): Promise<void> {
+async function loadStatePage(cursor: string | null): Promise<boolean> {
   stateLoading.value = true;
+  statePageError.value = "";
   try {
     const page = await $fetch<StatePageResponse>("/api/covered-places", {
       query: { state: selectedState.value, cursor: cursor ?? undefined },
@@ -178,21 +180,31 @@ async function loadStatePage(cursor: string | null): Promise<void> {
     statePlaces.value = page.places;
     stateTotal.value = page.total;
     nextCursor.value = page.nextCursor;
+    return true;
+  } catch {
+    // Keep the current page and label; never advance on failure.
+    statePageError.value =
+      "That page did not load. You are still on the page below. Try again.";
+    return false;
   } finally {
     stateLoading.value = false;
   }
 }
 async function nextPage(): Promise<void> {
   if (!nextCursor.value || stateLoading.value) return;
-  cursorStack.value.push(nextCursor.value);
-  pageIndex.value += 1;
-  await loadStatePage(nextCursor.value);
+  const cursor = nextCursor.value;
+  if (await loadStatePage(cursor)) {
+    cursorStack.value.push(cursor);
+    pageIndex.value += 1;
+  }
 }
 async function previousPage(): Promise<void> {
   if (pageIndex.value === 0 || stateLoading.value) return;
-  cursorStack.value.pop();
-  pageIndex.value -= 1;
-  await loadStatePage(cursorStack.value[cursorStack.value.length - 1] ?? null);
+  const cursor = cursorStack.value[cursorStack.value.length - 2] ?? null;
+  if (await loadStatePage(cursor)) {
+    cursorStack.value.pop();
+    pageIndex.value -= 1;
+  }
 }
 
 function checkHref(place: PlaceOption): string {
@@ -396,6 +408,7 @@ async function submit(): Promise<void> {
               </a>
             </li>
           </ul>
+          <p v-if="statePageError" role="alert">{{ statePageError }}</p>
           <div class="places-pagination">
             <button
               type="button"
