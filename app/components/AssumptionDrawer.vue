@@ -176,7 +176,7 @@ function onKeydown(event: KeyboardEvent): void {
       aria-haspopup="dialog"
       @click="toggle"
     >
-      <span>Change assumptions</span>
+      <span>Adjust estimate</span>
       <PhCaretDown :size="24" aria-hidden="true" />
     </button>
     <Teleport to="body">
@@ -195,11 +195,11 @@ function onKeydown(event: KeyboardEvent): void {
         >
           <div class="assumptions-scroll">
             <div class="assumptions-head">
-              <h3 id="assumptions-title">Assumptions</h3>
+              <h3 id="assumptions-title">Adjust estimate</h3>
               <button
                 type="button"
                 class="icon-button"
-                aria-label="Cancel and close assumptions"
+                aria-label="Cancel and close adjust estimate"
                 @click="cancel"
               >
                 <PhX :size="24" aria-hidden="true" />

@@ -97,6 +97,7 @@ onMounted(() => {
           >How it works</a
         >
       </nav>
+      <AppearanceSegmented v-model="appearance" />
     </header>
 
     <main id="main" :class="{ 'page-main': padded }" tabindex="-1">
@@ -121,7 +122,6 @@ onMounted(() => {
           <a href="/licenses.txt">Licenses</a>
         </nav>
       </div>
-      <AppearanceSegmented v-model="appearance" />
     </footer>
   </div>
 </template>

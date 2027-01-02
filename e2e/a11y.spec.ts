@@ -81,7 +81,9 @@ test("dark mode (system and explicit) is axe clean on result and dialog", async 
   await expect(page.locator("#verdict")).toBeVisible();
   let accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
-  await page.getByRole("button", { name: /Change assumptions/ }).click();
+  await page
+    .getByRole("button", { name: "Adjust estimate", exact: true })
+    .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
@@ -174,7 +176,9 @@ test("required fields say so; HOA and utilities are optional", async ({
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
-  await page.getByRole("button", { name: /Change assumptions/ }).click();
+  await page
+    .getByRole("button", { name: "Adjust estimate", exact: true })
+    .click();
   await expect(page.getByLabel(/Mortgage rate/)).toHaveAttribute(
     "aria-required",
     "true",
@@ -221,7 +225,10 @@ test("dialog traps background with inert and focuses its first error", async ({
   await page
     .getByRole("button", { name: "See the result", exact: true })
     .click();
-  const opener = page.getByRole("button", { name: /Change assumptions/ });
+  const opener = page.getByRole("button", {
+    name: "Adjust estimate",
+    exact: true,
+  });
   await opener.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.locator(".shell")).toHaveAttribute("inert", "");

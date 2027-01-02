@@ -843,6 +843,8 @@ dark, Hamburg typical/lower/higher, your-price status, and a
 suppressed-tier place before merge; designer pass required,
 fail reverts. Hamburg typical golden numbers must not move.
 
+## Playtest Jan 2 2027 (#251-256)
+Designer justification: appearance in header/mobile menu, not footer-only. Verdict recap strip carries your place/budget/cash and Adjust estimate entry so numbers travel after submit scroll. Why tiles carry proportional relation bars (cost vs your budget tick, cash vs needed tick) under headline; categorical AxisBand removed from panels. Programmatic heading focus has no underline (Enter-submit artifact). Panel Next buttons removed; sticky tabs are peer navigation. Copy names your amounts, over/under, spare/gap; no covers-it pronoun.
 ## Compare places (Jan 2, 2027, #143)
 
 Designer + PM artifact justification, before frontend work.

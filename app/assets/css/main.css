@@ -2729,10 +2729,6 @@ a {
 .verdict-headline:focus-visible,
 .card-title:focus-visible {
   outline: none;
-  text-decoration-line: underline;
-  text-decoration-color: var(--color-focus);
-  text-decoration-thickness: var(--focus-w);
-  text-underline-offset: var(--space-8);
 }
 /* Summary plus in-page tabs. Both verdict axes stay visible in the
    summary tiles; one detail panel shows at a time. Short tab labels fit
@@ -3883,6 +3879,108 @@ a {
   }
 }
 
+/* Playtest Jan 2: recap + relation bars */
+.site-nav {
+  align-items: center;
+}
+.site-nav .appearance-label {
+  display: none;
+}
+.recap-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+}
+.recap-strip p {
+  margin: 0;
+}
+.recap-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+  align-items: center;
+}
+.recap-actions a {
+  min-height: var(--target);
+  display: inline-flex;
+  align-items: center;
+}
+.relation {
+  position: relative;
+  display: block;
+  height: 34px;
+  margin-top: var(--space-8);
+  border-radius: 999px;
+  background: var(--color-segmented-bg);
+}
+.relation-fill,
+.relation-over,
+.relation-gap {
+  position: absolute;
+  top: 18px;
+  height: 12px;
+  border-radius: 999px;
+}
+.relation-fill {
+  left: 0;
+  background: var(--color-teal);
+  min-width: 2px;
+}
+.relation-over {
+  background: var(--color-clay);
+}
+.relation-gap {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-line) 0 4px,
+    transparent 4px 8px
+  );
+}
+.relation-tick {
+  position: absolute;
+  top: 14px;
+  width: 2px;
+  height: 20px;
+  background: var(--color-ink);
+  transform: translateX(-1px);
+}
+.relation-label {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+@media (max-width: 640px) {
+  .relation-label {
+    transform: translateX(-50%) scale(0.92);
+  }
+}
+
+.site-header {
+  flex-wrap: wrap;
+}
+.summary-tile {
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .site-header {
+    gap: var(--space-8);
+  }
+  .site-nav .appearance-label {
+    display: none;
+  }
+  .appearance .segmented button {
+    padding-inline: var(--space-8);
+  }
+}
 /* Compare places: equal-weight cards in the user's order.
    No winner highlight exists to style. Stacks at 390px. */
 .compare-section {

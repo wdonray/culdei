@@ -162,7 +162,7 @@ describe("VerdictResult chart and table parity", () => {
     expect(wrapper.text()).toContain(
       "No place within 50 straight-line miles costs at least $50 less a month.",
     );
-    expect(wrapper.text()).toContain("HOA excluded. Add in assumptions.");
+    expect(wrapper.text()).toContain("HOA excluded. Add in Adjust estimate.");
     expect(wrapper.text()).toContain("Gap");
 
     const tableButtons = wrapper
@@ -211,7 +211,9 @@ describe("VerdictResult chart and table parity", () => {
     const wrapper = mount(VerdictResult, { props: { result } });
     expect(wrapper.text()).not.toContain("Mortgage insurance (PMI)");
     expect(wrapper.text()).toContain("Homeowners association (HOA) fees");
-    expect(wrapper.text()).toContain("Cash covers it");
+    expect(wrapper.text()).toContain(
+      "Your $50,000 cash covers the $35,108 needed",
+    );
   });
 
   it("real mode provenance carries median qualifier and modeled range", () => {
