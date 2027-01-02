@@ -69,3 +69,8 @@ Amplify) plus `npm audit --audit-level=high`, and Dependabot
 watches npm and Actions weekly. Still open: pool refresh gate,
 hash-before-parse downloads, full canonical diff, per-origin
 retrieval dates, CSP enforcement after live header verification.
+
+CI `npm audit` then ran for real and failed on tar (high) plus
+glob/minimatch (moderate), all build-time transitive. Fixed with
+npm overrides to glob ^15.0.21, minimatch ^11.0.33, tar ^8.2.5,
+verified by clean `npm ci` and full check; licenses regenerated.

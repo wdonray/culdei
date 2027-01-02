@@ -48,5 +48,10 @@
     "perf:proof": "node scripts/perf-proof.mjs",
     "licenses:generate": "node scripts/generate-licenses.mjs"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "glob": "^15.0.21",
+    "minimatch": "^11.0.33",
+    "tar": "^8.2.5"
+  }
 }
