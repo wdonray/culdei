@@ -549,10 +549,11 @@ async function copyShareText(): Promise<void> {
         <p v-if="listingLink" class="share-note place-outbound">
           Culdei does not list homes.
           <a :href="listingLink.url" target="_blank" :rel="OUTBOUND_LINK_REL"
-            >See current listings on Homes.com<span class="sr-only">
+            >Browse homes on Homes.com<span class="sr-only">
               (opens in new tab)</span
             ></a
-          >. Culdei earns nothing from this link.
+          >. Culdei earns nothing from this link and has no partnership with
+          Homes.com.
         </p>
       </template>
     </div>
