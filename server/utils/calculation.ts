@@ -21,6 +21,7 @@ import { pmiBpsForLtvBps } from "./assumptions-evidence";
 import { attributionContract } from "#shared/trust-contracts";
 import { freshnessFromSource, type DataFreshness } from "#shared/freshness";
 import { PLACES, toSummary, type PlaceRecord } from "./places";
+import { tierPriceCents, type PriceTierId } from "#shared/price-tiers";
 
 const TERM_MONTHS = 360;
 const BUFFER_CENTS = 500_000;
@@ -58,7 +59,29 @@ export function calculatePlace(
   nearbyPool?: readonly PlaceRecord[],
   options: CalculateOptions = {},
 ): CalculateResponse {
-  const result = calculateAmounts(place, request, request.priceCents ?? null);
+  // Tier scenario (#187): lower/higher resolve to the gated modeled
+  // quartiles for the origin only. A tier the place cannot support
+  // (suppressed, sample, pre-tier snapshot) falls back to typical
+  // and reports typical, never a guessed quartile. Nearby stays
+  // typical modeled and the result discloses that basis.
+  const requestedTier: PriceTierId = request.priceCents
+    ? "typical"
+    : (request.priceTier ?? "typical");
+  const tierCents =
+    requestedTier === "typical"
+      ? null
+      : tierPriceCents(
+          requestedTier,
+          place.modeledPriceCents,
+          place.priceTiers,
+        );
+  const effectiveTier: PriceTierId =
+    tierCents === null ? "typical" : requestedTier;
+  const result = calculateAmounts(
+    place,
+    request,
+    request.priceCents ?? tierCents,
+  );
   const verdictBand = verdictFor(
     result.owningMonthlyCents,
     request.monthlyBudgetCents,
@@ -167,6 +190,7 @@ export function calculatePlace(
     cashGapCents: result.cashGapCents,
     priceCents: result.priceCents,
     priceSource: request.priceCents ? "yours" : "modeled",
+    priceTier: effectiveTier,
     downPaymentCents: result.downPaymentCents,
     loanCents: result.loanCents,
     closingCents: result.closingCents,
@@ -185,6 +209,8 @@ export function calculatePlace(
       registry: assumptionRegistry(
         place,
         request,
+        effectiveTier,
+        result.priceCents,
         utilities.cents,
         result.loanCents,
         utilities.source,
@@ -229,8 +255,8 @@ function calculateAmounts(
   request: CalculateRequest,
   priceOverrideCents: number | null = null,
 ): PlaceCalculation {
-  // Your price (#187) replaces the modeled median for the origin
-  // only. Tax and insurance anchors scale with price at the
+  // Your price or a price tier (#187) replaces the modeled median
+  // for the origin only. Tax and insurance anchors scale with price at the
   // place's effective rate, so a $610k home does not keep the
   // median home's tax bill. Nearby candidates pass no override.
   const priceCents = priceOverrideCents ?? place.modeledPriceCents;
@@ -368,6 +394,8 @@ function percentOf(cents: number, bps: number): number {
 function assumptionRegistry(
   place: PlaceRecord,
   request: CalculateRequest,
+  effectiveTier: PriceTierId,
+  effectivePriceCents: number,
   utilitiesCents: number,
   loanCents: number,
   utilitiesSource: string,
@@ -403,13 +431,17 @@ function assumptionRegistry(
   return [
     {
       key: "home-price",
-      valueCents: priceEntered ? request.priceCents! : place.modeledPriceCents,
+      valueCents: effectivePriceCents,
       valueBps: null,
       sourceLabel: priceEntered
         ? "Your price. Nearby places use modeled prices"
-        : real
-          ? "Median value of owner-occupied homes, all sizes and types, modeled by Culdei. Not a listing or median sale price"
-          : "Sample modeled price. Not a listing",
+        : effectiveTier === "lower"
+          ? "Lower-priced homes: modeled lower quartile value of owner-occupied homes, all sizes and types. Not a listing or median sale price. Nearby places use typical modeled prices"
+          : effectiveTier === "higher"
+            ? "Higher-priced homes: modeled upper quartile value of owner-occupied homes, all sizes and types. Not a listing or median sale price. Nearby places use typical modeled prices"
+            : real
+              ? "Median value of owner-occupied homes, all sizes and types, modeled by Culdei. Not a listing or median sale price"
+              : "Sample modeled price. Not a listing",
       sourceDate: real ? place.sourceDate : SAMPLE_SEED_SOURCE_DATE,
       confidence: priceEntered ? "high" : real ? "medium" : "low",
       editable: true,
@@ -426,7 +458,7 @@ function assumptionRegistry(
     {
       key: "property-tax",
       valueCents: Math.round(
-        scaledAnnual(place, request, place.annualTaxCents) / 12,
+        scaledAnnual(place, effectivePriceCents, place.annualTaxCents) / 12,
       ),
       valueBps: null,
       ...(real ? acs : { ...seed, sourceLabel: place.sourceLabel }),
@@ -435,7 +467,8 @@ function assumptionRegistry(
     {
       key: "home-insurance",
       valueCents: Math.round(
-        scaledAnnual(place, request, place.annualInsuranceCents) / 12,
+        scaledAnnual(place, effectivePriceCents, place.annualInsuranceCents) /
+          12,
       ),
       valueBps: null,
       ...(real ? acs : seed),
@@ -458,11 +491,7 @@ function assumptionRegistry(
     {
       key: "pmi",
       valueCents: null,
-      valueBps: pmiBpsFor(
-        place,
-        loanCents,
-        request.priceCents ?? place.modeledPriceCents,
-      ),
+      valueBps: pmiBpsFor(place, loanCents, effectivePriceCents),
       ...(real
         ? {
             sourceLabel:
@@ -524,14 +553,18 @@ function labelFor(band: VerdictBand): string {
   return labels[band];
 }
 
-/** Tax/insurance anchor scaled to your price at the effective rate. */
+/** Tax/insurance anchor scaled to the effective price at the place rate. */
 function scaledAnnual(
   place: PlaceRecord,
-  request: CalculateRequest,
+  effectivePriceCents: number,
   annualCents: number,
 ): number {
-  if (!request.priceCents || place.modeledPriceCents <= 0) return annualCents;
+  if (
+    effectivePriceCents === place.modeledPriceCents ||
+    place.modeledPriceCents <= 0
+  )
+    return annualCents;
   return Math.round(
-    (annualCents * request.priceCents) / place.modeledPriceCents,
+    (annualCents * effectivePriceCents) / place.modeledPriceCents,
   );
 }

@@ -276,6 +276,10 @@ export interface StoredPlace {
   monthlyUtilitiesCents?: number | null;
   priceRangeLowCents?: number | null;
   priceRangeHighCents?: number | null;
+  /** Modeled quartile tier prices (#187); absent when gated out. */
+  tierLowerCents?: number | null;
+  tierHigherCents?: number | null;
+  tierBand?: "indexable" | "tool-only" | null;
   dataMode?: "real" | "sample";
 }
 
@@ -333,6 +337,13 @@ export function placeToItem(place: StoredPlace): DynamoItem {
     ...(place.priceRangeHighCents !== undefined
       ? { priceRangeHighCents: place.priceRangeHighCents }
       : {}),
+    ...(place.tierLowerCents !== undefined
+      ? { tierLowerCents: place.tierLowerCents }
+      : {}),
+    ...(place.tierHigherCents !== undefined
+      ? { tierHigherCents: place.tierHigherCents }
+      : {}),
+    ...(place.tierBand !== undefined ? { tierBand: place.tierBand } : {}),
     ...(place.dataMode !== undefined ? { dataMode: place.dataMode } : {}),
   };
   assertNoPersonalFinanceFields(item);
@@ -463,6 +474,12 @@ export function itemToPlace(item: DynamoItem): StoredPlace {
       optionalInteger(item, "monthlyUtilitiesCents") ?? null,
     priceRangeLowCents: optionalInteger(item, "priceRangeLowCents") ?? null,
     priceRangeHighCents: optionalInteger(item, "priceRangeHighCents") ?? null,
+    tierLowerCents: optionalInteger(item, "tierLowerCents") ?? null,
+    tierHigherCents: optionalInteger(item, "tierHigherCents") ?? null,
+    tierBand:
+      item.tierBand === "indexable" || item.tierBand === "tool-only"
+        ? item.tierBand
+        : null,
     dataMode: validatedDataMode(item),
   };
 }

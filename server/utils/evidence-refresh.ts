@@ -27,6 +27,8 @@ export const ORIGIN_ALLOWLIST: Partial<
   "pool-evidence": {
     gazetteer: "census-gazetteer",
     acsValue: "census-acs",
+    acsLowerQuartile: "census-acs",
+    acsUpperQuartile: "census-acs",
     acsTenure: "census-acs",
     acsTax: "census-acs",
     acsInsurance: "census-acs",

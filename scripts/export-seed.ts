@@ -1,7 +1,7 @@
 /**
- * Exports DynamoDB seed items for snapshot v3 (#123).
+ * Exports DynamoDB seed items for snapshot v4 (#187 tiers over the v3 pool).
  *
- * Output defaults to ~/workspace/culdei-seed-v3/ (outside the repo;
+ * Output defaults to ~/workspace/culdei-seed-v4/ (outside the repo;
  * the export is a load artifact, snapshots in data/ stay the source
  * of truth):
  *   items.jsonl.gz       one marshaled PutItem payload per line, gzipped
@@ -146,6 +146,9 @@ export function validateSeedItems(
     if (hamburg.monthlyUtilitiesCents !== 40_872) {
       issues.push("hamburg-nj utilities moved from the golden");
     }
+    if (hamburg.tierLowerCents !== 26_016_258 || hamburg.tierHigherCents !== 45_342_963) {
+      issues.push("hamburg-nj tier prices moved from the golden");
+    }
     if (hamburg.eligibilityStatus !== "tool-only") {
       issues.push("hamburg-nj must stay tool-only");
     }
@@ -170,6 +173,18 @@ export function validateSeedItems(
       )
     ) {
       issues.push(`price range invalid for ${String(place.placeId)}`);
+    }
+    const tierFields = [place.tierLowerCents, place.tierHigherCents, place.tierBand];
+    const tierPresent = tierFields.filter((v) => v !== null && v !== undefined).length;
+    if (
+      tierPresent !== 0 &&
+      (tierPresent !== 3 ||
+        typeof place.tierLowerCents !== "number" ||
+        typeof place.tierHigherCents !== "number" ||
+        typeof place.modeledPriceCents !== "number" ||
+        !(place.tierLowerCents < place.modeledPriceCents && place.modeledPriceCents < place.tierHigherCents))
+    ) {
+      issues.push(`tier prices invalid for ${String(place.placeId)}`);
     }
     if (
       (place.geography === "county" || place.geography === "state") &&
@@ -216,7 +231,7 @@ function main(): void {
   const outDir =
     outIndex >= 0 && args[outIndex + 1]
       ? args[outIndex + 1]!
-      : join(homedir(), "workspace", "culdei-seed-v3");
+      : join(homedir(), "workspace", "culdei-seed-v4");
   const tableName = process.env.CULDEI_DYNAMODB_TABLE ?? "culdei";
   const read = (name: string) =>
     JSON.parse(readFileSync(join(process.cwd(), "data", name), "utf8"));

@@ -7,11 +7,10 @@
  * sliders) are rejected: B25075 bins are coarse/open-ended in the tail
  * and no published MOE exists for a derived quantile.
  *
- * This module is the gate, not the display. Rendering a tier selector
- * that changes the verdict needs Donray's written reclassification of
- * tiers as a user-selected home scenario (like editable price),
- * because settled legal rules say context never affects the verdict.
- * Until then nothing here is wired into the result.
+ * Donray reclassified tiers Jan 2, 2027 as a user-selected home
+ * scenario (like editable price) that changes the verdict, gated by
+ * the research in docs/evidence/price-tiers-ux.md: 88.4% pool
+ * coverage and a quartile backtest with no material signed drift.
  */
 
 export type PriceTierId = "lower" | "typical" | "higher";
@@ -112,4 +111,45 @@ export function tierAvailability(
       ? "indexable"
       : "tool-only",
   };
+}
+
+/** Modeled tier prices for one geography; null when gated out. */
+export interface PriceTiers {
+  lowerCents: number;
+  higherCents: number;
+  band: "indexable" | "tool-only";
+}
+
+/**
+ * Modelled quartile prices: each published ACS quartile trended by
+ * the same frozen factor as the median. Returns null when the
+ * both-or-none gate suppresses the selector for this geography.
+ */
+export function modelledTierPrices(
+  lower: QuartileObservation,
+  median: QuartileObservation,
+  higher: QuartileObservation,
+  trendFactorBps: number,
+): PriceTiers | null {
+  const availability = tierAvailability(lower, median, higher);
+  if (!availability.available) return null;
+  if (!Number.isInteger(trendFactorBps) || trendFactorBps <= 0) return null;
+  const trend = (dollars: number) =>
+    Math.round((dollars * 100 * trendFactorBps) / 10_000);
+  return {
+    lowerCents: trend(lower.estimateDollars as number),
+    higherCents: trend(higher.estimateDollars as number),
+    band: availability.band,
+  };
+}
+
+/** Effective modeled price for a tier; typical is the median. */
+export function tierPriceCents(
+  tier: PriceTierId,
+  modeledPriceCents: number,
+  tiers: PriceTiers | null | undefined,
+): number | null {
+  if (tier === "typical") return modeledPriceCents;
+  if (!tiers) return null;
+  return tier === "lower" ? tiers.lowerCents : tiers.higherCents;
 }

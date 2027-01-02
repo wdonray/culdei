@@ -274,6 +274,14 @@ export function storedToRecord(
         ? stored.geography
         : "place",
     modeledPriceCents: stored.modeledPriceCents,
+    priceTiers:
+      stored.tierLowerCents && stored.tierHigherCents && stored.tierBand
+        ? {
+            lowerCents: stored.tierLowerCents,
+            higherCents: stored.tierHigherCents,
+            band: stored.tierBand,
+          }
+        : null,
     priceRangeLowCents: stored.priceRangeLowCents ?? null,
     priceRangeHighCents: stored.priceRangeHighCents ?? null,
     dataMode: stored.dataMode ?? "real",

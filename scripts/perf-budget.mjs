@@ -18,7 +18,10 @@ const BUDGETS = {
   // home page (/version and /analytics chunks) plus the refresh
   // prompt and env-gated Sentry reporter in the main chunk.
   // Largest chunk (initial route) stays under its 82,000 budget.
-  totalJsGzip: 145_500,
+  // Raised to 147,000 Jan 2, 2027 (#187): price tier selector in
+  // the lazy result chunk plus methodology price-level copy;
+  // trimmed first; measured 146,506.
+  totalJsGzip: 147_000,
   largestJsGzip: 82_000,
   totalCssGzip: 22_000,
   // Every emitted font subset, raw woff2. Browsers download only

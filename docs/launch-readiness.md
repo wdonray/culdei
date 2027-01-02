@@ -2,7 +2,10 @@
 
 Verified Jan 2, 2027 against main `0f70180` (PR #228) and live
 culdei.com. Seed v3 is live: ZIP 70506 offers Lafayette + Scott
-as a choice, never a silent guess. CloudWatch alarms are applied;
+as a choice, never a silent guess. Snapshot v4 (price tier
+quartile prices, #187) is built and validated in the repo;
+reseed and pointer move are pending, and the selector stays
+hidden on v3 data until then. CloudWatch alarms are applied;
 SNS subscription confirmation is still pending, so alarm email
 is not proven yet. See `docs/morning-report-2027-01-02.md`.
 **Not launch-ready.** culdei.com and www serve branch main since

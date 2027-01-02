@@ -235,3 +235,22 @@ test("error intake accepts scrubbed reports, drops opt-outs (#129)", async ({
   expect(wrong.status()).toBe(405);
   expect(wrong.headers()["allow"]).toBe("POST");
 });
+
+test("price tier scenario is accepted, tier plus your price is not", async ({
+  request,
+}) => {
+  // Sample mode has no quartiles: the tier request succeeds and
+  // honestly reports the typical basis instead of guessing.
+  const tier = await request.post("/api/calculate", {
+    data: { ...VALID, priceTier: "lower" },
+  });
+  expect(tier.status()).toBe(200);
+  const tierBody = await tier.json();
+  expect(tierBody.priceTier).toBe("typical");
+  expect(tierBody.owningMonthlyCents).toBe(372_746);
+
+  const both = await request.post("/api/calculate", {
+    data: { ...VALID, priceTier: "lower", priceCents: 40_000_000 },
+  });
+  expect(both.status()).toBe(400);
+});

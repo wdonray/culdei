@@ -1,4 +1,7 @@
 import type { DataFreshness } from "./freshness";
+import type { PriceTierId, PriceTiers } from "./price-tiers";
+
+export type { PriceTierId, PriceTiers };
 
 export type { DataFreshness };
 
@@ -26,6 +29,12 @@ export interface PlaceSummary {
    */
   geography?: PlaceGeography;
   modeledPriceCents: number;
+  /**
+   * Modeled lower/higher quartile prices (#187); null or absent
+   * when the both-or-none MOE gate suppresses tiers, in sample
+   * mode, and on pre-tier snapshots. Selector hides, never guesses.
+   */
+  priceTiers?: PriceTiers | null;
   /** ACS margin of error propagated through the trend factor; null in sample mode. */
   priceRangeLowCents: number | null;
   priceRangeHighCents: number | null;
@@ -56,6 +65,12 @@ export interface CalculateRequest {
    * stay on modeled prices.
    */
   priceCents?: number | null;
+  /**
+   * User-selected price level scenario (#187). Omitted, null, or
+   * "typical" is the modeled median. Lower/higher use the gated
+   * modeled quartiles and are mutually exclusive with priceCents.
+   */
+  priceTier?: PriceTierId | null;
 }
 
 export interface NearbyPlace {
@@ -106,9 +121,11 @@ export interface CalculateResponse {
   cashCents: number;
   minimumCashCents: number;
   cashGapCents: number;
-  /** Effective price used for the origin: modeled median or your price. */
+  /** Effective price used for the origin: modeled tier or your price. */
   priceCents: number;
   priceSource: "modeled" | "yours";
+  /** Tier behind priceCents; "typical" whenever priceSource is yours. */
+  priceTier: PriceTierId;
   downPaymentCents: number;
   loanCents: number;
   closingCents: number;
@@ -207,6 +224,7 @@ const CALCULATE_REQUEST_KEYS = new Set([
   "utilitiesCents",
   "hoaCents",
   "priceCents",
+  "priceTier",
 ]);
 
 /**
@@ -240,7 +258,21 @@ export function isCalculateRequest(value: unknown): value is CalculateRequest {
       isIntegerInRange(request.hoaCents, 0, 500_000)) &&
     (request.priceCents === undefined ||
       request.priceCents === null ||
-      isIntegerInRange(request.priceCents, 1_000_000, 500_000_000))
+      isIntegerInRange(request.priceCents, 1_000_000, 500_000_000)) &&
+    (request.priceTier === undefined ||
+      request.priceTier === null ||
+      request.priceTier === "lower" ||
+      request.priceTier === "typical" ||
+      request.priceTier === "higher") &&
+    // Tier and your price are mutually exclusive scenarios; a
+    // request carrying both is ambiguous and rejected whole.
+    !(
+      request.priceCents !== undefined &&
+      request.priceCents !== null &&
+      request.priceTier !== undefined &&
+      request.priceTier !== null &&
+      request.priceTier !== "typical"
+    )
   );
 }
 

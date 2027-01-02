@@ -120,6 +120,14 @@ This slice ships the gate code, harness core, tests, and this
 record. It wires nothing into the result and changes no verdict,
 label, or launch state.
 
+Update Jan 2, 2027: both gates cleared. Donray reclassified
+tiers as a verdict-changing user scenario, and the quartile
+backtest plus pool coverage measurement are recorded in
+`price-tiers-ux.md` (88.6% of places available, backtest median
+absolute drift about 5%, no signed drift, no accuracy claim).
+The selector is wired in the result with snapshot v4 tier
+prices; typical golden unchanged.
+
 ## First deed dataset (Jan 2, 2027)
 
 `data/validation-evidence.json`, built by
