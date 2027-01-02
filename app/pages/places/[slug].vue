@@ -322,7 +322,7 @@ async function copyShareText(): Promise<void> {
               v-model="budgetInput"
               label="Monthly budget"
               description="Total housing cost"
-              placeholder="3,500"
+              placeholder="Example: 3,500"
               prefix="$"
               :error="budgetError"
               :hint="budgetHint"
@@ -332,7 +332,7 @@ async function copyShareText(): Promise<void> {
               v-model="cashInput"
               label="Cash available"
               description="For down payment and closing"
-              placeholder="50,000"
+              placeholder="Example: 50,000"
               prefix="$"
               :error="cashError"
               :hint="cashHint"
@@ -504,7 +504,8 @@ async function copyShareText(): Promise<void> {
                   <th scope="row">
                     {{ nearby.place.name }}, {{ nearby.place.state }}
                     <span class="nearby-distance">
-                      {{ nearby.distanceMiles }} mi from {{ place.name }}
+                      {{ nearby.distanceMiles }} straight-line mi from
+                      {{ place.name }}
                     </span>
                   </th>
                   <td class="num-cell">
@@ -517,7 +518,7 @@ async function copyShareText(): Promise<void> {
                     "
                   >
                     <template v-if="nearby.monthlyDeltaCents < 0">
-                      Save {{ formatMoney(-nearby.monthlyDeltaCents) }}
+                      Save {{ formatMoney(-nearby.monthlyDeltaCents) }}/month
                     </template>
                     <template v-else-if="nearby.monthlyDeltaCents > 0">
                       {{ formatMoney(nearby.monthlyDeltaCents) }} more
@@ -541,7 +542,8 @@ async function copyShareText(): Promise<void> {
                 <span>
                   {{ farther.place.name }}, {{ farther.place.state }}
                   <span class="nearby-distance">
-                    {{ farther.distanceMiles }} mi from {{ place.name }}
+                    {{ farther.distanceMiles }} straight-line mi from
+                    {{ place.name }}
                   </span>
                 </span>
                 <span>

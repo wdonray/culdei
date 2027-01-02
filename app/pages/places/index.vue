@@ -218,7 +218,7 @@ function checkHref(place: PlaceOption): string {
 
 const placeInput = ref("");
 const placeError = ref("");
-const status = ref("Pick a place to start your check.");
+const status = ref("Pick a place to start.");
 const selected = ref<PlaceOption | null>(null);
 const placeField = ref<{
   openWith: (matches: PlaceOption[], attribution?: string) => void;
@@ -235,7 +235,7 @@ const selectedFeatured = computed(
 watch(placeInput, (value) => {
   if (selected.value && value !== placeLabel(selected.value)) {
     selected.value = null;
-    status.value = "Pick a place to start your check.";
+    status.value = "Pick a place to start.";
   }
   if (value.trim()) placeError.value = "";
 });
@@ -250,7 +250,7 @@ async function submit(): Promise<void> {
   const input = normalizePlaceInput(placeInput.value);
   if (!input) {
     placeError.value = "Enter a city and state, or ZIP, like Phoenix, AZ.";
-    status.value = "Pick a place to start your check.";
+    status.value = "Pick a place to start.";
     document.getElementById("place")?.focus();
     return;
   }
@@ -409,7 +409,7 @@ async function submit(): Promise<void> {
             </li>
           </ul>
           <p v-if="statePageError" role="alert">{{ statePageError }}</p>
-          <div class="places-pagination">
+          <div v-if="pageCount > 1" class="places-pagination">
             <button
               type="button"
               :disabled="pageIndex === 0 || stateLoading"
@@ -461,10 +461,8 @@ async function submit(): Promise<void> {
         >
           <h2 id="featured-heading">Featured place pages</h2>
           <p class="places-section-sub">
-            {{ featured.length }} places also get a full page with the example
-            cost, cash needed, and nearby places. Featured is about page
-            quality, not coverage. Every covered place works in the checker,
-            featured or not.
+            {{ featured.length }} places get a full page. Featured is page
+            quality, not coverage.
           </p>
           <ul class="places-featured">
             <li v-for="place in featured" :key="place.id">
@@ -472,8 +470,7 @@ async function submit(): Promise<void> {
             </li>
           </ul>
           <p class="places-footnote">
-            Hamburg, NJ is our worked example. Its estimate range is wider, so
-            it stays an example, not a featured page.
+            Hamburg, NJ is our worked example, not a featured page.
           </p>
         </section>
 

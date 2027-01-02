@@ -162,9 +162,7 @@ describe("VerdictResult chart and table parity", () => {
     expect(wrapper.text()).toContain(
       "No place within 50 straight-line miles costs at least $50 less a month.",
     );
-    expect(wrapper.text()).toContain(
-      "HOA not included. Add it in assumptions.",
-    );
+    expect(wrapper.text()).toContain("HOA excluded. Add in assumptions.");
     expect(wrapper.text()).toContain("Gap");
 
     const tableButtons = wrapper

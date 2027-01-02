@@ -3,8 +3,15 @@ const props = defineProps<{
   error: { statusCode?: number; statusMessage?: string };
 }>();
 
+const heading =
+  props.error.statusMessage &&
+  !props.error.statusMessage.startsWith("Page not found")
+    ? props.error.statusMessage
+    : Number(props.error.statusCode) === 404
+      ? "We could not find that page"
+      : "We could not load that page";
 useHead({
-  title: `${props.error.statusMessage || "We could not load that page"} | Culdei`,
+  title: `${heading} | Culdei`,
   meta: [{ name: "robots", content: "noindex, follow" }],
 });
 </script>
@@ -14,8 +21,8 @@ useHead({
     <ResultState
       kind="error"
       :heading-level="1"
-      :title="error.statusMessage || 'We could not load that page'"
-      message="Check a place by city and state, or ZIP."
+      :title="heading"
+      message="Old or mistyped link. Check a place by city and state, or ZIP."
     />
     <p class="content-cta">
       <a class="primary-link" href="/">Check a place</a>

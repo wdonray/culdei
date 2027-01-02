@@ -787,12 +787,12 @@ function clearSaved(): void {
         </div>
 
         <p v-if="result.breakdown.hoaCents === null" class="row-note hoa-note">
-          HOA not included. Add it in assumptions.
+          HOA excluded. Add in assumptions.
         </p>
 
         <div class="total-bar" aria-live="polite" aria-atomic="true">
-          <span>Total monthly cost</span>
-          <span>{{ formatMoney(totalCents) }} a month</span>
+          <span>Total monthly cost (rounded)</span>
+          <span>{{ formatMoney(totalCents) }}/month</span>
         </div>
 
         <div class="utilities-row">
@@ -802,7 +802,7 @@ function clearSaved(): void {
               {{ formatMoney(result.utilitiesCents) }}
             </span>
           </div>
-          <p class="row-note">Not in total unless included.</p>
+          <p class="row-note">Excluded unless included.</p>
           <label class="utilities-toggle">
             <input v-model="includeUtilities" type="checkbox" />
             Include utilities in the total

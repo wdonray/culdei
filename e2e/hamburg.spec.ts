@@ -36,17 +36,17 @@ async function revealResult(page: import("@playwright/test").Page) {
   await expect(page.getByLabel("Place", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("Place", { exact: true })).toHaveAttribute(
     "placeholder",
-    "Phoenix, AZ",
+    "Example: Phoenix, AZ",
   );
   await expect(page.getByLabel("Monthly budget")).toHaveValue("");
   await expect(page.getByLabel("Monthly budget")).toHaveAttribute(
     "placeholder",
-    "3,500",
+    "Example: 3,500",
   );
   await expect(page.getByLabel("Cash available")).toHaveValue("");
   await expect(page.getByLabel("Cash available")).toHaveAttribute(
     "placeholder",
-    "50,000",
+    "Example: 50,000",
   );
   await expect(page.getByText("No preview yet")).toBeAttached();
   await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
