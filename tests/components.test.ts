@@ -27,7 +27,7 @@ function fixture(
       sourceLabel:
         "Culdei sample seed. Real ACS and FHFA data is not displayed yet",
       sourceDate: "December 2026",
-      qualityLabel: "Wider range than other places.",
+      qualityLabel: "Wider estimate range than other places.",
     },
     dataMode: "sample",
     attribution: [],
@@ -231,7 +231,7 @@ describe("VerdictResult chart and table parity", () => {
     });
     const wrapper = mount(VerdictResult, { props: { result } });
     expect(wrapper.text()).toContain(
-      "Median-priced owner home, all sizes and types: $336,153 modeled, not a listing. Modeled range $306,739 to $365,566.",
+      "Modeled median value of owner-occupied homes, all sizes and types: $336,153. Not a listing or median sale price. Homes that sell can cost more than this median. Survey range for the median estimate: $306,739 to $365,566, not a range of sale prices.",
     );
   });
 });

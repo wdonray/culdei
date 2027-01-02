@@ -239,13 +239,13 @@ const priceLine = computed(() => {
   const r = props.result;
   const range =
     r.place.priceRangeLowCents !== null && r.place.priceRangeHighCents !== null
-      ? ` Modeled range ${formatMoney(r.place.priceRangeLowCents)} to ${formatMoney(r.place.priceRangeHighCents)}.`
+      ? ` Survey range for the median estimate: ${formatMoney(r.place.priceRangeLowCents)} to ${formatMoney(r.place.priceRangeHighCents)}, not a range of sale prices.`
       : "";
   if (r.priceSource === "yours") {
-    return `Your price: ${formatMoney(r.priceCents)}. Modeled median-priced owner home, all sizes and types: ${formatMoney(r.place.modeledPriceCents)}, not a listing.${range}`;
+    return `Your price: ${formatMoney(r.priceCents)}. For comparison, modeled median value of owner-occupied homes, all sizes and types: ${formatMoney(r.place.modeledPriceCents)}. Not a listing or median sale price.${range}`;
   }
   if (r.dataMode === "real") {
-    return `Median-priced owner home, all sizes and types: ${formatMoney(r.priceCents)} modeled, not a listing.${range}`;
+    return `Modeled median value of owner-occupied homes, all sizes and types: ${formatMoney(r.priceCents)}. Not a listing or median sale price. Homes that sell can cost more than this median.${range} Enter a price in Assumptions to check a specific home.`;
   }
   return `Sample modeled price: ${formatMoney(r.priceCents)}, not a listing.${range}`;
 });
@@ -317,7 +317,7 @@ const lenderRows = computed<BreakdownRow[]>(() => {
           ? `Your price ${formatMoney(props.result.priceCents)}. Rate in assumptions.`
           : props.result.place.priceRangeLowCents !== null &&
               props.result.place.priceRangeHighCents !== null
-            ? `Median-priced owner home, all sizes and types: ${formatMoney(props.result.priceCents)} modeled, not a listing (modeled range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
+            ? `Modeled price ${formatMoney(props.result.priceCents)} (survey range ${formatMoney(props.result.place.priceRangeLowCents)} to ${formatMoney(props.result.place.priceRangeHighCents)}). Rate in assumptions.`
             : `Sample modeled price ${formatMoney(props.result.priceCents)}, not a listing. Rate in assumptions.`,
       tone: "teal",
     },
@@ -474,7 +474,7 @@ async function copySummary(): Promise<void> {
   // along, and a dirty copy names itself as the previous result.
   const sharePriceLine =
     r.dataMode === "real"
-      ? `Median-priced owner home, all sizes and types: ${formatMoney(r.place.modeledPriceCents)} modeled, not a listing.`
+      ? `Modeled median value of owner-occupied homes, all sizes and types: ${formatMoney(r.place.modeledPriceCents)}. Not a listing or median sale price. Homes that sell can cost more.`
       : `Sample modeled price: ${formatMoney(r.place.modeledPriceCents)}, not a listing.`;
   const text = [
     `${props.dirty ? "Previous result, numbers changed since. " : ""}${r.place.name}, ${r.place.state}: ${MONTHLY_LABELS[monthly.value]} monthly, ${CASH_LABELS[cash.value]} on cash.`,
@@ -1330,12 +1330,16 @@ function clearSaved(): void {
       </div>
       <p class="source-line">
         <template v-if="result.dataMode === 'real'">
-          Modeled estimate, {{ result.assumptions.sourceDate }} ·
-          {{ result.place.qualityLabel }}
+          Modeled estimate, {{ result.assumptions.sourceDate
+          }}<template v-if="result.place.qualityLabel.startsWith('Wider')">
+            · {{ result.place.qualityLabel }}</template
+          >
         </template>
         <template v-else>
-          Sample data, {{ result.assumptions.sourceDate }} ·
-          {{ result.place.qualityLabel }}
+          Sample data, {{ result.assumptions.sourceDate
+          }}<template v-if="result.place.qualityLabel.startsWith('Wider')">
+            · {{ result.place.qualityLabel }}</template
+          >
         </template>
       </p>
       <p v-for="line in result.attribution" :key="line" class="source-line">

@@ -392,7 +392,7 @@ function assumptionRegistry(
       sourceLabel: priceEntered
         ? "Your price. Nearby places use modeled prices"
         : real
-          ? "Median-priced owner home, all sizes and types, modeled by Culdei. Not a listing"
+          ? "Median value of owner-occupied homes, all sizes and types, modeled by Culdei. Not a listing or median sale price"
           : "Sample modeled price. Not a listing",
       sourceDate: real ? "2027-01-01" : SAMPLE_SEED_SOURCE_DATE,
       confidence: priceEntered ? "high" : real ? "medium" : "low",

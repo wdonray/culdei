@@ -73,7 +73,7 @@ function featuredPlace(
     gateReason:
       "This page is not in search results yet. It opens here so you can check the place.",
     notes: [
-      "The modeled price is the median-priced owner home, all sizes and types. It is not a listing price.",
+      "The modeled price is the median value of owner-occupied homes, all sizes and types, including homes not for sale. Not a listing or median sale price; homes that sell can cost more.",
       "Check the actual property tax bill for a home you are considering.",
     ],
     launchReady: false,
@@ -146,7 +146,7 @@ export const GATED_PLACES: readonly GatedPlace[] = [
       "Small place with a wider modeled range, so it stays out of search results.",
     notes: [
       "Property tax is a large share here. Check the actual tax bill.",
-      "The modeled price range is wide. Typical price is not a listing price.",
+      "The survey range around the median estimate is wide. It is not a range of sale prices.",
     ],
     launchReady: false,
     gates: {
@@ -322,8 +322,8 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Where the numbers come from",
         paragraphs: [
-          "Culdei compares a typical home’s monthly cost and cash needed with your budget and cash.",
-          "When real data is live, modeled prices use American Community Survey 2020-2024 5-year median home values trended with the FHFA county house price index through 2025. Tax, insurance, and utilities use ACS estimates with county and national fallbacks where place data is too thin. Source, vintage, and attribution sit next to each estimate. When real data is unavailable, Culdei shows labeled sample data from December 2026 instead and says so on the result.",
+          "Culdei compares monthly cost and cash needed at the modeled median home value with your budget and cash.",
+          "Real modeled prices use ACS 2020-2024 5-year median home values trended with the FHFA county index through 2025. Tax, insurance, and utilities use ACS estimates with county and national fallbacks. Source, vintage, and attribution sit next to each estimate. If real data is unavailable, labeled December 2026 sample data shows instead.",
           "Source: U.S. Census Bureau, American Community Survey 5-year estimates. Modeled values are derived by Culdei and are not endorsed or certified by the Census Bureau.",
           "Source: FHFA House Price Index (annual county, all-transactions, developmental, not seasonally adjusted). This product uses FHFA data but is neither endorsed nor certified by FHFA.",
           "Inflation adjustment uses the Bureau of Labor Statistics R-CPI-U-RS research series. Derived values are Culdei estimates, not BLS publications.",
@@ -345,32 +345,34 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "What cash needed includes",
         paragraphs: [
-          "Cash needed to buy is the minimum composition: down payment, closing costs, moving and setup, and a reserve. The result shows each part and the gap. Cash above the minimum is applied to the down payment, so owning more upfront lowers the loan. It is a minimum to close, not a recommended amount.",
+          "Cash needed to buy is the minimum: down payment, closing, moving and setup, and a reserve. Each part and the gap are shown. Cash above the minimum goes to the down payment. It is a minimum to close, not a recommended amount.",
         ],
       },
       {
         heading: "How the verdict bands work",
         paragraphs: [
-          "Monthly cost fits comfortably under budget, fits but tight near it, stretches up to 10% over budget, and is over above that. Cash counts as close within 5% of the minimum. Both axes are named, so one strong number never hides a weak one.",
+          "Monthly cost fits comfortably under budget, fits but tight near it, stretches up to 10% over, and is over above that. Cash is close within 5% of the minimum. Both axes are named.",
         ],
       },
       {
         heading: "Your price",
         paragraphs: [
-          "The modeled price is the median-priced owner home, all sizes and types, not a listing. In Assumptions you can enter your price for a home you are considering. The result then names that basis, nearby places stay on modeled prices, and one reset returns to the modeled price.",
+          "The modeled price is the median value of owner-occupied homes, including homes not for sale. Not a listing or median sale price; homes that sell can run higher. In Assumptions, enter your price for a home you are considering; nearby stays modeled, and one reset returns to the modeled price.",
+          "The survey range reflects only the Census margin of error around the median, moved forward with the same index. Not a range of sale prices; a home you buy may cost outside it.",
+          "Limited checks, not a national accuracy rate: modeled prices ran a median -4.6% below recorded sale medians in 51 Connecticut and Allegheny County places, and -10.7% below 2025 HMDA financed-purchase values in 2,181 counties. Some gap is expected: all owner-occupied homes versus homes that sold. No adjustment is made.",
         ],
       },
       {
         heading: "ZIP codes and coverage",
         paragraphs: [
           "ZIP matching uses Census 2020 ZCTA relationship files. ZCTAs approximate ZIP areas and are not USPS ZIPs. Derived matching is by Culdei and is not endorsed or certified by the Census Bureau.",
-          "When a ZIP area intersects covered places, Culdei names them and lets you choose. It never picks by land share, cost, or popularity. When no covered place intersects, the estimate falls back to the county, then the state, each labeled under its own name. PO-box, military, and new ZIPs may have no ZCTA area and stay uncovered rather than matched to a nearby place.",
+          "When a ZIP area intersects covered places, Culdei names them and lets you choose, never picking by land share, cost, or popularity. With no covered place, it falls back to county, then state, each labeled. PO-box, military, and new ZIPs may stay uncovered.",
         ],
       },
       {
         heading: "Nearby places",
         paragraphs: [
-          "Nearby places cost at least $50 less a month within a stated straight-line radius, lowest monthly cost first. Show more reveals same-radius places first, then one farther tier under its own heading. Rows never re-sort and context never changes the order.",
+          "Nearby places cost at least $50 less a month within a stated radius, lowest first. Show more reveals same-radius places, then one farther tier. Rows never re-sort.",
         ],
       },
       {
@@ -412,7 +414,7 @@ export const TRUST_PAGES: readonly ContentPage[] = [
       {
         heading: "Report an error",
         paragraphs: [
-          "Check the source and date next to the figure first. A typical-home estimate can differ from a real home, tax bill, or loan quote. The form asks only for the place, category, field, and what looks wrong. No name, email, budget, or cash.",
+          "Check the source and date first. A modeled median can differ from a real home, tax bill, or loan quote. The form asks only for place, category, field, and what looks wrong. No name, email, budget, or cash.",
         ],
       },
       {
@@ -510,13 +512,13 @@ export const TRUST_PAGES: readonly ContentPage[] = [
     eyebrow: "Disclaimer",
     title: "Estimates, not offers",
     description:
-      "Culdei shows modeled estimates for a typical home. Your real cost depends on the home, your loan, taxes, and insurance.",
+      "Culdei shows modeled estimates at the median value of owner-occupied homes. Your real cost depends on the home, your loan, taxes, and insurance.",
     updated: "January 2027",
     sections: [
       {
         heading: "What an estimate means",
         paragraphs: [
-          "Culdei shows modeled estimates for a typical home in a place. Your real cost depends on the home, your loan, taxes, and insurance.",
+          "Culdei shows modeled estimates at the median value of owner-occupied homes, including homes not for sale. Not a listing or median sale price; homes that sell can cost more. Your real cost depends on the home, loan, taxes, and insurance.",
           "Ask a lender for a loan decision. Ask a licensed professional for tax or legal advice.",
         ],
       },
@@ -537,7 +539,7 @@ export const GUIDES: readonly ContentPage[] = [
       {
         heading: "Two questions, two answers",
         paragraphs: [
-          "A home asks two questions. Can you carry the monthly cost, and can you cover the cash needed before you move in? Culdei answers both on separate axes, so one strong number never hides a weak one.",
+          "Can you carry the monthly cost, and cover the cash needed before moving in? Culdei answers both separately, so one strong number never hides a weak one.",
         ],
       },
       {
@@ -549,7 +551,7 @@ export const GUIDES: readonly ContentPage[] = [
       {
         heading: "When cash fits and monthly does not",
         paragraphs: [
-          "A larger down payment lowers the loan payment, but property tax, insurance, and upkeep do not shrink with it. In high tax areas, those parts can keep the total over budget even with cash to spare.",
+          "A larger down payment lowers the loan payment, but tax, insurance, and upkeep do not shrink. In high-tax areas they can keep the total over budget.",
         ],
       },
     ],
@@ -567,19 +569,19 @@ export const GUIDES: readonly ContentPage[] = [
       {
         heading: "Paid through the lender",
         paragraphs: [
-          "Principal and interest depend on the price, the down payment, and the rate. Property tax and home insurance are usually collected with the payment, and mortgage insurance applies while the down payment is under 20%.",
+          "Principal and interest depend on price, down payment, and rate. Tax and insurance are usually collected with the payment; mortgage insurance applies under 20% down.",
         ],
       },
       {
         heading: "Other costs of owning",
         paragraphs: [
-          "Upkeep and repairs are real monthly costs even when no bill arrives. Culdei reserves a monthly allowance so the total does not pretend a home maintains itself. Homeowners association fees count only when you enter them, and utilities stay a separate estimate you can include or leave out.",
+          "Upkeep and repairs are real costs even when no bill arrives, so Culdei reserves a monthly allowance. HOA fees count only when entered; utilities stay separate unless you include them.",
         ],
       },
       {
         heading: "Why the split matters",
         paragraphs: [
-          "A lender payment is only part of the cost of owning a home. Seeing each part tells you which lever could change the total: price, down payment, rate, tax bill, or place.",
+          "A lender payment is only part of owning cost. Each part shows which lever could change the total: price, down payment, rate, tax, or place.",
         ],
       },
     ],
@@ -589,20 +591,20 @@ export const GUIDES: readonly ContentPage[] = [
     path: "/guides/reading-a-place-page",
     eyebrow: "Guide",
     title: "Reading a place page",
-    description: "Typical price, ranges, and margins of error.",
+    description: "Modeled value, survey range, and margin of error.",
     updated: "Reviewed with each data release",
     readMinutes: 3,
     sections: [
       {
         heading: "Start with the source and date",
         paragraphs: [
-          "Every place page shows its source and data date next to the figures. Real figures name ACS and FHFA vintages. A sample label means real data was unavailable and labeled sample figures are shown instead. Places outside search results stay outside either way.",
+          "Every place page shows source and data date. Real figures name ACS and FHFA vintages; a sample label means labeled sample figures instead.",
         ],
       },
       {
-        heading: "Typical does not mean listed",
+        heading: "Modeled value is not a sale price",
         paragraphs: [
-          "The typical price is a modeled estimate for the area, not a home for sale. Your real cost depends on the home you pick, its tax bill, and your loan.",
+          "The modeled price is the median value of owner-occupied homes, including homes not for sale. Not a sale price; homes that sell can cost more. Your cost depends on the home, tax bill, and loan.",
         ],
       },
       {

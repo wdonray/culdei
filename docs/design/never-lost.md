@@ -758,3 +758,12 @@ where am I / what next in the same reserved message space:
   and 390px screenshots of ZIP ambiguous (70506), ZIP single, ZIP
   uncovered, Places state index, and a paginated state page,
   compared element by element before merge.
+
+- Label/range review (Jan 2, 2027, designer artifact justification):
+  same price-line slot, tokens, and geometry; only words change.
+  Figure named modeled median value of owner-occupied homes, not
+  a listing or median sale price, homes that sell can cost more;
+  range named survey range for the median estimate. Breakdown
+  note deduped so net copy is shorter. Review: full-page desktop
+  and 390px screenshots of modeled, your-price, sample, and
+  wider-range states before merge; fail reverts copy, not layout.

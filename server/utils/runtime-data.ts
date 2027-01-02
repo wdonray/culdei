@@ -61,6 +61,7 @@ import type {
   PlaceSearchResponse,
   PlaceSummary,
 } from "#shared/contracts";
+import { qualityLabel, qualityLabelForRange } from "#shared/quality-label";
 import {
   attributionContract,
   type CorrectionReport,
@@ -205,7 +206,10 @@ export function storedToRecord(
     relativeMoeBps: stored.relativeMoeBps,
     sourceLabel: stored.sourceLabel,
     sourceDate: stored.sourceDate,
-    qualityLabel: stored.qualityLabel,
+    qualityLabel:
+      stored.geography === "county" || stored.geography === "state"
+        ? stored.qualityLabel
+        : qualityLabel(stored.relativeMoeBps),
   };
 }
 
@@ -233,10 +237,7 @@ function nearbyPoolFrom(
     relativeMoeBps: row.relativeMoeBps,
     sourceLabel: origin.sourceLabel,
     sourceDate: origin.sourceDate,
-    qualityLabel:
-      row.relativeMoeBps > 750
-        ? "Wider range than other places."
-        : "Modeled estimate.",
+    qualityLabel: qualityLabel(row.relativeMoeBps),
   }));
 }
 
@@ -528,7 +529,7 @@ async function searchSnapshot(
         dataMode: "real" as const,
         sourceLabel: String(shard.sourceLabel ?? ""),
         sourceDate: String(shard.sourceDate ?? ""),
-        qualityLabel: row[6],
+        qualityLabel: qualityLabelForRange(row[3], row[4], row[5]),
       })),
       total: matches.length,
       resolution: resolutionForCount(
