@@ -65,8 +65,12 @@ onMounted(() => {
           >Check a place</a
         >
         <a
-          href="/places/hamburg-nj"
-          :aria-current="route.path.startsWith('/places/') ? 'page' : undefined"
+          href="/places"
+          :aria-current="
+            route.path === '/places' || route.path.startsWith('/places/')
+              ? 'page'
+              : undefined
+          "
           >Places</a
         >
         <a

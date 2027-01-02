@@ -15,6 +15,7 @@ import {
   priceRange,
 } from "../server/utils/dynamo-seed";
 import {
+  listCoveredPlaces,
   resolvePlace,
   runtimeDataConfig,
   searchRuntimePlaces,
@@ -200,6 +201,25 @@ describe("real-data display wiring (#140/#141)", () => {
     );
     expect((await searchRuntimePlaces("phoenix"))[0]?.dataMode).toBe("real");
     expect((await searchRuntimePlaces("AZ")).length).toBeGreaterThan(0);
+  });
+
+  it("lists all covered places with featured separate from coverage", async () => {
+    setRepositoryForTests(await seededRepository());
+    const covered = await listCoveredPlaces();
+    expect(covered.dataMode).toBe("real");
+    expect(covered.places).toHaveLength(45);
+    expect(new Set(covered.places.map((place) => place.state)).size).toBe(30);
+    expect(covered.featuredIds).toHaveLength(31);
+    expect(covered.featuredIds).not.toContain("hamburg-nj");
+    expect(covered.places.map((place) => place.id)).toContain("hamburg-nj");
+  });
+
+  it("sample fallback lists only sample seeds, no featured", async () => {
+    setRepositoryForTests(null);
+    const covered = await listCoveredPlaces();
+    expect(covered.dataMode).toBe("sample");
+    expect(covered.places).toHaveLength(6);
+    expect(covered.featuredIds).toEqual([]);
   });
 
   it("defaults to provisioned table when role credentials exist", () => {

@@ -18,8 +18,9 @@ const props = withDefaults(
     modelValue: string;
     error: string;
     locating?: boolean;
+    showLocate?: boolean;
   }>(),
-  { locating: false },
+  { locating: false, showLocate: true },
 );
 
 const emit = defineEmits<{
@@ -152,7 +153,7 @@ onBeforeUnmount(() => {
     <div class="input-wrap">
       <input
         id="place"
-        class="has-locate"
+        :class="{ 'has-locate': props.showLocate }"
         :value="props.modelValue"
         role="combobox"
         aria-autocomplete="list"
@@ -170,6 +171,7 @@ onBeforeUnmount(() => {
         @blur="close"
       />
       <button
+        v-if="props.showLocate"
         type="button"
         class="locate-button"
         aria-label="Use my location"

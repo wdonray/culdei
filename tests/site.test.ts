@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildSeo,
+  FEATURED_PLACE_SLUGS,
   findGatedPlace,
   findGuide,
   GUIDES,
@@ -38,11 +39,22 @@ describe("place launch gate", () => {
     expect(placeSeo(hamburg!).robots).toBe("noindex, follow");
   });
 
-  it("rejects unknown and ungated sample places", () => {
+  it("registers 31 featured pages tool-only, never indexable", () => {
+    expect(FEATURED_PLACE_SLUGS).toHaveLength(31);
+    expect(FEATURED_PLACE_SLUGS).not.toContain("hamburg-nj");
+    for (const slug of FEATURED_PLACE_SLUGS) {
+      const place = findGatedPlace(slug);
+      expect(place, slug).toBeDefined();
+      expect(place!.launchReady).toBe(false);
+      expect(isIndexable(place!)).toBe(false);
+      expect(placeSeo(place!).robots).toBe("noindex, follow");
+      expect(sitemapPaths()).not.toContain(`/places/${slug}`);
+    }
+    expect(sitemapPaths()).not.toContain("/places");
+  });
+
+  it("rejects unknown and non-featured places", () => {
     expect(findGatedPlace("nowhere-zz")).toBeUndefined();
-    // Nearby sample rows exist in calculation data, but no gated page
-    // exists for them, so no thin name-swapped page can render.
-    expect(findGatedPlace("allentown-pa")).toBeUndefined();
     expect(findGatedPlace("sussex-nj")).toBeUndefined();
     expect(findGatedPlace("")).toBeUndefined();
   });

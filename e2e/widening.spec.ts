@@ -89,7 +89,7 @@ test("Hamburg place page is gated, labeled, and private in metadata", async ({
 });
 
 test("unknown place and guide return a helpful 404", async ({ page }) => {
-  const placeResponse = await page.goto("/places/allentown-pa");
+  const placeResponse = await page.goto("/places/nowhere-zz");
   expect(placeResponse?.status()).toBe(404);
   await expect(page.getByText("We do not recognize that place")).toBeVisible();
   await expect(
@@ -333,9 +333,10 @@ test("shell marks current section on child routes and menu closes on navigation"
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/places/hamburg-nj");
-  await expect(
-    page.locator('#site-nav a[href="/places/hamburg-nj"]'),
-  ).toHaveAttribute("aria-current", "page");
+  await expect(page.locator('#site-nav a[href="/places"]')).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   const menu = page.getByRole("button", { name: /Menu/ });
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");
@@ -343,4 +344,55 @@ test("shell marks current section on child routes and menu closes on navigation"
   await expect(page).toHaveURL(/\/$/);
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#site-nav")).toBeHidden();
+});
+
+test("places index searches and browses coverage, not Hamburg only", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator('#site-nav a[href="/places"]')).toHaveAttribute(
+    "href",
+    "/places",
+  );
+  await page.goto("/places");
+  await expect(
+    page.getByRole("heading", { name: "Find a place to check" }),
+  ).toBeVisible();
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, follow",
+  );
+  // Local e2e serves labeled sample data: counts must say six.
+  await expect(page.getByText(/Today that is 6 places/)).toBeVisible();
+  await expect(page.getByText("Sample data.", { exact: false })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Browse by state" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /New Jersey/ })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Hamburg.*Check/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Featured place pages" }),
+  ).toHaveCount(0);
+
+  await page.getByLabel("Place", { exact: true }).fill("70506");
+  await page.getByRole("button", { name: "Check this place" }).click();
+  await expect(page.getByText("That place is not covered yet.")).toBeVisible();
+  await expect(page.getByText("Browse covered places below.")).toBeVisible();
+
+  await page.getByLabel("Place", { exact: true }).fill("Hamburg, NJ");
+  await page.getByRole("button", { name: "Check this place" }).click();
+  await expect(page).toHaveURL(/\?place=Hamburg%2C%20NJ/);
+  await expect(page.getByLabel("Place", { exact: true })).toHaveValue(
+    "Hamburg, NJ",
+  );
+  await expect(page.getByLabel("Monthly budget")).toHaveValue("");
+  await expect(page.getByLabel("Cash available")).toHaveValue("");
+  await expect(
+    page.getByText("Hamburg, NJ is ready. Enter your budget and cash."),
+  ).toBeVisible();
+
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
 });

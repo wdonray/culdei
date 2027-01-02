@@ -235,6 +235,17 @@ const placeholderCopy = computed(() =>
 );
 
 onMounted(() => {
+  // Places index handoff (#135): ?place= carries the place only.
+  // Budget and cash stay empty; nothing submits or saves until
+  // the user enters numbers and presses the button.
+  const queryPlace = useRoute().query.place;
+  if (typeof queryPlace === "string" && queryPlace.trim()) {
+    keepStatusOnNextInputChange = true;
+    placeInput.value = queryPlace.slice(0, 80);
+    statusOverride.value = `${placeInput.value} is ready. Enter your budget and cash.`;
+    document.getElementById("budget")?.focus();
+    return;
+  }
   // A bare hash reveals nothing; only the user's own saved inputs
   // restore, and they recalculate below. Restore never steals
   // focus, even when the saved place is no longer covered (#133).

@@ -681,3 +681,28 @@ saved/clear-present, error, and result-ready states compared
 element by element before merge; pass requires identical CTA and
 status positions with and without Clear saved numbers, 20px from
 clear to CTA, and one-line status with card padding only below it.
+
+## Places index (Jan 1, 2027, #135)
+
+Designer + PM artifact: `/places` is a search-first directory, and
+header Places goes there, never to Hamburg. Order answers three
+separate questions: can I check my place (search, all covered
+places), what is covered (browse by state, full coverage), and
+which places have a full page (featured 31). The 31 are a
+page-quality set, never the coverage limit; copy says so plainly
+and never implies only 31 places exist. Counts are derived from
+served data (45 places in 30 states live; sample fallback shows
+its 6 seeds and hides featured links). Alphabetical everywhere:
+evidence ordering is internal, never a user-facing ranking.
+Hamburg appears once as the labeled worked example and in browse
+under New Jersey. Index is noindex and out of the sitemap; no
+launch or indexation change. Featured pages are registered
+tool-only/noindex until every launch gate and the unique-intro
+gate pass. Layout: 880px content column, search card primary,
+example line, browse state groups single column, featured links
+three columns desktop and one at 390px, token spacing only,
+reserved message/status lines, suggestion overlay moves nothing.
+Check destinations carry place only (`/?place=Phoenix, AZ`);
+budget and cash stay empty. Scaling: past about 150 covered
+places, browse becomes a state list linking to a filtered view;
+do not pre-build pagination for 45 rows.
