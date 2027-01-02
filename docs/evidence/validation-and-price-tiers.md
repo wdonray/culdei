@@ -1,0 +1,121 @@
+# Held-out validation and price tiers (#131, #187)
+
+Researched Jan 1, 2027 by backend, PM, legal, and designer agents.
+No accuracy claim is made anywhere in this record.
+
+## Held-out sale-price validation: verdict
+
+No lawful, free, national, place-level held-out sale-price dataset
+covers the 7,579-place pool today. The blocker cannot clear as
+literally stated. It can clear to a defensible, pre-registered
+standard by triangulation, without portal scraping:
+
+| Source                                                                  | Validates                                   | License                                                           | Verdict                                       |
+| ----------------------------------------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------- |
+| FHFA HPI                                                                | Trend only, no level; already a model input | Public domain                                                     | Trend check only, never validation            |
+| ACS 2025 1-year B25077                                                  | Temporal holdout, places 65k+               | Public domain                                                     | Use: large-place track                        |
+| ACS 2021-2025 5-year (Jan 21, 2027)                                     | Refresh check; shares 4 of 5 years          | Public domain                                                     | Refresh, never holdout                        |
+| HMDA 2025 snapshot LAR                                                  | Financed purchase values, county level      | Federal public data; aggregates only, drop demographics at ingest | Use: national county track                    |
+| Deed/sales open files (Allegheny CC0, Cook, NYC, Connecticut, Maryland) | True sale prices, place level sample        | Open licenses per jurisdiction                                    | Use: place-level track                        |
+| NJ SR1A sales file                                                      | True sales incl. Hamburg                    | No explicit reuse license found                                   | Legal confirm before storing aggregates       |
+| Florida DOR sale data                                                   | True sales, South coverage                  | Public; prior years by request                                    | Request now                                   |
+| Redfin median sale price                                                | Closed-sale medians                         | Non-commercial only                                               | Excluded as gate without written permission   |
+| Zillow ZHVI                                                             | Model vs model                              | Attribution terms                                                 | Sanity check only, never gate                 |
+| ATTOM/CoreLogic/Regrid                                                  | National place-level sales                  | Paid contract                                                     | Only national route; Donray spending decision |
+
+### Leakage limits carried forward
+
+- FHFA history is revised, not as-known-then: method check, not a
+  real-time forecast test.
+- The 45 evidence places saw anchor selection; they are a tuning
+  set. Primary validation excludes them; the hybrid stays frozen.
+- All 45 sit in the lowest MOE band. Error at 15-30% relative MOE,
+  where the pool lives, is unknown and is the point of the sample.
+- Modelling to HPI 2025 and validating on 2025 sales is a nowcast
+  level test; the trend partly saw those transactions. Disclose it.
+
+### Estimand, pre-registered
+
+ACS B25077 is the median owner-estimated value of the owner stock.
+A sale median is the median of homes that transacted. Composition
+differs, so a stable offset is a label/range finding, not automatic
+model failure. No correction factor fitted on a validation sample
+may be claimed on that same sample; fitting needs a second holdout.
+
+Metrics and strata are fixed in `server/utils/validation.ts` before
+results are seen: signed median offset, median absolute difference,
+p90, share within 10/20%, by region, size, and MOE band; deed
+medians suppressed below n=30, HMDA county below n=50; aggregates
+only in the repo, raw files in cache outside it, no addresses,
+names, loan rows, or demographic fields.
+
+### Exact next sources
+
+1. NJ Division of Taxation: confirm aggregate storage/reuse of the
+   SR1A sales file (closes Hamburg and NJ small places).
+2. Florida DOR: request 2025 sale data for a stratified county set
+   (closes the South gap).
+3. Jan 21, 2027: ACS 2021-2025 refresh review via `data:refresh`.
+4. If national place-level sale validation is non-negotiable before
+   launch: paid ATTOM/CoreLogic license or written Redfin commercial
+   permission. Spending/legal decision for Donray; gate stays
+   Blocked until then.
+
+Gate language this can support: checked against recorded sale
+medians in N places and HMDA purchase values in K counties, median
+absolute difference X%, offset Y% by stratum, range/label adjusted.
+It cannot support a national accuracy percentage.
+
+## Price tiers: verdict
+
+Implement gated, after two gates. Census publishes the quartiles
+directly: B25076 lower, B25077 median, B25078 upper, same universe,
+each with a 90% MOE at place level. No B25075 interpolation needed;
+independent interpolation reproduced the quartiles within 0.04%.
+
+Evidence, ACS 2020-2024, 45 evidence places: relative MOE median
+2.5% lower, 1.8% median, 1.8% upper; worst is Hamburg (6.6/8.7/
+8.5%). All 45 pass the 15% indexable band on both tiers. Tier
+ratios: lower/median 0.54-0.77, upper/median 1.26-1.87. Hamburg
+modelled: lower about $260k, typical $336,153, higher about $453k.
+Pool-wide both tiers pass 15% for only 60.9% of pool-like places,
+30% for 86.4%, so availability varies and must suppress honestly.
+
+Tiers do not solve the Hamburg misread: $453k is still under the
+$610k 4-bed/2-bath listing comparator. Tiers answer "cheaper or
+pricier home in this place," never "bigger home." Editable price
+remains the bridge. Copy must say price level is not size,
+bedrooms, quality, or condition.
+
+| Proposal                                                      | Verdict                                             |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| Lower/Typical/Higher selector in result, default Typical      | Implement after gates 1-2                           |
+| p10/p90, slider, B25075-derived tiers                         | Reject: coarse bins, no MOE                         |
+| Tier control on entry form                                    | Reject: breaks empty start                          |
+| Tier applied to Nearby                                        | Defer: nearby stays typical-basis, disclosed        |
+| Labels Lower-priced / Typical (median-priced) / Higher-priced | Adopt; never starter/family/luxury/cheap/affordable |
+| Tier claims on place pages/SEO                                | Defer until backtest passes                         |
+| Sample-fallback tiers                                         | Reject: seeds have no quartiles; hide selector      |
+
+### Gates before display
+
+1. Donray reclassification (blocking, legal): settled rule says
+   context never affects the verdict. A tier selector is defensible
+   only reclassified in writing as a user-selected home scenario,
+   like editable price. This is Donray's call.
+2. Quartile backtest: trend 2015-2019 B25076/B25078 with the frozen
+   hybrid against 2020-2024 quartiles, mirroring the median method
+   check. No accuracy claim from it.
+3. Per-place both-or-none gate in `shared/price-tiers.ts`: both
+   tiers present, uncapped, relative MOE at most 30% (wider-range
+   label above 15%), ordering holds, sentinels suppressed. Never a
+   county/state tier under a place name.
+4. Artifact-first designer control in the result provenance slot;
+   headline, provenance, share, and print name the tier when
+   non-typical; 44px targets, reserved geometry, zero shift.
+5. Tier and your-price mutually exclusive with a status line, never
+   silent; nearby discloses typical basis when tier is non-typical.
+
+This slice ships the gate code, harness core, tests, and this
+record. It wires nothing into the result and changes no verdict,
+label, or launch state.
