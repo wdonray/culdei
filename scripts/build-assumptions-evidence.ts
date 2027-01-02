@@ -45,6 +45,8 @@ import {
   pmiMonthlyCents,
   resolveAssumptionFallback,
 } from "../server/utils/assumptions-evidence";
+import { licenseRecordFor } from "../shared/trust-contracts";
+import { fetchOriginChecked, oldestRetrievedAt } from "./origin-fetch";
 // Hamburg seed constants mirrored from server/utils/places.ts and
 // shared/contracts.ts (the #shared alias does not resolve under
 // standalone tsc); tests/assumptions-evidence.test.ts cross-checks
@@ -80,9 +82,6 @@ const SAMPLE = {
   minimumPmiFlatMonthlyCents: 14_671,
 };
 
-// Refresh pipeline sets the retrieval date; default keeps the
-// original slice reproducible byte for byte.
-const RETRIEVED_AT = process.env.CULDEI_RETRIEVED_AT ?? "2027-01-01";
 const ACS_BASE =
   "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData";
 const TABLES = ["b25103", "b25141", "b25132", "b25133", "b25134", "b25135"];
@@ -169,13 +168,20 @@ function taxOf(row: Row | undefined) {
 async function loadTable(cacheDir: string, table: string) {
   const file = `acsdt5y2024-${table}.dat`;
   const url = `${ACS_BASE}/${file}`;
-  const path = join(cacheDir, file);
-  if (!existsSync(path)) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    writeFileSync(path, Buffer.from(await response.arrayBuffer()));
-  }
-  const bytes = readFileSync(path);
+  const committed = JSON.parse(
+    readFileSync("data/assumptions-evidence.json", "utf8"),
+  ) as {
+    origins: { table: string; sha256?: string; retrievedAt?: string }[];
+  };
+  const expected = committed.origins.find(
+    (origin) => origin.table === table.toUpperCase(),
+  );
+  const fetched = await fetchOriginChecked(
+    cacheDir,
+    { file, url },
+    { sha256: expected?.sha256, retrievedAt: expected?.retrievedAt },
+  );
+  const bytes = fetched.buffer;
   const rows = parseDat(bytes.toString("utf8"));
   return {
     rows,
@@ -183,12 +189,12 @@ async function loadTable(cacheDir: string, table: string) {
       table: table.toUpperCase(),
       url,
       vintage: "ACS 2020-2024 5-year estimates",
-      retrievedAt: RETRIEVED_AT,
-      sha256: createHash("sha256").update(bytes).digest("hex"),
+      retrievedAt: fetched.retrievedAt,
+      retrievalMethod: fetched.retrievalMethod,
+      sha256: fetched.sha256,
       bytes: bytes.length,
       keptRows: rows.size,
-      license:
-        "Public domain U.S. federal work. Attribution: U.S. Census Bureau, American Community Survey 2020-2024 5-year estimates. Derived values are Culdei estimates, not Census publications.",
+      license: licenseRecordFor("census-acs"),
     },
   };
 }
@@ -396,7 +402,9 @@ async function main() {
     status: "non-displayed-evidence",
     runtimeDisplay:
       "None. Runtime serves labeled sample seeds; ratified values below are pending display-gate changes with quantified Hamburg deltas.",
-    retrievedAt: RETRIEVED_AT,
+    retrievedAt: oldestRetrievedAt(
+      TABLES.map((table) => loaded[table]!.origin.retrievedAt),
+    ),
     generatedBy: "scripts/build-assumptions-evidence.ts",
     origins: TABLES.map((table) => loaded[table]!.origin),
     transcribedCitations: [

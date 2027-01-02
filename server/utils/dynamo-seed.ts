@@ -166,18 +166,46 @@ export function buildSeedItems(
     ...pool.sources,
   ];
   manifestSources.forEach((source, index) => {
+    // Fail closed: a manifest with defaulted vintage, hash, or
+    // license would publish unlicensed-looking provenance (#122).
+    const missing = (
+      [
+        ["sourceId", source.sourceId],
+        ["vintage", source.vintage],
+        ["retrievedAt", source.retrievedAt],
+        ["originUrl", source.originUrl],
+        ["contentHash", source.contentHash],
+        ["license", source.license],
+      ] as const
+    )
+      .filter(
+        ([, value]) => value === undefined || value === null || value === "",
+      )
+      .map(([field]) => field);
+    if (
+      missing.length > 0 ||
+      typeof source.rowCount !== "number" ||
+      source.rowCount <= 0 ||
+      typeof source.license !== "object"
+    ) {
+      throw new Error(
+        `Seed manifest source ${index} (${source.sourceId ?? "?"}) ` +
+          `is missing ${missing.join(", ") || "a structured license/rowCount"}; ` +
+          "export is blocked until provenance is complete.",
+      );
+    }
     const item: DynamoItem = {
       ...keys.manifest(snapshotId, `${source.sourceId}-${index}`),
       itemType: "snapshot-manifest",
       snapshotId,
       sourceId: source.sourceId,
-      vintage: source.vintage ?? "see snapshot",
-      retrievedAt: source.retrievedAt ?? pool.retrievedAt,
-      originUrl: source.originUrl ?? "",
-      contentHash: source.contentHash ?? "",
-      rowCount: source.rowCount ?? 0,
+      vintage: source.vintage,
+      retrievedAt: source.retrievedAt,
+      originUrl: source.originUrl,
+      contentHash: source.contentHash,
+      rowCount: source.rowCount,
       schemaVersion: 1,
-      license: source.license ?? null,
+      license: source.license,
     };
     assertNoPersonalFinanceFields(item);
     assertItemSize(item);

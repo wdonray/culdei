@@ -8,7 +8,16 @@
       "id": "ct-opm-real-estate-sales",
       "vintage": "List year 2024 (Oct 2024-Sep 2025)",
       "originUrl": "https://data.ct.gov/resource/5mzw-sjtu.json",
-      "license": "Public domain; attribution Connecticut OPM",
+      "license": {
+        "sourceId": "ct-opm-real-estate-sales",
+        "licenseName": "Public domain (Connecticut OPM open data)",
+        "licenseUrl": "https://data.ct.gov/Housing-and-Development/Real-Estate-Sales-2001-2023-GL/5mzw-sjtu",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: Connecticut Office of Policy and Management real estate sales data. Aggregates are Culdei calculations.",
+        "reviewedAt": "2027-01-02"
+      },
       "fieldsFetched": [
         "town",
         "saleamount"
@@ -17,13 +26,24 @@
       "rows": 33484,
       "responseSha256": [
         "a4373c2b49726e8c8a026b1a95bc9adb76a83f510405e7d5f504fb91b1f12e2b"
-      ]
+      ],
+      "retrievedAt": "2027-01-02",
+      "retrievalMethod": "api"
     },
     {
       "id": "allegheny-wprdc-property-sales",
       "vintage": "2025 transactions",
       "originUrl": "https://data.wprdc.org/dataset/real-estate-sales",
-      "license": "CC0 (WPRDC metadata license_id cc-zero)",
+      "license": {
+        "sourceId": "allegheny-wprdc-property-sales",
+        "licenseName": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: Allegheny County property sales via WPRDC (CC0). Aggregates are Culdei calculations.",
+        "reviewedAt": "2027-01-02"
+      },
       "fieldsFetched": [
         "MUNIDESC",
         "PRICE"
@@ -33,13 +53,24 @@
       "responseSha256": [
         "bb9ebcf3709024fe0d80aeca4f9d332dc7e4eac2a3762cd551fff297cf9bd96b"
       ],
-      "limitation": "No property-type field; includes non-residential valid sales."
+      "limitation": "No property-type field; includes non-residential valid sales.",
+      "retrievedAt": "2027-01-02",
+      "retrievalMethod": "api"
     },
     {
       "id": "hmda-2025-snapshot",
       "vintage": "2025 snapshot frozen 2026-06-02",
       "originUrl": "https://files.ffiec.cfpb.gov/static-data/snapshot/2025/2025_public_lar_csv.zip",
-      "license": "U.S. federal public data; cite CFPB/FFIEC, no endorsement",
+      "license": {
+        "sourceId": "hmda-2025-snapshot",
+        "licenseName": "U.S. federal public data (FFIEC/CFPB HMDA)",
+        "licenseUrl": "https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset",
+        "allowsStorage": true,
+        "allowsDisplay": true,
+        "attributionRequired": true,
+        "attributionText": "Source: CFPB/FFIEC HMDA 2025 snapshot. Cite CFPB/FFIEC; no endorsement. Aggregates are Culdei calculations.",
+        "reviewedAt": "2027-01-02"
+      },
       "fieldsFetched": [
         "county_code",
         "action_taken",
@@ -55,7 +86,9 @@
       "rows": 13543606,
       "keptRows": 2254234,
       "zipSha256": "9b25c05d15704a49889e585a930e0273fecbe3f3eade44cb6ee773d6ab628ff2",
-      "limitation": "Financed purchases only; property value is $10k-interval midpoint; county modelled price from pool county record."
+      "limitation": "Financed purchases only; property value is $10k-interval midpoint; county modelled price from pool county record.",
+      "retrievedAt": "2027-01-02",
+      "retrievalMethod": "download"
     }
   ],
   "hmdaCountyTrack": {

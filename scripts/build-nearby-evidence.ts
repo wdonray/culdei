@@ -80,38 +80,50 @@ import {
   relativeMarginOfErrorBps,
   type PeriodPartInput,
 } from "../server/utils/source-snapshot";
+import { licenseRecordFor } from "../shared/trust-contracts";
+import {
+  fetchOriginChecked,
+  oldestRetrievedAt,
+  sha256Hex,
+  type FetchedOrigin,
+} from "./origin-fetch";
 
-const RETRIEVED_AT = "2027-01-01";
 const ACS_BASE =
   "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData";
 
 const ORIGINS = {
   gazetteer: {
+    sourceId: "census-gazetteer",
     file: "2024_Gaz_place_national.zip",
     url: "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_place_national.zip",
     vintage: "Census 2024 Gazetteer, place national file",
   },
   acsValue: {
+    sourceId: "census-acs",
     file: "acsdt5y2024-b25077.dat",
     url: `${ACS_BASE}/acsdt5y2024-b25077.dat`,
     vintage: "ACS 2020-2024 5-year estimates, table B25077",
   },
   acsTenure: {
+    sourceId: "census-acs",
     file: "acsdt5y2024-b25003.dat",
     url: `${ACS_BASE}/acsdt5y2024-b25003.dat`,
     vintage: "ACS 2020-2024 5-year estimates, table B25003 (tenure)",
   },
   acsTax: {
+    sourceId: "census-acs",
     file: "acsdt5y2024-b25103.dat",
     url: `${ACS_BASE}/acsdt5y2024-b25103.dat`,
     vintage: "ACS 2020-2024 5-year estimates, table B25103",
   },
   acsInsurance: {
+    sourceId: "census-acs",
     file: "acsdt5y2024-b25141.dat",
     url: `${ACS_BASE}/acsdt5y2024-b25141.dat`,
     vintage: "ACS 2020-2024 5-year estimates, table B25141",
   },
   fhfa: {
+    sourceId: "fhfa-hpi-county",
     file: "hpi_at_county.xlsx",
     url: "https://www.fhfa.gov/hpi/download/annual/hpi_at_county.xlsx",
     vintage:
@@ -139,33 +151,6 @@ const CURRENT_HPI_YEAR = 2025;
 const TAX_PLACE_MAX_RELATIVE_MOE_BPS = 1_500;
 /** Ratified insurance median-bin gate (docs/evidence/assumptions.md). */
 const INSURANCE_MAX_MEDIAN_BIN_RELATIVE_MOE_BPS = 3_000;
-
-function sha256(buffer: Buffer): string {
-  return createHash("sha256").update(buffer).digest("hex");
-}
-
-async function fetchOrigin(
-  cacheDir: string,
-  origin: { file: string; url: string },
-): Promise<Buffer> {
-  const candidates = [
-    join(cacheDir, origin.file),
-    join(homedir(), ".cache/culdei-refresh/launch", origin.file),
-    join(homedir(), ".cache/culdei-refresh/assumptions", origin.file),
-  ];
-  for (const path of candidates) {
-    if (existsSync(path)) return readFileSync(path);
-  }
-  const response = await fetch(origin.url, {
-    headers: { "User-Agent": "Culdei evidence builder (culdei.com)" },
-  });
-  if (!response.ok) {
-    throw new Error(`Download failed ${response.status}: ${origin.url}`);
-  }
-  const buffer = Buffer.from(await response.arrayBuffer());
-  writeFileSync(join(cacheDir, origin.file), buffer);
-  return buffer;
-}
 
 /** Minimal ZIP entry reader (stored + deflate), as in the launch builder. */
 function readZipEntry(zip: Buffer, entryName: string): Buffer {
@@ -354,14 +339,29 @@ async function main(): Promise<void> {
   const cacheDir = process.argv[2] ?? join(homedir(), ".cache/culdei-nearby");
   mkdirSync(cacheDir, { recursive: true });
 
-  const buffers: Record<keyof typeof ORIGINS, Buffer> = {
-    gazetteer: await fetchOrigin(cacheDir, ORIGINS.gazetteer),
-    acsValue: await fetchOrigin(cacheDir, ORIGINS.acsValue),
-    acsTenure: await fetchOrigin(cacheDir, ORIGINS.acsTenure),
-    acsTax: await fetchOrigin(cacheDir, ORIGINS.acsTax),
-    acsInsurance: await fetchOrigin(cacheDir, ORIGINS.acsInsurance),
-    fhfa: await fetchOrigin(cacheDir, ORIGINS.fhfa),
+  const committed = JSON.parse(
+    readFileSync("data/nearby-evidence.json", "utf8"),
+  ) as {
+    sources: {
+      source: string;
+      originFileSha256?: string;
+      contentHash?: string;
+      retrievedAt?: string;
+    }[];
   };
+  const expectedByKey = new Map(
+    committed.sources.map((source) => [source.source, source]),
+  );
+  const fetched = {} as Record<keyof typeof ORIGINS, FetchedOrigin>;
+  const buffers = {} as Record<keyof typeof ORIGINS, Buffer>;
+  for (const key of Object.keys(ORIGINS) as (keyof typeof ORIGINS)[]) {
+    const expected = expectedByKey.get(key);
+    fetched[key] = await fetchOriginChecked(cacheDir, ORIGINS[key], {
+      sha256: expected?.originFileSha256 ?? expected?.contentHash,
+      retrievedAt: expected?.retrievedAt,
+    });
+    buffers[key] = fetched[key].buffer;
+  }
 
   const gazetteer = parseGazetteer(
     readZipEntry(buffers.gazetteer, "2024_Gaz_place_national.txt").toString(
@@ -516,7 +516,8 @@ async function main(): Promise<void> {
   // pool is a filter over these, never a separate computation.
   const costs = new Map<string, PlaceCost>();
   for (const place of gazetteer) {
-    const isActive = place.funcstat === "A" ||
+    const isActive =
+      place.funcstat === "A" ||
       place.funcstat === "B" ||
       place.funcstat === "F";
     if (isActive) funnel.activeIncorporated += 1;
@@ -911,19 +912,17 @@ async function main(): Promise<void> {
   const proposed = originRecords.filter(
     (record) => record.disposition === "proposed",
   );
-  const sourceRecord = (
-    key: keyof typeof ORIGINS,
-    rowCount: number,
-    attribution: string,
-  ) => ({
+  const sourceRecord = (key: keyof typeof ORIGINS, rowCount: number) => ({
+    sourceId: ORIGINS[key].sourceId,
     source: key,
     vintage: ORIGINS[key].vintage,
     originUrl: ORIGINS[key].url,
-    originFileSha256: sha256(buffers[key]),
+    originFileSha256: fetched[key].sha256,
     originBytes: buffers[key].length,
     rowCount,
-    retrievedAt: RETRIEVED_AT,
-    license: "Public domain (U.S. federal work, 17 U.S.C. 105). " + attribution,
+    retrievedAt: fetched[key].retrievedAt,
+    retrievalMethod: fetched[key].retrievalMethod,
+    license: licenseRecordFor(ORIGINS[key].sourceId),
   });
 
   const snapshot = {
@@ -935,7 +934,9 @@ async function main(): Promise<void> {
       "reseed publishes, runtime serves the prior nearby rows or " +
       "labeled sample seeds. Hamburg nearby first three unchanged.",
     issue: 128,
-    retrievedAt: RETRIEVED_AT,
+    retrievedAt: oldestRetrievedAt(
+      Object.values(fetched).map((origin) => origin.retrievedAt),
+    ),
     generatedBy: "scripts/build-nearby-evidence.ts",
     method: {
       pool:
@@ -995,37 +996,27 @@ async function main(): Promise<void> {
       },
     },
     sources: [
-      sourceRecord(
-        "gazetteer",
-        gazetteer.length,
-        "Source: U.S. Census Bureau, 2024 Gazetteer place file.",
-      ),
-      sourceRecord(
-        "acsValue",
-        valueRows.size,
-        "Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25077.",
-      ),
-      sourceRecord(
-        "acsTenure",
-        tenureRows.size,
-        "Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25003.",
-      ),
-      sourceRecord(
-        "acsTax",
-        taxRows.size,
-        "Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25103.",
-      ),
-      sourceRecord(
-        "acsInsurance",
-        insuranceRows.size,
-        "Source: U.S. Census Bureau, ACS 2020-2024 5-year estimates, table B25141.",
-      ),
-      sourceRecord(
-        "fhfa",
-        fhfa.rows.length,
-        "Source: FHFA annual county HPI. This product uses FHFA " +
-          "data but is neither endorsed nor certified by FHFA.",
-      ),
+      sourceRecord("gazetteer", gazetteer.length),
+      sourceRecord("acsValue", valueRows.size),
+      sourceRecord("acsTenure", tenureRows.size),
+      sourceRecord("acsTax", taxRows.size),
+      sourceRecord("acsInsurance", insuranceRows.size),
+      sourceRecord("fhfa", fhfa.rows.length),
+      {
+        sourceId: "bls-r-cpi-u-rs",
+        source: "rCpiURs",
+        vintage: "BLS R-CPI-U-RS annual averages 2020-2024, transcribed",
+        originUrl:
+          "https://www.bls.gov/cpi/research-series/r-cpi-u-rs-home.htm",
+        originFileSha256: sha256Hex(Buffer.from(JSON.stringify(R_CPI_U_RS))),
+        rowCount: Object.keys(R_CPI_U_RS).length,
+        retrievedAt:
+          expectedByKey.get("rCpiURs")?.retrievedAt ??
+          process.env.CULDEI_RETRIEVED_AT ??
+          new Date().toISOString().slice(0, 10),
+        retrievalMethod: "transcribed" as const,
+        license: licenseRecordFor("bls-r-cpi-u-rs"),
+      },
     ],
     poolFunnel: funnel,
     poolSize: ratifiedPool.length,

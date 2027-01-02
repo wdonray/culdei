@@ -161,7 +161,7 @@ describe("lower-cost threshold selection", () => {
 describe("nearby evidence snapshot", () => {
   it("is non-displayed with hashed public origins", () => {
     expect(snapshot.status).toBe("non-displayed-evidence");
-    expect(snapshot.sources).toHaveLength(6);
+    expect(snapshot.sources).toHaveLength(7);
     for (const source of snapshot.sources) {
       expect(source.originFileSha256).toMatch(/^[0-9a-f]{64}$/);
       expect(source.originUrl).toMatch(/^https:\/\//);

@@ -36,10 +36,14 @@ import {
   type EvidenceSnapshots,
   type PoolEvidence,
 } from "../server/utils/dynamo-seed";
+import { validateSnapshot } from "../server/utils/evidence-refresh";
 
 export const BATCH_WRITE_MAX = 25;
 
-export function chunkItems<T>(items: readonly T[], size = BATCH_WRITE_MAX): T[][] {
+export function chunkItems<T>(
+  items: readonly T[],
+  size = BATCH_WRITE_MAX,
+): T[][] {
   const chunks: T[][] = [];
   for (let index = 0; index < items.length; index += size) {
     chunks.push(items.slice(index, index + size));
@@ -106,7 +110,9 @@ export function validateSeedItems(
     };
     for (const [type, count] of Object.entries(expected)) {
       if (counts[type] !== count) {
-        issues.push(`expected ${count} ${type} items, got ${counts[type] ?? 0}`);
+        issues.push(
+          `expected ${count} ${type} items, got ${counts[type] ?? 0}`,
+        );
       }
     }
     if (poolPlaces.length !== pool.poolSize) {
@@ -148,9 +154,7 @@ export function validateSeedItems(
     (item) => item.eligibilityStatus === "indexable",
   );
   if (indexable.length !== 31) {
-    issues.push(
-      `expected 31 indexable-band places, got ${indexable.length}`,
-    );
+    issues.push(`expected 31 indexable-band places, got ${indexable.length}`);
   }
   for (const place of places) {
     if (typeof place.monthlyUtilitiesCents !== "number") {
@@ -201,9 +205,7 @@ export function validateSeedItems(
     : [];
   const firstThree = hamburgRows.slice(0, 3).map((row) => row.name);
   if (firstThree.join(",") !== "Matamoras,Port Jervis,Franklin") {
-    issues.push(
-      `hamburg nearby first three moved: ${firstThree.join(",")}`,
-    );
+    issues.push(`hamburg nearby first three moved: ${firstThree.join(",")}`);
   }
   return issues;
 }
@@ -224,6 +226,31 @@ function main(): void {
     launchSet: read("launch-set-proposal.json"),
     assumptions: read("assumptions-evidence.json"),
   };
+  // Publish gate (#122): pool and launch snapshots must pass
+  // schema, license-allowlist, and staleness validation before
+  // any seed item is built. Validation failures cannot be
+  // accepted away here.
+  const gateIssues = [
+    ...validateSnapshot("pool-evidence", snapshots.pool, new Date()),
+    ...validateSnapshot(
+      "launch-evidence",
+      snapshots.launchEvidence,
+      new Date(),
+    ),
+    ...validateSnapshot(
+      "assumptions-evidence",
+      snapshots.assumptions,
+      new Date(),
+    ),
+  ];
+  if (gateIssues.length > 0) {
+    console.error(
+      `Seed publish gate failed:\n- ${gateIssues
+        .map((issue) => `[${issue.code}] ${issue.message}`)
+        .join("\n- ")}`,
+    );
+    process.exit(1);
+  }
   const items = buildSeedItems(snapshots);
   const issues = validateSeedItems(items, snapshots.pool);
   if (issues.length > 0) {

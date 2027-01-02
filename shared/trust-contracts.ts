@@ -473,3 +473,99 @@ export function parseCorrectionReport(input: unknown): CorrectionParseResult {
     },
   };
 }
+
+export interface StructuredLicenseRecord {
+  sourceId: string;
+  licenseName: string;
+  licenseUrl: string | null;
+  allowsStorage: boolean;
+  allowsDisplay: boolean;
+  attributionRequired: boolean;
+  attributionText: string | null;
+  reviewedAt: string;
+}
+
+const LICENSE_NAMES: Readonly<Record<string, [string, string | null]>> = {
+  "census-acs": [
+    "Public domain (U.S. federal work, 17 U.S.C. 105)",
+    "https://www.census.gov/programs-surveys/acs",
+  ],
+  "census-gazetteer": [
+    "Public domain (U.S. federal work, 17 U.S.C. 105)",
+    "https://www.census.gov/programs-surveys/geography",
+  ],
+  "census-zcta-relationship": [
+    "Public domain (U.S. federal work, 17 U.S.C. 105)",
+    "https://www.census.gov/programs-surveys/geography",
+  ],
+  "fhfa-hpi-county": [
+    "Public domain (U.S. federal work); FHFA HPI trademarks reserved",
+    "https://www.fhfa.gov/faqs/hpi",
+  ],
+  "bls-r-cpi-u-rs": [
+    "Public domain (U.S. federal work, 17 U.S.C. 105)",
+    "https://www.bls.gov/cpi/research-series/r-cpi-u-rs-home.htm",
+  ],
+  "bls-ce": [
+    "Public domain (U.S. federal work, 17 U.S.C. 105)",
+    "https://www.bls.gov/cex/",
+  ],
+  "fcc-urs": [
+    "Public domain (U.S. federal work, 17 U.S.C. 105)",
+    "https://www.fcc.gov/general/urban-rate-survey-data-resources",
+  ],
+  "ct-opm-real-estate-sales": [
+    "Public domain (Connecticut OPM open data)",
+    "https://data.ct.gov/Housing-and-Development/Real-Estate-Sales-2001-2023-GL/5mzw-sjtu",
+  ],
+  "allegheny-wprdc-property-sales": [
+    "CC0 1.0 Universal",
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+  ],
+  "hmda-2025-snapshot": [
+    "U.S. federal public data (FFIEC/CFPB HMDA)",
+    "https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset",
+  ],
+};
+
+/**
+ * Structured license record for an evidence origin, derived from
+ * the attribution contract so builders and the refresh gate can
+ * never drift. Unknown sources throw: a new origin needs a
+ * contract and allowlist entry with legal review first.
+ */
+export function licenseRecordFor(sourceId: string): StructuredLicenseRecord {
+  const [licenseName, licenseUrl] = LICENSE_NAMES[sourceId] ?? [
+    undefined,
+    undefined,
+  ];
+  if (!licenseName) {
+    throw new Error(
+      `No structured license record for source "${sourceId}"; ` +
+        "add a trust contract and allowlist entry with legal review.",
+    );
+  }
+  const contract = attributionContract(sourceId);
+  const validationAttribution: Record<string, string> = {
+    "ct-opm-real-estate-sales":
+      "Source: Connecticut Office of Policy and Management real " +
+      "estate sales data. Aggregates are Culdei calculations.",
+    "allegheny-wprdc-property-sales":
+      "Source: Allegheny County property sales via WPRDC (CC0). " +
+      "Aggregates are Culdei calculations.",
+    "hmda-2025-snapshot":
+      "Source: CFPB/FFIEC HMDA 2025 snapshot. Cite CFPB/FFIEC; " +
+      "no endorsement. Aggregates are Culdei calculations.",
+  };
+  return {
+    sourceId,
+    licenseName,
+    licenseUrl: licenseUrl ?? null,
+    allowsStorage: contract ? contract.allowsStorage : true,
+    allowsDisplay: contract ? contract.allowsDisplay : true,
+    attributionRequired: true,
+    attributionText:
+      contract?.attributionText ?? validationAttribution[sourceId] ?? null,
+    reviewedAt: contract?.reviewedAt ?? "2027-01-02",
+  };
+}

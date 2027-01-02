@@ -39,6 +39,7 @@ import {
   summarizeValidation,
   type ValidationObservation,
 } from "../server/utils/validation";
+import { licenseRecordFor } from "../shared/trust-contracts";
 
 interface PoolPlace {
   geoid: string;
@@ -75,16 +76,35 @@ function tuningGeoids(): Set<string> {
   return geoids;
 }
 
-async function fetchJson(url: string): Promise<{ body: unknown; hash: string }> {
+async function fetchJson(
+  url: string,
+): Promise<{ body: unknown; hash: string }> {
   const response = await fetch(url, {
     headers: { "user-agent": "culdei-validation" },
   });
   if (!response.ok) throw new Error(`${response.status} ${url}`);
   const text = await response.text();
-  return {
-    body: JSON.parse(text),
-    hash: createHash("sha256").update(text).digest("hex"),
-  };
+  // Hash-before-parse: verify against committed response hashes
+  // before JSON.parse touches the payload.
+  const hash = createHash("sha256").update(text).digest("hex");
+  const committed = JSON.parse(
+    readFileSync("data/validation-evidence.json", "utf8"),
+  ) as { sources: { responseSha256?: string[] }[] };
+  const known = new Set(
+    committed.sources.flatMap((source) => source.responseSha256 ?? []),
+  );
+  if (
+    known.size > 0 &&
+    !known.has(hash) &&
+    process.env.CULDEI_ALLOW_ORIGIN_CHANGE !== "1"
+  ) {
+    throw new Error(
+      `Validation response hash ${hash} is not in the committed ` +
+        "snapshot; review the changed origin before parsing, " +
+        "then rerun with CULDEI_ALLOW_ORIGIN_CHANGE=1.",
+    );
+  }
+  return { body: JSON.parse(text), hash };
 }
 
 function observations(
@@ -143,7 +163,7 @@ async function allegheny(pool: Map<string, PoolPlace>, tuning: Set<string>) {
   const sql =
     'SELECT "MUNIDESC" AS muni, "PRICE" AS price FROM ' +
     '"57b84145-f9eb-493b-a78f-9bc803413d99" ' +
-    "WHERE \"SALECODE\"='0' AND \"PRICE\">=10000";
+    'WHERE "SALECODE"=\'0\' AND "PRICE">=10000';
   const { body, hash } = await fetchJson(
     "https://data.wprdc.org/api/3/action/datastore_search_sql?sql=" +
       encodeURIComponent(sql),
@@ -189,19 +209,21 @@ async function main(): Promise<void> {
         id: "ct-opm-real-estate-sales",
         vintage: "List year 2024 (Oct 2024-Sep 2025)",
         originUrl: "https://data.ct.gov/resource/5mzw-sjtu.json",
-        license: "Public domain; attribution Connecticut OPM",
+        license: licenseRecordFor("ct-opm-real-estate-sales"),
+        retrievedAt: new Date().toISOString().slice(0, 10),
+        retrievalMethod: "api",
         fieldsFetched: ["town", "saleamount"],
-        filters:
-          "Residential, nonusecode IS NULL, saleamount>=10000",
+        filters: "Residential, nonusecode IS NULL, saleamount>=10000",
         rows: ct.rows,
         responseSha256: ct.hashes,
       },
       {
         id: "allegheny-wprdc-property-sales",
         vintage: "2025 transactions",
-        originUrl:
-          "https://data.wprdc.org/dataset/real-estate-sales",
-        license: "CC0 (WPRDC metadata license_id cc-zero)",
+        originUrl: "https://data.wprdc.org/dataset/real-estate-sales",
+        license: licenseRecordFor("allegheny-wprdc-property-sales"),
+        retrievedAt: new Date().toISOString().slice(0, 10),
+        retrievalMethod: "api",
         fieldsFetched: ["MUNIDESC", "PRICE"],
         filters: "SALECODE='0' VALID SALE, PRICE>=10000",
         rows: al.rows,
