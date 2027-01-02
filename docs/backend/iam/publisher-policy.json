@@ -4,56 +4,76 @@
     {
       "Sid": "WriteSnapshotsAndPointerOnly",
       "Effect": "Allow",
-      "Action": ["dynamodb:PutItem"],
+      "Action": [
+        "dynamodb:PutItem"
+      ],
       "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
       "Condition": {
         "ForAllValues:StringLike": {
-          "dynamodb:LeadingKeys": ["SNAPSHOT#*", "POINTER#current"]
+          "dynamodb:LeadingKeys": [
+            "SNAPSHOT#*",
+            "POINTER#current"
+          ]
+        },
+        "StringEquals": {
+          "dynamodb:ReturnValues": [
+            "NONE"
+          ]
+        },
+        "Null": {
+          "dynamodb:LeadingKeys": [
+            "f",
+            "a",
+            "l",
+            "s",
+            "e"
+          ]
         }
       }
     },
     {
       "Sid": "VerifyPointer",
       "Effect": "Allow",
-      "Action": ["dynamodb:GetItem"],
+      "Action": [
+        "dynamodb:GetItem"
+      ],
       "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
       "Condition": {
         "ForAllValues:StringEquals": {
-          "dynamodb:LeadingKeys": ["POINTER#current"]
+          "dynamodb:LeadingKeys": [
+            "POINTER#current"
+          ]
         }
       }
     },
     {
       "Sid": "VerifySnapshotReads",
       "Effect": "Allow",
-      "Action": ["dynamodb:GetItem", "dynamodb:Query"],
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:Query"
+      ],
       "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
       "Condition": {
         "ForAllValues:StringLike": {
-          "dynamodb:LeadingKeys": ["SNAPSHOT#*"]
+          "dynamodb:LeadingKeys": [
+            "SNAPSHOT#*"
+          ]
         }
       }
     },
     {
-      "Sid": "DenyScanDeleteAndAdmin",
+      "Sid": "DenyEverythingExceptReadAndPut",
       "Effect": "Deny",
-      "Action": [
-        "dynamodb:Scan",
-        "dynamodb:DeleteItem",
-        "dynamodb:UpdateItem",
-        "dynamodb:BatchWriteItem",
-        "dynamodb:TransactWriteItems",
-        "dynamodb:PartiQLSelect",
-        "dynamodb:PartiQLInsert",
-        "dynamodb:PartiQLUpdate",
-        "dynamodb:PartiQLDelete",
-        "dynamodb:CreateTable",
-        "dynamodb:DeleteTable",
-        "dynamodb:UpdateTable",
-        "dynamodb:RestoreTableFromBackup",
-        "dynamodb:RestoreTableToPointInTime"
+      "NotAction": [
+        "dynamodb:GetItem",
+        "dynamodb:Query",
+        "dynamodb:PutItem"
       ],
-      "Resource": "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei*"
+      "Resource": [
+        "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei",
+        "arn:aws:dynamodb:REGION:ACCOUNT:table/culdei/index/*"
+      ]
     }
   ]
 }

@@ -46,6 +46,13 @@ def load_items():
     """Return (items, sha256 of the uncompressed payload bytes)."""
     items = []
     gz_path = os.path.join(HERE, "items.jsonl.gz")
+    if os.path.exists(gz_path) and os.path.exists(
+        os.path.join(HERE, "items.jsonl")
+    ):
+        raise SystemExit(
+            "Both items.jsonl.gz and items.jsonl exist; remove the "
+            "stale one instead of guessing which export to publish."
+        )
     opener = gzip.open if os.path.exists(gz_path) else open
     path = gz_path if os.path.exists(gz_path) else os.path.join(HERE, "items.jsonl")
     digest = hashlib.sha256()
@@ -56,6 +63,20 @@ def load_items():
             if line:
                 items.append(json.loads(line))
     return items, digest.hexdigest()
+
+
+def finance_field_issues(value, where):
+    """Budget/cash fields are personal data at any nesting depth."""
+    issues = []
+    if isinstance(value, dict):
+        for name, child in value.items():
+            if "budget" in name.lower() or "cash" in name.lower():
+                issues.append(f"personal finance field {name} at {where}")
+            issues.extend(finance_field_issues(child, f"{where}.{name}"))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            issues.extend(finance_field_issues(child, f"{where}[{index}]"))
+    return issues
 
 
 ALLOWED_SK_PREFIXES = (
@@ -144,6 +165,18 @@ def validate(manifest, items, pointer, items_sha256=None):
             issues.append(f"item sk {sk} has an unknown prefix")
         if "expiresAt" in item:
             issues.append(f"snapshot item {pk} {sk} must never expire")
+        item_snapshot = item.get("snapshotId", {}).get("S")
+        if item_snapshot is not None and item_snapshot != snapshot_id:
+            issues.append(f"item {pk} {sk} snapshotId is {item_snapshot}")
+        for gsi_sk in ("gsi1sk", "gsi2sk"):
+            value = item.get(gsi_sk, {}).get("S")
+            if value is not None and not value.startswith(
+                f"SNAP#{snapshot_id}#"
+            ):
+                issues.append(
+                    f"item {pk} {sk} {gsi_sk} points outside the snapshot"
+                )
+        issues.extend(finance_field_issues(item, f"{pk} {sk}"))
         if len(json.dumps(item).encode("utf-8")) > MAX_ITEM_BYTES:
             issues.append(f"item {pk} {sk} exceeds the 400 KB limit")
         for field, value in item.items():
@@ -162,6 +195,11 @@ def validate(manifest, items, pointer, items_sha256=None):
             issues.append(
                 f"{item_type} count {by_type.get(item_type, 0)} != {expected}"
             )
+    if set(by_type) != set(manifest["itemCountsByType"]):
+        issues.append(
+            f"item types {sorted(by_type)} != manifest "
+            f"{sorted(manifest['itemCountsByType'])}"
+        )
     if hamburg is None:
         issues.append("hamburg-nj place missing")
     elif hamburg.get("zip", {}).get("S") != "07419":
@@ -183,11 +221,78 @@ def validate(manifest, items, pointer, items_sha256=None):
         issues.append("pointer snapshot does not match manifest")
     if pointer.get("pk", {}).get("S") != "POINTER#current":
         issues.append("pointer pk is not POINTER#current")
+    previous = pointer.get("previousSnapshotId", {}).get("S")
+    if previous is not None and previous == pointer_snapshot:
+        issues.append("pointer previous snapshot equals current")
     if pointer.get("sk", {}).get("S") != "PUBLISH":
         issues.append("pointer sk is not PUBLISH")
     for field, value in pointer.items():
         issues.extend(attribute_shape_issues(value, f"pointer {field}"))
     return issues
+
+
+def make_client(region):
+    import boto3
+    from botocore.config import Config
+
+    return boto3.client(
+        "dynamodb",
+        region_name=region,
+        config=Config(retries={"max_attempts": 10, "mode": "adaptive"}),
+    )
+
+
+def read_pointer(client, table):
+    result = client.get_item(
+        TableName=table,
+        Key={"pk": {"S": "POINTER#current"}, "sk": {"S": "PUBLISH"}},
+        ConsistentRead=True,
+    )
+    return result.get("Item")
+
+
+def rollback(client, table):
+    """Emergency rollback: never depends on export files being healthy."""
+    from botocore.exceptions import ClientError
+
+    current = read_pointer(client, table)
+    if not current or "previousSnapshotId" not in current:
+        print("No previous snapshot recorded; nothing to roll back.")
+        return 1
+    previous_id = current["previousSnapshotId"]["S"]
+    summary = client.get_item(
+        TableName=table,
+        Key={
+            "pk": {"S": f"SNAPSHOT#{previous_id}"},
+            "sk": {"S": "PLACE#hamburg-nj"},
+        },
+        ConsistentRead=True,
+    ).get("Item")
+    if not summary:
+        print(
+            f"Previous snapshot {previous_id} has no Hamburg place item; "
+            "refusing to roll back to an incomplete snapshot."
+        )
+        return 1
+    version = int(current["version"]["N"])
+    rolled = dict(current)
+    rolled["currentSnapshotId"] = current["previousSnapshotId"]
+    rolled["previousSnapshotId"] = current["currentSnapshotId"]
+    rolled["version"] = {"N": str(version + 1)}
+    try:
+        client.put_item(
+            TableName=table,
+            Item=rolled,
+            ConditionExpression="version = :version",
+            ExpressionAttributeValues={":version": {"N": str(version)}},
+        )
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            print("Pointer changed under us; re-run rollback safely.")
+            return 1
+        raise
+    print(f"Rolled back to {previous_id} (pointer version {version + 1}).")
+    return 0
 
 
 def main():
@@ -205,7 +310,15 @@ def main():
     if not re.fullmatch(r"[a-z]{2}(-[a-z]+)+-[0-9]", args.region):
         parser.error("--region is not a valid AWS region")
 
+    if args.rollback:
+        return rollback(make_client(args.region), args.table)
+
     manifest = load_json("manifest.json")
+    if manifest.get("tableName") and args.table != manifest["tableName"]:
+        parser.error(
+            f"--table {args.table} != manifest tableName "
+            f"{manifest['tableName']}"
+        )
     items, items_sha256 = load_items()
     pointer = load_json("publish-pointer.json")
     issues = validate(manifest, items, pointer, items_sha256)
@@ -221,45 +334,12 @@ def main():
     if args.validate_only:
         return 0
 
-    import boto3
-    from botocore.config import Config
     from botocore.exceptions import ClientError
 
-    client = boto3.client(
-        "dynamodb",
-        region_name=args.region,
-        config=Config(retries={"max_attempts": 10, "mode": "adaptive"}),
-    )
+    client = make_client(args.region)
 
     def current_pointer():
-        result = client.get_item(
-            TableName=args.table,
-            Key={"pk": {"S": "POINTER#current"}, "sk": {"S": "PUBLISH"}},
-            ConsistentRead=True,
-        )
-        return result.get("Item")
-
-    if args.rollback:
-        current = current_pointer()
-        if not current or "previousSnapshotId" not in current:
-            print("No previous snapshot recorded; nothing to roll back.")
-            return 1
-        version = int(current["version"]["N"])
-        rolled = dict(current)
-        rolled["currentSnapshotId"] = current["previousSnapshotId"]
-        rolled["previousSnapshotId"] = current["currentSnapshotId"]
-        rolled["version"] = {"N": str(version + 1)}
-        client.put_item(
-            TableName=args.table,
-            Item=rolled,
-            ConditionExpression="version = :version",
-            ExpressionAttributeValues={":version": {"N": str(version)}},
-        )
-        print(
-            f"Rolled back to {rolled['currentSnapshotId']['S']} "
-            f"(pointer version {version + 1})."
-        )
-        return 0
+        return read_pointer(client, args.table)
 
     progress_path = os.path.join(HERE, "publish-progress.json")
 
@@ -271,6 +351,8 @@ def main():
                 {
                     "snapshotId": manifest["snapshotId"],
                     "itemsSha256": items_sha256,
+                    "table": args.table,
+                    "region": args.region,
                     "doneIndexes": sorted(done),
                 },
                 handle,
@@ -282,6 +364,14 @@ def main():
         with open(progress_path, encoding="utf-8") as handle:
             progress = json.load(handle)
         if progress.get("snapshotId") == manifest["snapshotId"]:
+            if progress.get("table") not in (None, args.table) or progress.get(
+                "region"
+            ) not in (None, args.region):
+                print(
+                    "Progress file belongs to another table/region; "
+                    "refusing to skip items."
+                )
+                return 1
             if progress.get("itemsSha256") not in (None, items_sha256):
                 print(
                     "Progress file belongs to different export bytes; "
@@ -324,8 +414,34 @@ def main():
     write_progress()
     print(
         f"All {len(items)} items put in {time.time() - started:.0f}s. "
-        "Moving the publish pointer last."
+        "Verifying stored count before moving the pointer."
     )
+    stored = 0
+    start_key = None
+    while True:
+        query = {
+            "TableName": args.table,
+            "KeyConditionExpression": "pk = :pk",
+            "ExpressionAttributeValues": {
+                ":pk": {"S": f"SNAPSHOT#{manifest['snapshotId']}"}
+            },
+            "Select": "COUNT",
+            "ConsistentRead": True,
+        }
+        if start_key:
+            query["ExclusiveStartKey"] = start_key
+        page = client.query(**query)
+        stored += page.get("Count", 0)
+        start_key = page.get("LastEvaluatedKey")
+        if not start_key:
+            break
+    if stored != len(items):
+        print(
+            f"Stored count {stored} != export count {len(items)}; "
+            "pointer untouched. Re-run to resume."
+        )
+        return 1
+    print(f"Stored count verified: {stored}. Moving pointer last.")
 
     current = current_pointer()
     if current and current.get("currentSnapshotId", {}).get("S") == manifest[

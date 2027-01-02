@@ -139,11 +139,17 @@ provisioning; no long-lived access keys, roles only):
 - `runtime-policy.json`: every Allow is leading-key scoped.
   GetItem on `POINTER#current`; GetItem/Query on `SNAPSHOT#*`;
   Query on the ZIP/state GSIs under `ZIP#*`/`STATE#*`; PutItem
-  only under `CORRECTION#*`/`ANALYTICS#*`; explicit deny on
-  Scan/Delete/Update/batch/transact/PartiQL/admin.
+  only under `CORRECTION#*` (analytics held, no grant until
+  enabled), ReturnValues NONE; deny ceiling on everything except
+  GetItem/Query/PutItem.
 - `publisher-policy.json`: PutItem only under `SNAPSHOT#*` and
   `POINTER#current`; verification reads scoped to the same keys;
-  same deny block. Rollback needs no DeleteItem.
+  same deny ceiling. Rollback needs no DeleteItem and does not
+  depend on export files; it verifies the previous snapshot
+  before swapping. Residual: `SNAPSHOT#*` allows overwriting a
+  live snapshot in place; per-publish snapshot scoping is the
+  stricter option when applying. Verify GSI LeadingKeys and
+  ReturnValues conditions in IAM Policy Simulator before applying.
 - The live `culdei-runtime` policy created Jan 1, 2027 predates
   this scoping (its PutItem has no leading-key condition).
   Applying the scoped documents is a Donray-gated AWS account

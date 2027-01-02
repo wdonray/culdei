@@ -4,7 +4,7 @@
 // build; raise one only with a measured reason in the PR.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 
 const BUDGETS = {
   // All client JS chunks, gzip. The result chunk loads on submit,
@@ -21,7 +21,7 @@ const BUDGETS = {
 const assetsDir = join(process.cwd(), ".output", "public", "_nuxt");
 let files;
 try {
-  files = readdirSync(assetsDir);
+  files = readdirSync(assetsDir, { recursive: true }).map(String);
 } catch {
   console.error(
     "perf-budget: .output/public/_nuxt missing; run npm run build first",
@@ -30,10 +30,24 @@ try {
 }
 
 const gzipSize = (name) => gzipSync(readFileSync(join(assetsDir, name))).length;
-const js = files.filter((f) => f.endsWith(".js"));
+const js = files.filter((f) => f.endsWith(".js") || f.endsWith(".mjs"));
 const css = files.filter((f) => f.endsWith(".css"));
 const fonts = files.filter((f) => f.endsWith(".woff2"));
 
+if (js.length === 0 || css.length === 0 || fonts.length === 0) {
+  console.error(
+    `perf-budget: empty client build (js=${js.length} css=${css.length} fonts=${fonts.length})`,
+  );
+  process.exit(1);
+}
+const brotliSize = (name) =>
+  brotliCompressSync(readFileSync(join(assetsDir, name))).length;
+console.log(
+  `info totalJsBrotli: ${js.reduce((sum, f) => sum + brotliSize(f), 0)} bytes`,
+);
+for (const name of [...js].sort((a, b) => gzipSize(b) - gzipSize(a)).slice(0, 5)) {
+  console.log(`info js ${name}: ${gzipSize(name)} gzip bytes`);
+}
 const measured = {
   totalJsGzip: js.reduce((sum, f) => sum + gzipSize(f), 0),
   largestJsGzip: Math.max(...js.map(gzipSize)),
@@ -42,7 +56,9 @@ const measured = {
     (sum, f) => sum + statSync(join(assetsDir, f)).size,
     0,
   ),
-  ogImage: statSync(join(process.cwd(), "public", "og-default.png")).size,
+  ogImage: statSync(
+    join(process.cwd(), ".output", "public", "og-default.png"),
+  ).size,
 };
 
 let failed = false;

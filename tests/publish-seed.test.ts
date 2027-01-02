@@ -133,4 +133,33 @@ describe("publish-seed integrity guards", () => {
     expect(result.ok).toBe(false);
     expect(result.output).toContain("pointer pk");
   });
+
+  it("refuses nested finance fields and cross-snapshot GSI keys", () => {
+    const dir = fixture((files) => {
+      const lines = files["items.jsonl"]!.trim().split("\n");
+      const first = JSON.parse(lines[0]!);
+      first.meta = { M: { budgetCents: { N: "1" } } };
+      first.gsi2sk = { S: "SNAP#other-snapshot#hamburg#hamburg-nj" };
+      lines[0] = JSON.stringify(first);
+      files["items.jsonl"] = lines.join("\n") + "\n";
+      const manifest = JSON.parse(files["manifest.json"]!);
+      manifest.itemsSha256 = createHash("sha256")
+        .update(files["items.jsonl"])
+        .digest("hex");
+      files["manifest.json"] = JSON.stringify(manifest);
+    });
+    const result = validate(dir);
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain("personal finance field");
+    expect(result.output).toContain("points outside the snapshot");
+  });
+
+  it("refuses when both items files exist", () => {
+    const dir = fixture((files) => {
+      files["items.jsonl.gz"] = "stale";
+    });
+    const result = validate(dir);
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain("Both items.jsonl.gz");
+  });
 });
