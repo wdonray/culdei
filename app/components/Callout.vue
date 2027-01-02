@@ -4,7 +4,7 @@ import {
   PhCheckCircle,
   PhInfo,
   PhWarningCircle,
-} from "@phosphor-icons/vue";
+} from "~/components/icons";
 
 withDefaults(
   defineProps<{

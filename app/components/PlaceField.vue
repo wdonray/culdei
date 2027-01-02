@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCrosshair, PhWarningCircle } from "@phosphor-icons/vue";
+import { PhCrosshair, PhWarningCircle } from "~/components/icons";
 import {
   normalizePlaceInput,
   placeLabel,

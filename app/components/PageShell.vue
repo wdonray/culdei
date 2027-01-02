@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCaretDown } from "@phosphor-icons/vue";
+import { PhCaretDown } from "~/components/icons";
 import {
   applyAppearance,
   isAppearance,

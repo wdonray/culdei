@@ -1,7 +1,8 @@
 // Payload budget gate (#139). Runs against the production build in
 // .output/public and fails when client payload regresses past the
-// budget. Budgets carry headroom over the Jan 1, 2027 measured
-// build; raise one only with a measured reason in the PR.
+// budget. Budgets carry headroom over the Jan 2, 2027 measured build
+// (133,735 total JS gzip after vendoring regular-weight icons);
+// raise one only with a measured reason in the PR.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
@@ -9,8 +10,8 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 const BUDGETS = {
   // All client JS chunks, gzip. The result chunk loads on submit,
   // so initial-route JS is smaller than this total.
-  totalJsGzip: 150_000,
-  largestJsGzip: 85_000,
+  totalJsGzip: 140_000,
+  largestJsGzip: 82_000,
   totalCssGzip: 22_000,
   // Every emitted font subset, raw woff2. Browsers download only
   // the subsets their unicode ranges match.

@@ -7,7 +7,7 @@ import {
   PhReceipt,
   PhScales,
   PhClockCounterClockwise,
-} from "@phosphor-icons/vue";
+} from "~/components/icons";
 import { TRUST_PAGES, type ContentPage } from "~/data/site";
 
 const props = withDefaults(

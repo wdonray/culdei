@@ -20,7 +20,7 @@ export default defineNuxtConfig({
     },
   },
   typescript: { strict: true, typeCheck: false },
-  build: { transpile: ["@phosphor-icons/vue"] },
+  vite: { build: { modulePreload: { polyfill: false } } },
   app: {
     head: {
       title: "culdei | Can you actually afford to live there?",
@@ -76,13 +76,8 @@ export default defineNuxtConfig({
     awsAmplify: {
       runtime: "nodejs22.x",
     },
-    // Inline Phosphor into the server bundle. Left external, Nitro
-    // traces thousands of icon files into the Amplify Lambda and
-    // cold start dies with EMFILE (502). Transpile alone does not
-    // stop Nitro external tracing.
-    externals: {
-      inline: ["@phosphor-icons/vue"],
-    },
+    // Icons are vendored regular-weight paths (app/components/icons.ts);
+    // no icon package for Nitro to trace into the Amplify Lambda.
     // Do not prerender HTML on Amplify. The deploy manifest routes
     // /* to Compute, and the compute bundle has no static/ beside
     // it in Lambda: prerendered pages resolve to ../../static/*.html

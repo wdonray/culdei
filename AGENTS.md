@@ -145,8 +145,9 @@ prerendering place HTML). Do not revert to those instructions.
   view, featured 31 separate; no new place/ZIP pages, sitemap and
   noindex unchanged. Favicon is the Logo 2C mark (#132).
 - Amplify lessons that must not regress: compute runtime pinned to
-  Node 22, Phosphor inlined into the Nitro bundle (external tracing caused
-  EMFILE 502s; transpile alone does not fix it), and no HTML prerender for
+  Node 22, icons vendored regular-weight paths in app/components/icons.ts
+  (the Phosphor package bundled six weights per icon and Nitro tracing
+  caused EMFILE 502s), and no HTML prerender for
   Amplify SSR (prerender only sitemap/robots plain files).
 
 ## Privacy and funding copy (Jan 1, 2027)

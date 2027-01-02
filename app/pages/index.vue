@@ -4,7 +4,7 @@ import {
   PhChartBar,
   PhCheckCircle,
   PhHouse,
-} from "@phosphor-icons/vue";
+} from "~/components/icons";
 import type {
   CalculateRequest,
   CalculateResponse,
@@ -35,7 +35,7 @@ import {
 } from "~/composables/homepageTool";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { track } from "~/composables/useAnalytics";
-import { buildSeo, isStaleData } from "~/data/site";
+import { buildSeo, isStaleData } from "~/data/seo";
 import newsreaderItalicLatin from "@fontsource/newsreader/files/newsreader-latin-600-italic.woff2?url";
 
 // The full result is hidden until submit, so its code stays out of
