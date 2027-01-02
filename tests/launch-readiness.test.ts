@@ -34,3 +34,53 @@ describe("launch readiness checklist (#142)", () => {
     expect(checklist).toContain("Public launch requires");
   });
 });
+
+describe("overnight final sweep hardening", () => {
+  const headers = readFileSync("customHttp.yml", "utf8");
+
+  it("keeps noindex and security headers on every route", () => {
+    expect(headers).toContain('value: "noindex, nofollow"');
+    expect(headers).toContain("X-Content-Type-Options");
+    expect(headers).toContain("Referrer-Policy");
+    expect(headers).toContain("X-Frame-Options");
+    expect(headers).toContain("Strict-Transport-Security");
+    // Location button needs geolocation for this origin only.
+    expect(headers).toContain("geolocation=(self)");
+    expect(headers).toContain("camera=()");
+  });
+
+  it("names exact remaining Donray decisions and holds launch", () => {
+    for (const decision of [
+      "Launch and indexation",
+      "Held-out validation standard",
+      "Data freeze acceptance",
+      "Terms operator, contact, liability",
+      "Realtor.com notice",
+      "Analytics / error reporting",
+    ]) {
+      expect(checklist).toContain(decision);
+    }
+    expect(checklist).toContain("Domain culdei.com connected");
+    expect(checklist).toContain("domain\nconnected is not a launch");
+  });
+
+  it("gate registry records intro and SERP passed for exactly 31", () => {
+    const places = (
+      launchPlaces as unknown as {
+        places: Array<{
+          status: string;
+          launchReady: boolean;
+          gates: Record<string, string>;
+        }>;
+      }
+    ).places;
+    const proposed = places.filter((p) => p.status === "proposed-launch");
+    expect(proposed).toHaveLength(31);
+    for (const place of proposed) {
+      expect(place.gates.uniqueIntro).toBe("passed");
+      expect(place.gates.serpReview).toBe("passed");
+      expect(place.launchReady).toBe(false);
+    }
+    expect(places.filter((p) => p.status === "reserve")).toHaveLength(13);
+  });
+});

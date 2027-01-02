@@ -1,10 +1,10 @@
 # Launch readiness checklist (#142, INT-003)
 
-Verified Jan 1, 2027 against main `c10fbd8`, the live Amplify
-preview, and the linked tickets. **Not launch-ready.** The preview
-is public and `noindex, nofollow`; that is not a launch. No domain
-connection, indexation, sitemap submission, Realtor notice, or
-spending is authorized by this checklist. Public launch requires
+Verified Jan 1, 2027 against main `262f8da` and the linked tickets.
+**Not launch-ready.** culdei.com and www serve branch main since
+Jan 1, 2027 evening and every route is `noindex, nofollow`; domain
+connected is not a launch. No indexation, sitemap submission,
+Realtor notice, or spending is authorized by this checklist. Public launch requires
 Donray approval after every Blocked item below clears or is
 explicitly accepted by him.
 
@@ -36,8 +36,8 @@ only Donray can clear it.
 | 31 proposed launch places           | Done (proposal) | 31 proposed, 13 reserves, diversity caps, internal evidence ranking never rendered (#119)                                                                         |
 | Per-place unique intros             | Done            | 31 intros written from pool evidence, gate-passing pairwise, PM/designer/legal/marketing reviewed Jan 1, 2027; render only on tool-only noindex pages (#119/#135) |
 | Per-place SERP review               | Done            | All 31 proposed places observed Jan 1, 2027 (12-candidate sample plus remaining 22; 9 overlap); no rank or volume claims (#119)                                   |
-| Place gates in data                 | Blocked         | All 44 candidates `launchReady: false`, gates pending/not-written/not-run in `data/launch-places.json`                                                            |
-| Domain culdei.com connected         | Donray decision | Canonical strings in code are the future origin only; no DNS change made                                                                                          |
+| Place gates in data                 | Blocked         | 31 proposed: intro and SERP gates passed, four unsigned; 13 reserves; all `launchReady: false`. Evidence pack: `docs/evidence/launch-gate-signoff.md`; registries pinned by test |
+| Domain culdei.com connected         | Done            | Connected Jan 1, 2027 at Donray's request: apex and www to branch main, Amplify SSL, Route 53 DNS. Still noindex; verify X-Robots-Tag on the custom domain after deploy changes |
 | Sitemap submission / indexation     | Donray decision | Only after domain, gates, intros, SERP, and legal copy clear                                                                                                      |
 
 ## Legal, links, and trust
@@ -61,17 +61,46 @@ only Donray can clear it.
 | Budget and cost alerts              | Done            | Budget `culdei-cost` $5/month with 50/100/200% actual alerts to the owner email; alerts notify, they do not cap spend           |
 | CloudWatch capacity/5xx alarms      | Blocked         | Definitions and apply runbook ready (`docs/backend/cloudwatch-alarms.md`); applying needs one SNS topic and three alarms in AWS |
 | Analytics / error reporting         | Donray decision | Built, off by default, no endpoint or DSN; enabling needs approval plus privacy-copy update (#129)                              |
-| CI gates every PR                   | Done            | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green on PR #203                                      |
+| CI gates every PR                   | Done            | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green on PR #209                                      |
 | Accessibility automated checks      | Done            | Axe zero on all routes, 390px and 320px reflow pinned (#137)                                                                    |
-| Manual screen-reader journey        | Blocked         | VoiceOver/NVDA pass on real assistive technology still owed (#137)                                                              |
+| Manual screen-reader journey        | Blocked         | Script ready (`docs/design/manual-screen-reader-journey.md`); VoiceOver/NVDA pass on real assistive technology still owed (#137) |
 | Production performance proof        | Blocked         | Lab CLS 0 and payload budget in CI; proof at launch shape waits on domain and traffic (#139)                                    |
+
+## Exact remaining Donray decisions
+
+Nothing below is agent-decidable. Each needs Donray's explicit word.
+
+1. **Launch and indexation** (#142/#135): flip gated places to
+   indexable, remove noindex, submit the sitemap. Domain is already
+   connected; this is the actual launch call.
+2. **Held-out validation standard** (#131): accept the triangulated
+   free harness, or approve spending/permission for paid sale data.
+   Blocks the dataQuality gate and any accuracy claim.
+3. **Data freeze acceptance** (#142): freeze the named snapshot
+   (prep: `node scripts/data-freeze-manifest.mjs`), including
+   accepting any gate still unsigned at freeze time.
+4. **Terms operator, contact, liability** (#142): wording is his and
+   legal's; agents must not invent it. Blocks the legalCopy gate.
+5. **Realtor.com notice** (#130): approve sending prior notice;
+   homepage link only, with attribution. Notice not sent.
+6. **Analytics / error reporting** (#129): approve enabling and the
+   provider/account; privacy copy updates in the same change.
+7. **AWS account steps** (#123/#129/#141): publish seed v3 reseed
+   and apply CloudWatch SNS topic plus three alarms, per runbooks.
+   Inside the $5/month budget, but account execution.
+8. **Manual screen-reader pass** (#137): human tester on real
+   VoiceOver/NVDA using the script in docs/design.
+9. **Price-tier classification** (#187): user scenario that may
+   affect the verdict, or context that never does. Blocks wiring.
+10. **Future versions** (#143-#145): V1.x compare, V2 accounts and
+    email, V3 monetization. Money and identity gates, not MVP.
 
 ## Launch sequence (when Donray approves)
 
 1. Clear or explicitly accept every Blocked item above.
 2. Freeze the launch snapshot; record pointer version and rollback target.
-3. Connect culdei.com, verify health, Hamburg golden, and one ZIP
-   search on the real domain.
+3. Verify health, Hamburg golden, ZIP 70506, and the noindex header
+   on culdei.com.
 4. Flip only gated places to indexable; submit the sitemap.
 5. Watch budget alerts, health, and corrections for the first week.
 

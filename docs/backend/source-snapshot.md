@@ -419,7 +419,7 @@ sample seeds; the label always matches what is shown. Hamburg
 real-data golden (default request): owning $3,483.49/month,
 lender $3,063.30/month, minimum cash $33,248.71, utilities
 $408.72/month, verdict fits-but-tight; sample golden unchanged.
-Preview stays noindex; no launch, domain, Realtor notice, or
-indexation change. Remaining AWS steps are in
+Every route stays noindex (culdei.com connected Jan 1, 2027); no
+launch, Realtor notice, or indexation change. Remaining AWS steps are in
 `docs/backend/dynamodb-runbook.md`. Accuracy claims remain
 method-check only until held-out sale-price validation exists.

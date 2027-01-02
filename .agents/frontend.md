@@ -55,4 +55,5 @@ first error).
 Amplify: Node 22 compute runtime, Phosphor inlined into the Nitro bundle
 (external tracing caused EMFILE 502s), no HTML prerender for SSR
 (prerender only sitemap/robots). Preview is public and noindex, not a
-launch; no culdei.com, DynamoDB, Realtor notice, or launch publication.
+launch; culdei.com/www serve branch main since Jan 1, 2027, still
+noindex, no Realtor notice, no launch publication.

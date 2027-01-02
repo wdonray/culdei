@@ -20,7 +20,8 @@ credentials are present. Baking `.env.production` in amplify.yml
 was evaluated and rejected as primary: it duplicates config into
 build artifacts and still needs a redeploy per change, while the
 code default is one tested branch with explicit override/disable. No
-culdei.com domain, public launch, Realtor notice, or indexation.
+public launch, Realtor notice, or indexation. (culdei.com/www were
+connected Jan 1, 2027; that changed no launch gate.)
 
 ## Design decision
 
