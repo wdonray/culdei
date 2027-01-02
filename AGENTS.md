@@ -113,11 +113,10 @@ prerendering place HTML). Do not revert to those instructions.
   Amplify env vars are build-time only and never reach SSR;
   `CULDEI_DYNAMODB_TABLE=off` forces sample); otherwise, and on
   unreachable/unpublished/stale data, it serves labeled sample seeds. The source label always matches what is
-  shown, with Census/FHFA attribution next to real figures. Remaining
-  AWS steps (seed load, runtime policy on the Amplify Lambda role,
-  env vars, budget-alert confirmation) are in
-  `docs/backend/dynamodb-runbook.md`; until they finish the preview
-  shows sample data. Held-out sale-price validation is still open:
+  shown, with Census/FHFA attribution next to real figures. Seed
+  v2, runtime policy, and budget alerts are done and verified live;
+  launch blockers are tracked in `docs/launch-readiness.md`.
+  Held-out sale-price validation is still open:
   no accuracy claim beyond method checks.
 - Nearby expansion (#128, Jan 1, 2027): criteria subhead names
   $50 threshold, actual straight-line radius, lowest first;

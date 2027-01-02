@@ -39,7 +39,7 @@ address or phone number are rejected so contact details are never
 stored. Body cap 4 KiB, JSON only, private no-store responses,
 rate limit 5 reports per hour per client.
 
-Storage shape (Dynamo design, not provisioned): item
+Storage shape (DynamoDB provisioned Jan 1, 2027; intake still closed): item
 `CORRECTION#<placeId>` / `<isoTimestamp>` with category, field,
 message, status `new`, and a 180-day TTL. No email is sent at any
 step; there is no account and no reply channel, which the intake
@@ -58,8 +58,7 @@ Moderation runbook once intake opens:
    or headline figure wrong) fixed or labeled within 14 days.
 5. Reports expire by TTL after 180 days whether acted on or not.
 
-Opening intake requires, in one change: DynamoDB provisioning
-approval (#141), repository write wired in
+Opening intake requires, in one change: repository write wired in
 `server/api/corrections.ts`, `NUXT_CORRECTIONS_INTAKE_ENABLED`
 flipped, and the corrections page copy updated with a form that
 asks only for the four contract fields.

@@ -77,8 +77,8 @@ routes still log nothing by default; the logger exists so future
 logging inherits the scrubber instead of inventing its own.
 
 `GET /api/health` is liveness only: status, release, time,
-`dataMode: sample-seed` (truthful until the display gate wires
-real data), app check. Private no-store, security headers, request
+`dataMode` (`live` when the published snapshot resolves,
+`sample-seed` on fallback), app check. Private no-store, security headers, request
 id echoed. It is not a readiness claim for real data and exposes
 no config or counts.
 
@@ -109,5 +109,5 @@ time and no real identifiers live in the repo.
 | Aggregate daily counters over third-party tracker | Backend + Marketing | DynamoDB aggregate design already exists; no new vendor or account | Taxonomy matches `ANALYTICS#<date>` counters | Counter endpoint at display/Dynamo gate |
 | No Sentry SDK; local Sentry-shaped builder, injected sender | Backend + PM | SDK payload vs #139 budget; no account exists | Reporter disabled without DSN; scrubbing contract pinned | Account, DSN, source-map upload, event cap |
 | Logs allowlisted, routes log nothing by default | Backend + Legal | Budget/cash must never appear in logs | JSON builder + scrubber ready; no new log volume | Log retention decision at provisioning |
-| Health reports sample-seed mode | Backend + PM | Liveness must not disguise sample data as live | `/api/health` contract + e2e | Real-data readiness checks at display gate |
+| Health reports data mode truthfully | Backend + PM | Liveness must not disguise sample data as live | `/api/health` contract + e2e | None |
 | Cost alerts as definitions only | Backend + PM | $5 target with no spend cap needs early warning | Budgets/alarms JSON, thresholds test-pinned | #141 provisioning approval |
