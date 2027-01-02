@@ -1,11 +1,10 @@
 # Trust contracts: outbound links, corrections, attribution (#130)
 
-Jan 1, 2027 slice. Machine-readable contracts live in
-`shared/trust-contracts.ts` and are enforced by
-`tests/trust-contracts.test.ts`. No Realtor notice was sent, no
-account or spending, Hamburg sample unchanged, no visual change
-beyond trust-page copy naming source vintages and the closed
-corrections intake.
+Jan 1, 2027 slice; corrections intake opened Jan 2, 2027.
+Machine-readable contracts live in `shared/trust-contracts.ts`
+and are enforced by `tests/trust-contracts.test.ts`. No Realtor
+notice was sent, no account or spending, Hamburg golden
+unchanged.
 
 ## Decision table
 
@@ -15,7 +14,7 @@ corrections intake.
 | Realtor.com | Gated off | Legal | Homepage only after prior written notice plus attribution; notice not sent | Matrix rule with `noticeSent: false`; validator rejects the domain; never renders | Donray approval to send notice |
 | Zillow / Redfin / deep links | Excluded | Legal | Matrix exclusion; deep, search, and filter links imply a listing product Culdei is not | Validator rejects excluded domains, any path/query/fragment, lookalike hosts | None |
 | Zero-link fallback | Empty render is valid | PM + Legal | A missing link beats a non-compliant one | Components render nothing when no rule is renderable | None |
-| Corrections intake | Contract ready, intake closed | Legal + PM + Backend | Never collect a report that cannot be stored; no personal data needed to fix a number | `POST /api/corrections` refuses before reading the body until storage exists; page copy says so plainly | DynamoDB provisioning (#141) |
+| Corrections intake | Open Jan 2, 2027 | Legal + PM + Backend | Never collect a report that cannot be stored; no personal data needed to fix a number | Form asks four fields only; route writes Dynamo status `new`, 180-day TTL, refuses before reading the body when storage is unconfigured | Weekly moderation staffing |
 | Attribution | Per-source contract data | Legal + Backend | Display wiring must not ship a figure without its source terms | `ATTRIBUTION_CONTRACTS` + `attributionIssues()` rendering check | Display gate |
 
 ## Outbound link matrix
@@ -39,13 +38,14 @@ address or phone number are rejected so contact details are never
 stored. Body cap 4 KiB, JSON only, private no-store responses,
 rate limit 5 reports per hour per client.
 
-Storage shape (DynamoDB provisioned Jan 1, 2027; intake still closed): item
+Storage shape (DynamoDB provisioned Jan 1, 2027; intake open
+Jan 2, 2027): item
 `CORRECTION#<placeId>` / `<isoTimestamp>` with category, field,
 message, status `new`, and a 180-day TTL. No email is sent at any
 step; there is no account and no reply channel, which the intake
 copy must keep saying.
 
-Moderation runbook once intake opens:
+Moderation runbook (intake open):
 
 1. Review new reports weekly; group by place and field.
 2. Verify against the evidence snapshot and origin source before
@@ -58,10 +58,12 @@ Moderation runbook once intake opens:
    or headline figure wrong) fixed or labeled within 14 days.
 5. Reports expire by TTL after 180 days whether acted on or not.
 
-Opening intake requires, in one change: repository write wired in
-`server/api/corrections.ts`, `NUXT_CORRECTIONS_INTAKE_ENABLED`
-flipped, and the corrections page copy updated with a form that
-asks only for the four contract fields.
+Intake opened Jan 2, 2027 in one change: repository write in
+`server/api/corrections.ts` via `storeCorrectionReport`, kill
+switch default on (`NUXT_CORRECTIONS_INTAKE_ENABLED=false`
+closes it), storage-unconfigured refusal before the body is
+read, and the four-field form on `/corrections` with privacy
+copy. Links in messages are rejected alongside contact details.
 
 ## Attribution contracts
 

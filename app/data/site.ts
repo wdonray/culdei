@@ -399,19 +399,19 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "How corrections work",
         paragraphs: [
           "Number and method changes are listed with date and reason.",
+          "Reports are reviewed weekly. A report does not change a number by itself; Culdei checks it against the source first. Confirmed errors are fixed or labeled and listed below.",
+        ],
+      },
+      {
+        heading: "Report an error",
+        paragraphs: [
+          "Check the source and date next to the figure first. A typical-home estimate can differ from a real home, tax bill, or loan quote. The form asks only for the place, category, field, and what looks wrong. No name, email, budget, or cash.",
         ],
       },
       {
         heading: "Published corrections",
         paragraphs: [
           "January 1, 2027: real ACS and FHFA modeled data replaced labeled sample data on the preview. Hamburg modeled price $336,153, owning $3,483 a month, minimum cash $33,249 for the example inputs. Sample data now appears only as a labeled fallback.",
-        ],
-      },
-      {
-        heading: "Report an error",
-        paragraphs: [
-          "Check the source and date next to the figure. A typical-home estimate can differ from a real home, tax bill, or loan quote.",
-          "A report form is not open yet, so nothing is collected here. When it opens, it will ask only for the place, the field, and what looks wrong. No name, email, budget, or cash.",
         ],
       },
     ],
@@ -453,6 +453,12 @@ export const TRUST_PAGES: readonly ContentPage[] = [
         heading: "Hosting and rate limits",
         paragraphs: [
           "The hosting provider processes requests to serve the site and enforce rate limits, which use your network address briefly in memory. Culdei does not store or log budget, cash, or coordinates.",
+        ],
+      },
+      {
+        heading: "Correction reports",
+        paragraphs: [
+          "If you send a correction report, Culdei stores the place, category, field, and message for review. Reports expire after 180 days. The form asks for no name or contact details, so Culdei cannot reply. Messages with an email address or phone number are rejected.",
         ],
       },
       {

@@ -96,9 +96,9 @@ cap, so the controls remain API throttling, public-page caching,
 no-Scan IAM, and rate/payload budgets. Runbook: 50% review usage
 within one business day; 100% throttle calculate/search, verify
 cache hit rate, escalate to Donray same day; 200% consider pausing
-preview compute, Donray decision. Applying any of this waits on
-#141 approval; placeholders replace account/region/topic at apply
-time and no real identifiers live in the repo.
+preview compute, Donray decision. Budgets were applied Jan 1, 2027 (#141). CloudWatch alarms
+apply per `docs/backend/cloudwatch-alarms.md`; no real
+identifiers live in the repo.
 
 ## Decision table
 
@@ -110,4 +110,4 @@ time and no real identifiers live in the repo.
 | No Sentry SDK; local Sentry-shaped builder, injected sender | Backend + PM | SDK payload vs #139 budget; no account exists | Reporter disabled without DSN; scrubbing contract pinned | Account, DSN, source-map upload, event cap |
 | Logs allowlisted, routes log nothing by default | Backend + Legal | Budget/cash must never appear in logs | JSON builder + scrubber ready; no new log volume | Log retention decision at provisioning |
 | Health reports data mode truthfully | Backend + PM | Liveness must not disguise sample data as live | `/api/health` contract + e2e | None |
-| Cost alerts as definitions only | Backend + PM | $5 target with no spend cap needs early warning | Budgets/alarms JSON, thresholds test-pinned | #141 provisioning approval |
+| Cost alerts as definitions only | Backend + PM | $5 target with no spend cap needs early warning | Budgets applied; alarms JSON + apply runbook, thresholds test-pinned | SNS topic creation at apply time |

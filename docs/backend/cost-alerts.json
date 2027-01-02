@@ -54,7 +54,9 @@
     {
       "action": "1M read units in an hour is abuse-shaped at launch traffic; check rate limiting and cache.",
       "comparison": "GreaterThanThreshold",
-      "dimensions": { "TableName": "culdei" },
+      "dimensions": {
+        "TableName": "culdei"
+      },
       "metric": "ConsumedReadCapacityUnits",
       "name": "culdei-dynamo-consumed-read-capacity",
       "namespace": "AWS/DynamoDB",
@@ -66,7 +68,9 @@
     {
       "action": "Throttling means users see errors; check hot partition or publish loop.",
       "comparison": "GreaterThanThreshold",
-      "dimensions": { "TableName": "culdei" },
+      "dimensions": {
+        "TableName": "culdei"
+      },
       "metric": "ThrottledRequests",
       "name": "culdei-dynamo-throttled-requests",
       "namespace": "AWS/DynamoDB",
@@ -78,7 +82,10 @@
     {
       "action": "Compute errors: check /api/health, recent deploy, error reports.",
       "comparison": "GreaterThanThreshold",
-      "dimensions": { "App": "culdei", "Branch": "main" },
+      "dimensions": {
+        "App": "culdei",
+        "Branch": "main"
+      },
       "metric": "5xxErrors",
       "name": "culdei-amplify-5xx",
       "namespace": "AWS/AmplifyHosting",
@@ -100,7 +107,7 @@
       "status": "disabled-no-endpoint"
     }
   ],
-  "note": "Apply only at AWS provisioning with Donray approval (#141). Replace ACCOUNT_ID, REGION, and SNS_TOPIC_ARN at apply time; no real identifiers live in the repo. Alerts notify a human; they do not cap spend. Hard controls are API throttling, public-page caching, no-Scan IAM, and rate/payload budgets.",
-  "status": "definitions-only-gated-on-141",
+  "note": "Budgets applied Jan 1, 2027 (#141). CloudWatch alarms defined; apply per docs/backend/cloudwatch-alarms.md (one SNS topic + three alarms, confirm pricing first). No real identifiers in repo. Alerts notify; they do not cap spend.",
+  "status": "definitions-ready-to-apply",
   "targetMonthlyUsd": 5
 }

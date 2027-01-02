@@ -32,6 +32,7 @@
  * rather than scanned.
  */
 import {
+  correctionItem,
   CuldeiRepository,
   itemToPlace,
   searchNameKey,
@@ -60,7 +61,10 @@ import type {
   PlaceSearchResponse,
   PlaceSummary,
 } from "#shared/contracts";
-import { attributionContract } from "#shared/trust-contracts";
+import {
+  attributionContract,
+  type CorrectionReport,
+} from "#shared/trust-contracts";
 
 export interface RuntimeDataConfig {
   tableName: string;
@@ -885,4 +889,28 @@ export async function nearestRuntimePlace(
       : [];
   });
   return nearestPlace(lat, lng, centers);
+}
+
+/** Corrections storage exists only when Dynamo is configured (#130). */
+export function correctionsStorageAvailable(): boolean {
+  return repository() !== null;
+}
+
+/**
+ * Store one correction report (#130): status "new", 180-day TTL,
+ * unique sort key so same-millisecond reports never overwrite.
+ * Returns false when storage is unconfigured; throws on write
+ * failure so the route can say nothing was stored.
+ */
+export async function storeCorrectionReport(
+  report: CorrectionReport,
+  now = new Date(),
+): Promise<boolean> {
+  const repo = repository();
+  if (!repo) return false;
+  const suffix = Math.random().toString(36).slice(2, 10);
+  await repo.putItem(
+    correctionItem(report, `${now.toISOString()}#${suffix}`, now),
+  );
+  return true;
 }
