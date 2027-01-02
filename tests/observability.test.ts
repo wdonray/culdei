@@ -268,7 +268,7 @@ describe("cost alerts as code", () => {
       targetMonthlyUsd: number;
       budgets: { name: string }[];
     };
-    expect(definitions.status).toBe("definitions-only-gated-on-141");
+    expect(definitions.status).toBe("definitions-ready-to-apply");
     expect(definitions.targetMonthlyUsd).toBe(COST_TARGET_USD);
     expect(definitions.budgets.map((b) => b.name)).toEqual(
       COST_ALERTS.map((a) => a.name),

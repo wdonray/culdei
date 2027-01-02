@@ -15,6 +15,10 @@ usePageSeo(
 
 <template>
   <PageShell>
-    <ContentPageView :page="page" />
+    <ContentPageView :page="page">
+      <template #section-extra="{ section }">
+        <CorrectionForm v-if="section.heading === 'Report an error'" />
+      </template>
+    </ContentPageView>
   </PageShell>
 </template>

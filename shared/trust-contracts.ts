@@ -309,7 +309,7 @@ export function attributionIssues(
  * accepted: unknown fields are rejected, and message text carrying
  * an email address or phone number is rejected so personal data is
  * never stored. Storage shape and TTL live in the Dynamo design;
- * intake opens only when storage is provisioned (#141 gate).
+ * intake opened Jan 2, 2027 once storage was provisioned (#141).
  */
 export const CORRECTION_CATEGORIES = [
   "wrong-number",
@@ -420,6 +420,12 @@ export function parseCorrectionReport(input: unknown): CorrectionParseResult {
     return correctionFailure(
       "invalid-message",
       `Use ${MIN_CORRECTION_MESSAGE_LENGTH} to ${MAX_CORRECTION_MESSAGE_LENGTH} characters.`,
+    );
+  }
+  if (/https?:\/\/|www\./i.test(cleaned)) {
+    return correctionFailure(
+      "link-not-allowed",
+      "Remove links. Describe what looks wrong in your own words.",
     );
   }
   if (EMAIL_PATTERN.test(cleaned) || PHONE_PATTERN.test(cleaned)) {

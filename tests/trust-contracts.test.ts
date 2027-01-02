@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   ATTRIBUTION_CONTRACTS,
   attributionContract,
@@ -13,7 +13,16 @@ import {
   renderableListingLinks,
   validateListingLink,
 } from "../shared/trust-contracts";
-import { correctionItem } from "../server/utils/dynamo";
+import {
+  correctionItem,
+  CuldeiRepository,
+  InMemoryTransport,
+} from "../server/utils/dynamo";
+import {
+  correctionsStorageAvailable,
+  setRepositoryForTests,
+  storeCorrectionReport,
+} from "../server/utils/runtime-data";
 import { TRUST_PAGES } from "../app/data/site";
 
 function readTree(dir: string): string {
@@ -192,7 +201,7 @@ describe("attribution contracts", () => {
     expect(copy).toContain("through 2025");
     expect(copy).toContain("attribution sit next to each estimate");
     const corrections = TRUST_PAGES.find((page) => page.slug === "corrections");
-    expect(JSON.stringify(corrections)).toContain("not open yet");
+    expect(JSON.stringify(corrections)).not.toContain("not open yet");
     expect(JSON.stringify(corrections)).toContain(
       "No name, email, budget, or cash",
     );
@@ -277,18 +286,48 @@ describe("corrections intake contract", () => {
     expect(JSON.stringify(item)).not.toMatch(/email|budget|cash/i);
   });
 
-  it("intake endpoint is gated, private, and rate limited in config", () => {
+  afterEach(() => setRepositoryForTests(null));
+
+  it("rejects links inside the message", () => {
+    const result = parseCorrectionReport({
+      ...valid,
+      message: "See https://spam.example for the real number here.",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe("link-not-allowed");
+  });
+
+  it("stores through the repository only when storage exists", async () => {
+    setRepositoryForTests(null);
+    expect(correctionsStorageAvailable()).toBe(false);
+    expect(await storeCorrectionReport(valid)).toBe(false);
+    const transport = new InMemoryTransport();
+    setRepositoryForTests(new CuldeiRepository(transport));
+    expect(correctionsStorageAvailable()).toBe(true);
+    const now = new Date("2027-01-02T00:00:00Z");
+    expect(await storeCorrectionReport(valid, now)).toBe(true);
+    expect(await storeCorrectionReport(valid, now)).toBe(true);
+    const rows = await transport.query("CORRECTION#hamburg-nj");
+    expect(rows).toHaveLength(2); // same-ms reports never overwrite
+    expect(rows[0]?.status).toBe("new");
+    expect(rows[0]?.expiresAt).toBe(
+      Math.floor(now.getTime() / 1000) + CORRECTION_TTL_DAYS * 24 * 3600,
+    );
+    expect(JSON.stringify(rows)).not.toMatch(/email|budget|cash/i);
+  });
+
+  it("intake endpoint is open, private, and rate limited in config", () => {
     const config = readFileSync(join(process.cwd(), "nuxt.config.ts"), "utf8");
-    expect(config).toContain("correctionsIntakeEnabled: false");
+    expect(config).toContain("correctionsIntakeEnabled: true");
     expect(config).toContain('"/api/corrections"');
     const route = readFileSync(
       join(process.cwd(), "server/api/corrections.ts"),
       "utf8",
     );
-    expect(route).toContain("corrections-not-open");
+    expect(route).toContain("storeCorrectionReport");
     expect(route).toContain('consumeRateLimit(event, "corrections")');
-    // Gate refuses before the body is read.
-    expect(route.indexOf("correctionsIntakeEnabled")).toBeLessThan(
+    // Storage gate refuses before the body is read.
+    expect(route.indexOf("correctionsStorageAvailable")).toBeLessThan(
       route.indexOf("readRawBody"),
     );
   });

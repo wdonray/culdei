@@ -8,9 +8,10 @@ export default defineNuxtConfig({
   // NUXT_SENTRY_DSN, NUXT_RELEASE, NUXT_PUBLIC_ANALYTICS_ENDPOINT,
   // NUXT_PUBLIC_ANALYTICS_ENABLED.
   runtimeConfig: {
-    // Corrections intake (#130) stays off until DynamoDB storage is
-    // provisioned (#141). Env: NUXT_CORRECTIONS_INTAKE_ENABLED.
-    correctionsIntakeEnabled: false,
+    // Corrections intake (#130) open since DynamoDB provisioning
+    // (#141); the route also refuses when storage is unconfigured.
+    // Kill switch env: NUXT_CORRECTIONS_INTAKE_ENABLED=false.
+    correctionsIntakeEnabled: true,
     sentryDsn: "",
     release: "",
     public: {

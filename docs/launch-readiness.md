@@ -49,7 +49,7 @@ only Donray can clear it.
 | Census/FHFA attribution next to figures | Done | Non-endorsement copy renders with real figures; rendering check fails closed (#130/#140) |
 | Privacy / methodology / corrections copy truthful | Done | Updated for live data, location button, analytics off (#136, PR #200) |
 | Terms operator and liability wording | Donray decision | Truthful but thin; operator/contact and liability terms are Donray/legal calls, not invented (#136) |
-| Corrections intake open | Blocked | Contract and storage shape ready, intake closed and collecting nothing; opening needs the form, flag flip, and copy in one change (#130/#136) |
+| Corrections intake open | Done | Four-field form live, Dynamo status `new` with 180-day TTL, rate limited, no contact fields; weekly moderation runbook in `docs/backend/trust-contracts.md` (#130) |
 | Fair-housing guardrails | Done | No scores, grades, rankings, or demographic/crime/school fields; nearby orders by cost and distance only, banned-field tests (#128) |
 
 ## Operations
@@ -59,7 +59,7 @@ only Donray can clear it.
 | DynamoDB provisioned | Done | Table `culdei` us-east-1 on-demand, GSIs, PITR, deletion protection, TTL; snapshot v2 published, v1 is rollback (#141) |
 | IAM least privilege, no access keys | Done | `culdei-runtime` on the SSR compute role only; publisher policy unattached; no keys created |
 | Budget and cost alerts | Done | Budget `culdei-cost` $5/month with 50/100/200% actual alerts to the owner email; alerts notify, they do not cap spend |
-| CloudWatch capacity/5xx alarms | Blocked | Definitions exist in `docs/backend/cost-alerts.json`; applying them needs an SNS topic and account changes |
+| CloudWatch capacity/5xx alarms | Blocked | Definitions and apply runbook ready (`docs/backend/cloudwatch-alarms.md`); applying needs one SNS topic and three alarms in AWS |
 | Analytics / error reporting | Donray decision | Built, off by default, no endpoint or DSN; enabling needs approval plus privacy-copy update (#129) |
 | CI gates every PR | Done | Format, lint, typecheck, coverage floors, build, perf budget, Playwright; green on PR #203 |
 | Accessibility automated checks | Done | Axe zero on all routes, 390px and 320px reflow pinned (#137) |

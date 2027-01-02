@@ -8,7 +8,11 @@ import {
   isJsonContentType,
 } from "../utils/api-contract";
 import { applyApiHeaders, consumeRateLimit } from "../utils/api-guard";
-import { findPlace } from "../utils/places";
+import {
+  correctionsStorageAvailable,
+  resolvePlace,
+  storeCorrectionReport,
+} from "../utils/runtime-data";
 
 /**
  * Corrections intake (#130). Contract: place, category, field, and a
@@ -17,11 +21,10 @@ import { findPlace } from "../utils/places";
  * CORRECTION#<placeId> Dynamo items with a 180-day TTL and status
  * "new" for moderation; no email is sent.
  *
- * Intake is gated off until DynamoDB storage is provisioned (#141,
- * Donray approval). Until then this route refuses before reading
- * the body, so Culdei never collects a report it cannot store.
- * Opening intake means wiring the repository write here and
- * flipping NUXT_CORRECTIONS_INTAKE_ENABLED in the same change.
+ * Intake opened Jan 2, 2027 (#130) after DynamoDB provisioning
+ * (#141). It still refuses before reading the body whenever
+ * storage is unconfigured or the kill switch is off, so Culdei
+ * never collects a report it cannot store.
  */
 export default defineEventHandler(async (event) => {
   applyApiHeaders(event, CALCULATE_CACHE_CONTROL);
@@ -42,7 +45,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const config = useRuntimeConfig(event);
-  if (!config.correctionsIntakeEnabled) {
+  if (!config.correctionsIntakeEnabled || !correctionsStorageAvailable()) {
     setResponseStatus(event, 503, "Corrections intake is not open yet.");
     return apiError(
       503,
@@ -90,7 +93,8 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 400, result.statusMessage);
     return apiError(400, result.code, result.statusMessage);
   }
-  if (!findPlace(result.report.placeId)) {
+  const resolved = await resolvePlace(result.report.placeId).catch(() => null);
+  if (!resolved) {
     setResponseStatus(event, 404, "We do not cover that place yet.");
     return apiError(
       404,
@@ -99,12 +103,20 @@ export default defineEventHandler(async (event) => {
     );
   }
 
-  // Storage wiring lands with DynamoDB provisioning (#141). The
-  // flag alone must never claim a report was stored.
-  setResponseStatus(event, 503, "Corrections intake is not open yet.");
-  return apiError(
-    503,
-    "corrections-not-open",
-    "Corrections intake is not open yet. Nothing was stored.",
-  );
+  let stored = false;
+  try {
+    stored = await storeCorrectionReport(result.report);
+  } catch {
+    stored = false;
+  }
+  if (!stored) {
+    setResponseStatus(event, 503, "The report could not be stored.");
+    return apiError(
+      503,
+      "corrections-not-open",
+      "The report could not be stored. Nothing was saved. Try again later.",
+    );
+  }
+  setResponseStatus(event, 201, "Report received.");
+  return { ok: true, status: "new" };
 });

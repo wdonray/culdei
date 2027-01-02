@@ -73,6 +73,7 @@ const isTrust = computed(() => props.kind === "trust");
         <ul v-if="section.bullets">
           <li v-for="bullet in section.bullets" :key="bullet">{{ bullet }}</li>
         </ul>
+        <slot name="section-extra" :section="section" />
       </section>
 
       <Callout v-if="!isTrust" variant="action">
